@@ -1,0 +1,507 @@
+"""
+Parametric benchtop and Gridfinity storage caddy for cylindrical bottles.
+
+Builds a sturdy, 100% support-free 3D-printable caddy for cylindrical bottles
+such as RC shock oil & diff fluid bottles (e.g. Team Losi Racing 2 oz 6-pack),
+CA/tire glue, threadlocker, and hobby paint dropper bottles.
+
+Features:
+- Configurable bottle diameter, XY fit clearance, and well wall height
+- Rectangular grid or compact staggered (hex-offset) bottle layouts
+- Flat pit-table base (rectangular or contour-hugging scalloped walls) or
+  auto-sized 42 mm Gridfinity modular base via `components/gridfinity_base`
+- Support-free conical top lead-in chamfer on every well for easy drop-in
+- Optional U-shaped label-viewing & finger-grip windows on outer rows
+- Solid drip-catching floor by default, with optional bottom cleanout/drain holes
+- Single-well Test Fit collar mode for fast clearance verification
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Literal
+
+from build123d import *
+
+try:
+    from components.gridfinity_base import (
+        GRIDFINITY_CORNER_RADIUS,
+        GRIDFINITY_FOOT_HEIGHT,
+        GridfinityBaseParams,
+        compute_gridfinity_footprint,
+        create_gridfinity_base,
+    )
+    from utils.params import default_preset, group, param
+except ImportError:
+    import sys
+
+    for _p in Path(__file__).resolve().parents:
+        if (_p / "utils").is_dir():
+            sys.path.insert(0, str(_p))
+            break
+    from components.gridfinity_base import (
+        GRIDFINITY_CORNER_RADIUS,
+        GRIDFINITY_FOOT_HEIGHT,
+        GridfinityBaseParams,
+        compute_gridfinity_footprint,
+        create_gridfinity_base,
+    )
+    from utils.params import default_preset, group, param
+
+MODEL_NAME: str = "Bottle Caddy"
+
+# ==============================================================================
+# Standardized Export Configuration
+# ==============================================================================
+EXPORT_STL: bool = False      # Save .stl to repo-root exports/ (default: False)
+EXPORT_STEP: bool = False     # Save .step to repo-root exports/ (default: False)
+
+
+@dataclass(frozen=True)
+class _Well:
+    """Single cylindrical bottle well placement in XY (centered at origin)."""
+
+    cx: float
+    cy: float
+    row: int
+    col: int
+
+
+@dataclass
+class BottleParams:
+    """Target bottle diameter, fit clearance, and well height."""
+
+    diameter: float = param(
+        35.5,
+        desc="Nominal bottle outer diameter (TLR 2 oz shock oil is ~35–35.5 mm)",
+        unit="mm", min=10.0, max=120.0, step=0.1,
+    )
+    clearance: float = param(
+        1.0,
+        label="Diametral Fit Clearance",
+        desc="Total extra diameter added to each well for smooth bottle insertion",
+        unit="mm", min=0.0, max=4.0, step=0.1,
+    )
+    wall_height: float = param(
+        42.0,
+        desc="Interior well wall height above the floor",
+        unit="mm", min=10.0, max=120.0, step=0.5,
+    )
+
+
+@dataclass
+class LayoutParams:
+    """Bottle arrangement, count, and exterior silhouette."""
+
+    pattern: Literal["grid", "staggered"] = param(
+        "grid",
+        desc="Aligned rectangular grid or hex-offset staggered rows for tighter packing",
+    )
+    columns: int = param(
+        3,
+        desc="Number of bottle wells per row (along X)",
+        min=1, max=12, step=1,
+    )
+    rows: int = param(
+        2,
+        desc="Number of rows (along Y)",
+        min=1, max=8, step=1,
+    )
+    stagger_trim_odd_rows: bool = param(
+        False,
+        label="Trim Odd Rows",
+        desc="Place one fewer well on staggered odd rows so outer X edges stay flush",
+        when={"pattern": "staggered"},
+    )
+    contour: Literal["rectangular", "scalloped"] = param(
+        "rectangular",
+        label="Outer Silhouette",
+        desc="Clean rounded-rectangle block or contour-hugging scalloped walls (flat base only)",
+        when={"gridfinity_base": None},
+    )
+
+
+@dataclass
+class StructureParams:
+    """Wall thicknesses, corner radius, and lead-in / base chamfers."""
+
+    outer_wall_thickness: float = param(
+        2.6,
+        desc="Minimum exterior perimeter wall thickness",
+        unit="mm", min=1.6, max=8.0, step=0.1,
+    )
+    divider_thickness: float = param(
+        2.4,
+        desc="Minimum interior wall thickness between adjacent bottle wells",
+        unit="mm", min=1.2, max=8.0, step=0.1,
+    )
+    floor_thickness: float = param(
+        3.0,
+        desc="Solid floor thickness beneath the bottle wells",
+        unit="mm", min=1.2, max=8.0, step=0.1,
+    )
+    outer_corner_radius: float = param(
+        5.0,
+        desc="Outer vertical corner radius for rectangular flat-base caddies",
+        unit="mm", min=0.0, max=20.0, step=0.1,
+        when={"gridfinity_base": None, "layout.contour": "rectangular"},
+    )
+    top_lead_in_chamfer: float = param(
+        1.2,
+        label="Top Lead-In Chamfer",
+        desc="Conical top bevel around each well opening for one-handed bottle drop-in",
+        unit="mm", min=0.0, max=3.0, step=0.1,
+    )
+    bottom_chamfer: float = param(
+        0.8,
+        desc="Outer bottom perimeter bevel to reduce elephant's foot (flat base)",
+        unit="mm", min=0.0, max=3.0, step=0.1,
+        when={"gridfinity_base": None},
+    )
+
+
+@dataclass
+class FeaturesParams:
+    """Label-viewing / finger-grip windows and optional bottom drain holes."""
+
+    viewing_windows: bool = param(
+        True,
+        label="Label Viewing Windows",
+        desc="Support-free U-shaped cutouts on front/back outer wells to read bottle labels and grip bottles",
+    )
+    window_width_ratio: float = param(
+        0.7,
+        label="Window Width Ratio",
+        desc="Viewing window width as a fraction of well diameter",
+        min=0.25, max=0.75, step=0.05,
+        when={"viewing_windows": True},
+    )
+    window_depth_ratio: float = param(
+        0.7,
+        label="Window Depth Ratio",
+        desc="Viewing window depth as a fraction of wall height from the top rim",
+        min=0.20, max=0.75, step=0.05,
+        when={"viewing_windows": True},
+    )
+    drain_holes: bool = param(
+        False,
+        label="Bottom Drain Holes",
+        desc="Cut centered floor holes for airflow/push-out (leave off for a drip-catching oil floor)",
+        when={"gridfinity_base": None},
+    )
+    drain_hole_ratio: float = param(
+        0.45,
+        label="Drain Hole Ratio",
+        desc="Bottom drain hole diameter as a fraction of well diameter",
+        min=0.20, max=0.75, step=0.05,
+        when={"gridfinity_base": None, "drain_holes": True},
+    )
+
+
+@dataclass
+class TestFitParams:
+    """Single-well test-fit mode for fast clearance verification."""
+
+    enabled: bool = param(
+        False,
+        desc="Generate a single 1×1 circular collar to verify bottle fit before printing the full caddy",
+    )
+    height: float = param(
+        15.0,
+        label="Test Collar Height",
+        desc="Reduced wall height for a fast fit-check print",
+        unit="mm", min=6.0, max=50.0, step=0.5,
+    )
+    open_bottom: bool = param(
+        True,
+        desc="Omit the floor so the test collar prints faster and slides over the bottle body",
+    )
+
+
+@default_preset(
+    "2oz Shock Oil 6-Pack (3×2 Flat)",
+    desc="3×2 flat-base pit caddy sized for 6 2oz shock oil bottles (~35.5 mm OD) with label-viewing windows and a drip-catching floor",
+)
+@dataclass
+class BottleCaddyParams:
+    """Master parameter schema for the Bottle Caddy generator."""
+
+    bottle: BottleParams = group(BottleParams)
+    layout: LayoutParams = group(LayoutParams)
+    gridfinity_base: GridfinityBaseParams | None = group(
+        GridfinityBaseParams,
+        enabled=False,
+        label="Gridfinity Base",
+    )
+    structure: StructureParams = group(StructureParams)
+    features: FeaturesParams = group(FeaturesParams)
+    test_fit: TestFitParams = group(TestFitParams)
+
+
+def _build_wells(
+    well_d: float,
+    layout: LayoutParams,
+    divider: float,
+) -> list[_Well]:
+    """Compute centered XY well positions for grid or hex-staggered layouts."""
+    pitch_x = well_d + divider
+    raw: list[_Well] = []
+
+    if layout.pattern == "staggered" and layout.rows > 1:
+        pitch_y = pitch_x * (math.sqrt(3.0) / 2.0)
+        for r in range(layout.rows):
+            is_odd = (r % 2) == 1
+            cols_in_row = (
+                max(1, layout.columns - 1)
+                if (is_odd and layout.stagger_trim_odd_rows and layout.columns > 1)
+                else layout.columns
+            )
+            x_offset = (pitch_x / 2.0) if is_odd else 0.0
+            for c in range(cols_in_row):
+                raw.append(_Well(cx=c * pitch_x + x_offset, cy=r * pitch_y, row=r, col=c))
+    else:
+        pitch_y = pitch_x
+        for r in range(layout.rows):
+            for c in range(layout.columns):
+                raw.append(_Well(cx=c * pitch_x, cy=r * pitch_y, row=r, col=c))
+
+    min_x = min(w.cx for w in raw)
+    max_x = max(w.cx for w in raw)
+    min_y = min(w.cy for w in raw)
+    max_y = max(w.cy for w in raw)
+    mid_x = (min_x + max_x) / 2.0
+    mid_y = (min_y + max_y) / 2.0
+
+    return [_Well(cx=w.cx - mid_x, cy=w.cy - mid_y, row=w.row, col=w.col) for w in raw]
+
+
+def _build_test_fit_collar(params: BottleCaddyParams) -> Part:
+    """Build a fast-printing single circular collar for bottle fit verification."""
+    b = params.bottle
+    s = params.structure
+    tf = params.test_fit
+
+    well_d = b.diameter + b.clearance
+    well_r = well_d / 2.0
+    outer_r = well_r + s.outer_wall_thickness
+    floor_h = 0.0 if tf.open_bottom else s.floor_thickness
+    total_h = floor_h + tf.height
+
+    lead_in = min(s.top_lead_in_chamfer, s.outer_wall_thickness * 0.65, tf.height * 0.35)
+    bot_ch = min(s.bottom_chamfer, s.outer_wall_thickness * 0.5, total_h * 0.35)
+
+    with BuildPart() as bp:
+        with BuildSketch(Plane.XY):
+            Circle(outer_r)
+        extrude(amount=total_h)
+
+        if bot_ch > 0.05:
+            bot_edges = bp.edges().filter_by(lambda e: abs(e.center().Z) < 0.05)
+            if bot_edges:
+                chamfer(bot_edges, length=bot_ch)
+
+        with BuildSketch(Plane.XY.offset(floor_h)):
+            Circle(well_r)
+        extrude(amount=tf.height + 0.1, mode=Mode.SUBTRACT)
+
+        if lead_in > 0.05:
+            with Locations((0.0, 0.0, total_h - lead_in)):
+                Cone(
+                    bottom_radius=well_r,
+                    top_radius=well_r + lead_in + 0.05,
+                    height=lead_in + 0.05,
+                    align=(Align.CENTER, Align.CENTER, Align.MIN),
+                    mode=Mode.SUBTRACT,
+                )
+
+    assert bp.part is not None, "Failed to build bottle test-fit collar"
+    return bp.part
+
+
+def create_bottle_caddy(params: BottleCaddyParams) -> Part:
+    """Generate the parametric bottle caddy solid."""
+    if params.test_fit.enabled:
+        return _build_test_fit_collar(params)
+
+    b = params.bottle
+    lay = params.layout
+    s = params.structure
+    feat = params.features
+    gf = params.gridfinity_base
+    use_gf = gf is not None
+
+    well_d = b.diameter + b.clearance
+    well_r = well_d / 2.0
+    wells = _build_wells(well_d, lay, s.divider_thickness)
+
+    min_cx = min(w.cx for w in wells)
+    max_cx = max(w.cx for w in wells)
+    min_cy = min(w.cy for w in wells)
+    max_cy = max(w.cy for w in wells)
+
+    min_outer_x = (max_cx - min_cx) + well_d + 2.0 * s.outer_wall_thickness
+    min_outer_y = (max_cy - min_cy) + well_d + 2.0 * s.outer_wall_thickness
+
+    if use_gf:
+        assert gf is not None
+        gx, gy, outer_x, outer_y = compute_gridfinity_footprint(
+            min_outer_x,
+            min_outer_y,
+            grid_x=gf.grid_x,
+            grid_y=gf.grid_y,
+        )
+        base_z = GRIDFINITY_FOOT_HEIGHT
+        corner_r = GRIDFINITY_CORNER_RADIUS
+        use_scalloped = False
+    else:
+        gx, gy = 0, 0
+        outer_x = min_outer_x
+        outer_y = min_outer_y
+        base_z = 0.0
+        corner_r = min(s.outer_corner_radius, outer_x / 2.0 - 0.2, outer_y / 2.0 - 0.2)
+        use_scalloped = lay.contour == "scalloped"
+
+    floor_top_z = base_z + s.floor_thickness
+    top_z = floor_top_z + b.wall_height
+    body_h = s.floor_thickness + b.wall_height
+
+    # Clamp lead-in chamfer so it never breaks through walls or dividers
+    min_wall = min(s.outer_wall_thickness, s.divider_thickness / 2.0)
+    lead_in = min(s.top_lead_in_chamfer, max(0.0, min_wall - 0.25), b.wall_height * 0.25)
+
+    with BuildPart() as bp:
+        # 1. Optional Gridfinity base feet (z = 0 -> 4.75 mm)
+        if use_gf:
+            assert gf is not None
+            add(create_gridfinity_base(gf, grid_x=gx, grid_y=gy))
+
+        # 2. Main caddy body blank (z = base_z -> top_z)
+        with BuildSketch(Plane.XY.offset(base_z)):
+            if use_scalloped:
+                outer_r = well_r + s.outer_wall_thickness
+                with Locations([(w.cx, w.cy) for w in wells]):
+                    Circle(outer_r)
+                # Ensure adjacent wells are solidly bridged even if outer_wall <= divider/2
+                pitch_limit = (well_d + s.divider_thickness) * 1.15
+                bridge_w = well_d * 0.65
+                for i, w1 in enumerate(wells):
+                    for w2 in wells[i + 1 :]:
+                        dist = math.hypot(w2.cx - w1.cx, w2.cy - w1.cy)
+                        if 1e-3 < dist <= pitch_limit:
+                            mx = (w1.cx + w2.cx) / 2.0
+                            my = (w1.cy + w2.cy) / 2.0
+                            ang = math.degrees(math.atan2(w2.cy - w1.cy, w2.cx - w1.cx))
+                            with Locations(Location((mx, my, 0.0), (0.0, 0.0, ang))):
+                                Rectangle(dist, bridge_w)
+            else:
+                if corner_r > 0.05:
+                    RectangleRounded(outer_x, outer_y, corner_r)
+                else:
+                    Rectangle(outer_x, outer_y)
+        extrude(amount=body_h)
+
+        # 3. Anti-elephant's-foot bottom perimeter chamfer (flat base only)
+        if not use_gf and s.bottom_chamfer > 0.05:
+            bot_ch = min(s.bottom_chamfer, s.outer_wall_thickness * 0.5, s.floor_thickness * 0.6)
+            if bot_ch > 0.05:
+                bot_edges = bp.edges().filter_by(lambda e: abs(e.center().Z) < 0.05)
+                if bot_edges:
+                    try:
+                        chamfer(bot_edges, length=bot_ch)
+                    except Exception:
+                        pass
+
+        # 4. Subtract cylindrical bottle wells (z = floor_top_z -> top_z)
+        with BuildSketch(Plane.XY.offset(floor_top_z)):
+            with Locations([(w.cx, w.cy) for w in wells]):
+                Circle(well_r)
+        extrude(amount=b.wall_height + 0.1, mode=Mode.SUBTRACT)
+
+        # 5. Conical top lead-in chamfers on every well (support-free & kernel-safe)
+        if lead_in > 0.05:
+            with Locations([(w.cx, w.cy, top_z - lead_in) for w in wells]):
+                Cone(
+                    bottom_radius=well_r,
+                    top_radius=well_r + lead_in + 0.05,
+                    height=lead_in + 0.05,
+                    align=(Align.CENTER, Align.CENTER, Align.MIN),
+                    mode=Mode.SUBTRACT,
+                )
+
+        # 6. Support-free U-shaped label-viewing & finger-grip windows on outer rows
+        if feat.viewing_windows:
+            win_w = max(6.0, min(well_d * feat.window_width_ratio, well_d - 3.0))
+            win_r = win_w / 2.0
+            max_depth = max(0.0, b.wall_height - 4.0)
+            win_depth = min(b.wall_height * feat.window_depth_ratio, max_depth)
+
+            if win_depth > win_r + 1.0:
+                cut_y_depth = outer_y / 2.0 + 2.0
+                for w in wells:
+                    sides: list[int] = []
+                    if w.row == 0:
+                        sides.append(-1)  # Front (-Y)
+                    if lay.rows >= 2 and w.row == lay.rows - 1:
+                        sides.append(+1)  # Back (+Y)
+
+                    for side in sides:
+                        # Cut from well center outward past the exterior wall
+                        y_start = w.cy
+                        y_span = (outer_y / 2.0 - side * w.cy) + 2.0 if not use_scalloped else (well_r + s.outer_wall_thickness + 2.0)
+                        y_span = max(y_span, well_r + s.outer_wall_thickness + 2.0)
+                        plane = Plane(
+                            origin=(w.cx, y_start, top_z),
+                            x_dir=(-float(side), 0.0, 0.0),
+                            z_dir=(0.0, float(side), 0.0),
+                        )
+                        with BuildSketch(plane):
+                            # Upper rectangular portion from rim down to arc center
+                            rect_h = win_depth - win_r
+                            with Locations((0.0, -rect_h / 2.0 + 0.1)):
+                                Rectangle(win_w, rect_h + 0.2)
+                            # Semicircular bottom (support-free U-slot)
+                            with Locations((0.0, -rect_h)):
+                                Circle(win_r)
+                        extrude(amount=min(y_span, cut_y_depth), mode=Mode.SUBTRACT)
+
+        # 7. Optional bottom cleanout / drain holes (flat base only)
+        if not use_gf and feat.drain_holes:
+            drain_r = max(2.5, (well_d * feat.drain_hole_ratio) / 2.0)
+            if drain_r < well_r - 2.0:
+                with BuildSketch(Plane.XY.offset(-0.1)):
+                    with Locations([(w.cx, w.cy) for w in wells]):
+                        Circle(drain_r)
+                extrude(amount=s.floor_thickness + 0.3, mode=Mode.SUBTRACT)
+
+    assert bp.part is not None, "Failed to generate bottle caddy"
+    return bp.part
+
+
+def export_filename(params: BottleCaddyParams) -> str:
+    """Return standardized lowercase filename stem (without extension) for exports."""
+    d_str = f"{params.bottle.diameter:g}mm"
+    if params.test_fit.enabled:
+        return f"bottle_caddy_{d_str}_test_fit"
+
+    lay = params.layout
+    count_str = f"{lay.columns}x{lay.rows}"
+    parts = ["bottle_caddy", d_str, count_str]
+    if lay.pattern == "staggered":
+        parts.append("staggered")
+    if params.gridfinity_base is not None:
+        parts.append("gridfinity")
+    elif lay.contour == "scalloped":
+        parts.append("scalloped")
+    else:
+        parts.append("flat")
+    return "_".join(parts)
+
+
+if __name__ == "__main__":
+    from utils.runner import run_model
+
+    params = BottleCaddyParams()
+    part = create_bottle_caddy(params)
+    run_model(part, export_filename(params), stl=EXPORT_STL, step=EXPORT_STEP)

@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "presets": {
+    "1u_solid": {
+      "label": "1U Solid Bracket",
+      "description": "1U 19-inch rackmount L-bracket with solid side plate and dual EIA-310 slots",
+      "params": {
+        "core": {
+          "u_count": 1
+        },
+        "cutout": {
+          "style": "none"
+        }
+      }
+    }
+  }
+}
