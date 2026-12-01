@@ -4,7 +4,9 @@ This repository contains parametric [`build123d`](https://build123d.readthedocs.
 
 ## Model Contract & Conventions
 
-The general authoring rules (model contract, presets, modeling idioms, `build123d` reference) live in the [`build123d` skill](https://github.com/slidercad/slidercad/tree/main/.agents/skills/build123d) in the SliderCAD repository. Use that skill when writing or editing models. The rules below are specific to this repository.
+The general authoring rules (model contract, components, presets, modeling idioms, `build123d` reference) live in the [`slidercad-modeling` skill](https://github.com/slidercad/slidercad/tree/main/.agents/skills/slidercad-modeling) in the SliderCAD repository. Use that skill when writing or editing models. If it is not installed, read `SKILL.md` and `references/model_contract.md` (plus `references/components.md` for components) from that URL before writing code.
+
+The rules below are specific to this repository.
 
 1. **Canonical Layout:**
    - Models live at `models/<model_name>/<model_name>.py` with optional `presets.json` and `README.md`.
@@ -15,8 +17,3 @@ The general authoring rules (model contract, presets, modeling idioms, `build123
    - In `__main__`, preview and export through `run_model(...)` from `utils/runner.py`.
 3. **Keep `utils/params.py` Stdlib-Only:**
    - `utils/params.py` is kept byte-identical to `slidercad/worker/params.py` and must have zero third-party dependencies.
-4. **Standalone Component Reference Geometry:**
-   - When a reusable component in `components/` renders mock host/reference geometry in standalone preview mode, keep the reference geometry as a **separate** `Part` in a returned `Compound` (never fused with the component itself).
-   - Assign descriptive `.label` names to both children (e.g. `"Label Holder"` and `"Reference Bin Walls"`, or `"Pull Tab"` and `"Reference Rim"`), and style the reference part with translucent slate gray: `Color(0.55, 0.58, 0.64, 0.30)`.
-   - Size the reference geometry large enough to exercise all placement/alignment parameters (e.g. a 3U-wide frame for Gridfinity components), and trim any internal boolean overlap from the component solid in standalone mode so it does not show through the translucent reference part.
-   - Keep embedded mode (when host attachment arguments are provided) returning only the component `Part` / `Solid` without reference geometry.
