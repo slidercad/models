@@ -38,7 +38,7 @@ MODEL_NAME: str = "C-Clip"
 # ==============================================================================
 # Standardized Export Configuration
 # ==============================================================================
-EXPORT_STL: bool = True      # Save .stl to repo-root exports/ (default: False)
+EXPORT_STL: bool = False     # Save .stl to repo-root exports/ (default: False)
 EXPORT_STEP: bool = False     # Save .step to repo-root exports/ (default: False)
 
 
