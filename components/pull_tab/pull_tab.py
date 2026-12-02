@@ -36,6 +36,11 @@ except ImportError:
     from utils.params import default_preset, param
 
 # ==============================================================================
+# SliderCAD Discovery
+# ==============================================================================
+__role__ = "component"
+
+# ==============================================================================
 # Standardized Export Configuration
 # ==============================================================================
 EXPORT_STL: bool = False      # Save .stl to repo-root exports/ (default: False)
