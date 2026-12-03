@@ -1,5 +1,4 @@
 {
-  "schema_version": 1,
   "presets": {
     "pred_2u_wide": {
       "label": "Pred 2U Wide Label",
