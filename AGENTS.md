@@ -9,9 +9,16 @@ The general authoring rules (model contract, components, presets, modeling idiom
 The rules below are specific to this repository.
 
 1. **Canonical Layout:**
-   - Models live at `models/<model_name>/<model_name>.py` with optional `presets.json` and `README.md`.
+   - Models live at `<model_name>/<model_name>.py` at the repository root, with optional
+     `presets.json` and `README.md` beside them. No folder name carries meaning to SliderCAD, so
+     models sit where a reader looks first rather than behind a `models/` wrapper that contains
+     everything and distinguishes nothing.
    - Reusable sub-components live at `components/<component_name>/<component_name>.py`.
+     `components/` and `utils/` earn root slots because their names appear in `import` statements,
+     which makes them load-bearing in source rather than organisational.
    - Shared stdlib-only helpers live in `utils/` (`utils/params.py`, `utils/runner.py`).
+   - Moving a model renames it, since its ID is its path. Moving a file that something imports
+     means updating the importers.
 2. **Use the Repository Helpers:**
    - Define parameters with `param(...)`, `param_list(...)` and `group(...)` from `utils/params.py`.
    - In `__main__`, preview and export through `run_model(...)` from `utils/runner.py`.
