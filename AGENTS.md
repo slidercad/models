@@ -24,6 +24,10 @@ The rules below are specific to this repository.
    - In `__main__`, preview and export through `run_model(...)` from `utils/runner.py`.
 3. **Keep `utils/params.py` Stdlib-Only:**
    - `utils/params.py` is kept byte-identical to `slidercad/worker/params.py` and must have zero third-party dependencies.
+4. **Insert, Not Add:**
+   - Use `insert(...)` to put geometry into a builder. `add(...)` is the same function under a
+     deprecated name as of `build123d` 0.13, and emits a `DeprecationWarning`. `insert` has existed
+     since 0.12, which is this library's floor.
 
 ## Validation
 

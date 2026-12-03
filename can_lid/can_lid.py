@@ -335,7 +335,7 @@ def create_can_lid(params: CanLidParams) -> Solid:
         revolve(axis=Axis.Z)
 
         if tab is not None:
-            add(
+            insert(
                 create_pull_tab(
                     tab,
                     x_attach=r_outer,

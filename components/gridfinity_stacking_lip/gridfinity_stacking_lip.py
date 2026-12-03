@@ -146,12 +146,12 @@ def create_gridfinity_stacking_lip(
             with Locations([(center_x, center_y)]):
                 RectangleRounded(eff_w, eff_l, r_corner)
         extrude(amount=z3 - z_bot)
-        add(inner_cut.part, mode=Mode.SUBTRACT)
+        insert(inner_cut.part, mode=Mode.SUBTRACT)
 
         if cutout is not None:
-            add(cutout, mode=Mode.SUBTRACT)
+            insert(cutout, mode=Mode.SUBTRACT)
         if standalone and ref_part is not None:
-            add(ref_part, mode=Mode.SUBTRACT)
+            insert(ref_part, mode=Mode.SUBTRACT)
 
     lip_part = lip_builder.part
     assert lip_part is not None, "Failed to generate Gridfinity stacking lip"
