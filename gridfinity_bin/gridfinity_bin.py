@@ -18,6 +18,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal, Optional
 from build123d import *
+from OCP.StdFail import StdFail_NotDone
 
 try:
     from components.gridfinity_base import (
@@ -602,6 +603,188 @@ def create_stacking_lip(params: GridfinityBinParams) -> Optional[Part]:
 # ==============================================================================
 # Component 4: Ergonomic Compartment Finger Scoops
 # ==============================================================================
+def _compartment_centres(
+    env: _BinEnvelope, t_div: float
+) -> list[tuple[int, int, float, float]]:
+    """Return ``(icx, icy, ccx, ccy)`` for every compartment in the grid."""
+    out: list[tuple[int, int, float, float]] = []
+    for icx in range(env.cx_count):
+        for icy in range(env.cy_count):
+            ccx = (
+                env.top_cx
+                - env.inner_w / 2.0
+                + env.comp_w / 2.0
+                + icx * (env.comp_w + t_div)
+            )
+            ccy = (
+                env.top_cy
+                - env.inner_l / 2.0
+                + env.comp_l / 2.0
+                + icy * (env.comp_l + t_div)
+            )
+            out.append((icx, icy, ccx, ccy))
+    return out
+
+
+def _compartment_floor_bounds(
+    env: _BinEnvelope, icx: int, icy: int, ccx: float, ccy: float
+) -> tuple[float, float, float, float]:
+    """Return a compartment's ``(x_left, x_right, y_front, y_back)`` at floor level.
+
+    Interior walls sit where the top profile puts them; a compartment on the outside of
+    the grid instead reaches to the floor of the tapered cavity, which an overhang pushes
+    outward below ``z_trans``.
+    """
+    x_left_top = ccx - env.comp_w / 2.0
+    x_right_top = ccx + env.comp_w / 2.0
+    y_front_top = ccy - env.comp_l / 2.0
+    y_back_top = ccy + env.comp_l / 2.0
+    return (
+        env.floor_x_left if icx == 0 else x_left_top,
+        env.floor_x_right if icx == env.cx_count - 1 else x_right_top,
+        env.floor_y_front if icy == 0 else y_front_top,
+        env.floor_y_back if icy == env.cy_count - 1 else y_back_top,
+    )
+
+
+def _build_bowl_scoop(
+    env: _BinEnvelope,
+    ccx: float,
+    ccy: float,
+    req_bowl_r: float,
+    comp_fl_w: float,
+    comp_fl_l: float,
+    cavity_h: float,
+    inner_env_part: Part,
+) -> Optional[Part]:
+    """Return the fill that turns one compartment's floor into a 360° dish."""
+    r_bowl = min(req_bowl_r, min(comp_fl_w, comp_fl_l) * 0.42, cavity_h * 0.75)
+    if r_bowl <= 0.5:
+        return None
+
+    # Build the unfilleted lower compartment prism (clipped to tapered inner envelope)
+    prism_h = min(cavity_h, r_bowl + 2.0)
+    with BuildPart() as unfilleted_cav:
+        with BuildSketch(Plane.XY.offset(env.floor_z)):
+            with Locations([(ccx, ccy)]):
+                RectangleRounded(env.comp_w, env.comp_l, env.r_inner)
+        extrude(amount=prism_h)
+        insert(inner_env_part, mode=Mode.INTERSECT)
+
+    # Clipping against the tapered envelope can leave a floor that will not carry the radius
+    # the compartment was sized for, so ask the solid itself what it will take rather than
+    # letting the fillet fail. The common untapered case answers on the first try.
+    bot_edges = unfilleted_cav.part.faces().sort_by(Axis.Z)[0].edges()
+    try:
+        with BuildPart() as filleted_cav:
+            insert(unfilleted_cav.part)
+            fillet(filleted_cav.faces().sort_by(Axis.Z)[0].edges(), radius=r_bowl)
+    except (ValueError, StdFail_NotDone):
+        try:
+            safe_r = unfilleted_cav.part.max_fillet(bot_edges, tolerance=0.05) * 0.95
+        except RuntimeError:
+            return None
+        if safe_r <= 0.5:
+            return None
+        with BuildPart() as filleted_cav:
+            insert(unfilleted_cav.part)
+            fillet(filleted_cav.faces().sort_by(Axis.Z)[0].edges(), radius=safe_r)
+
+    with BuildPart() as bowl_scoop:
+        insert(unfilleted_cav.part)
+        insert(filleted_cav.part, mode=Mode.SUBTRACT)
+
+    return bowl_scoop.part
+
+
+def _build_directional_scoop(
+    env: _BinEnvelope,
+    ccx: float,
+    ccy: float,
+    axis: Literal["y", "x"],
+    s: float,
+    wall_corner: float,
+    d_slope: float,
+    comp_floor_span: float,
+    max_frac: float,
+    req_radius: float,
+    cavity_h: float,
+    inner_env_part: Part,
+) -> Optional[Part]:
+    """Return the fill that ramps one compartment wall down to its floor."""
+    if d_slope > 1e-4 and env.z_trans > env.floor_z:
+        dz_slope = env.z_trans - env.floor_z
+        alpha = math.atan2(dz_slope, d_slope)
+        wall_seg_len = math.hypot(d_slope, dz_slope)
+    else:
+        alpha = math.pi / 2.0
+        wall_seg_len = cavity_h - 1.0
+
+    tan_half = math.tan(alpha / 2.0)
+    if tan_half <= 1e-4:
+        return None
+
+    max_tan_len = min(comp_floor_span * max_frac, wall_seg_len * 0.95)
+    sr = min(req_radius, max_tan_len / tan_half)
+    if sr <= 0.5:
+        return None
+
+    # Avoid exact equal-radius Steinmetz singularity where the horizontal
+    # scoop cylinder meets the vertical compartment corner cylinder (r_inner).
+    l_tan = sr * tan_half
+    if abs(sr - env.r_inner) < 1e-3 or abs(l_tan - env.r_inner) < 1e-3:
+        sr -= 1e-3
+        if sr <= 0.5:
+            return None
+        l_tan = sr * tan_half
+
+    scoop_h = l_tan * math.sin(alpha)
+    if scoop_h <= 1e-3:
+        return None
+
+    c_arc = wall_corner + s * l_tan
+    cz_arc = env.floor_z + sr
+    wall_top = wall_corner - s * l_tan * math.cos(alpha)
+    z_top = env.floor_z + scoop_h
+    pad = 1.0
+
+    if axis == "y":
+        prof_plane = Plane(origin=(ccx, 0.0, 0.0), x_dir=(0, 1, 0), z_dir=(1, 0, 0))
+        half_ext = env.comp_w / 2.0 + pad
+    else:
+        prof_plane = Plane(origin=(0.0, ccy, 0.0), x_dir=(1, 0, 0), z_dir=(0, -1, 0))
+        half_ext = env.comp_l / 2.0 + pad
+
+    # Build the scoop by clipping the rounded compartment prism with a planar
+    # bounding wedge and subtracting the exact tangent fillet cylinder. This
+    # avoids OCCT boolean failures on coplanar knife-edge cylinder intersections.
+    with BuildPart() as comp_scoop:
+        with BuildSketch(Plane.XY.offset(env.floor_z)):
+            with Locations([(ccx, ccy)]):
+                RectangleRounded(env.comp_w, env.comp_l, env.r_inner)
+        extrude(amount=scoop_h)
+
+        with BuildSketch(prof_plane):
+            Polygon(
+                (wall_corner - s * pad, env.floor_z - pad),
+                (c_arc, env.floor_z - pad),
+                (c_arc, z_top + pad),
+                (wall_top - s * pad, z_top + pad),
+                align=None,
+            )
+        extrude(amount=half_ext, both=True, mode=Mode.INTERSECT)
+
+        with BuildSketch(prof_plane):
+            with Locations([(c_arc, cz_arc)]):
+                Circle(sr)
+        extrude(amount=half_ext, both=True, mode=Mode.SUBTRACT)
+
+        if env.has_overhang and env.z_trans > env.floor_z:
+            insert(inner_env_part, mode=Mode.INTERSECT)
+
+    return comp_scoop.part
+
+
 def create_compartment_scoops(params: GridfinityBinParams) -> Optional[Part]:
     """
     Generates ergonomic compartment finger scoops in one of two styles:
@@ -611,6 +794,14 @@ def create_compartment_scoops(params: GridfinityBinParams) -> Optional[Part]:
 
     Automatically adapts to both vertical walls (90° corner) and angled overhang walls,
     clipping strictly to the tapered interior cavity so a scoop never protrudes outside.
+
+    Compartments are not all alike: one on the outside of the grid is clipped by the cavity
+    wall, so its scoop differs from an interior one even when the two measure the same. There
+    are only ever a handful of such classes though, and without an overhang the bin is
+    symmetric, so a low edge and a high edge give the same solid. Each class is therefore
+    built once and placed by transform, which keeps the boolean count flat as the divider
+    counts grow instead of multiplying by compartment. An overhang tapers each outer wall by
+    its own amount, so nothing is shared there and every compartment is built in full.
     """
     if not params.scoop.enabled:
         return None
@@ -622,75 +813,54 @@ def create_compartment_scoops(params: GridfinityBinParams) -> Optional[Part]:
 
     t_div = params.dividers.thickness
     inner_env_part = _create_tapered_inner_envelope(env)
-    scoop_solids = []
+    centres = _compartment_centres(env, t_div)
+    scoop_solids: list[Part] = []
+
+    def _reuse_key(icx: int, icy: int) -> Optional[tuple[bool, bool]]:
+        """Return the class of compartments whose scoop is this one's, moved.
+
+        A compartment on the outside of the grid is clipped by the cavity wall, so it is a
+        different solid from an interior one even when the two measure the same; the class
+        records which axes it sits on the edge of. An overhang tapers each outer wall by its
+        own amount, so nothing is shared there and the caller builds every compartment.
+        """
+        if env.has_overhang:
+            return None
+        return (icx in (0, env.cx_count - 1), icy in (0, env.cy_count - 1))
+
+    def _place(proto: Part, at: tuple[float, float], ccx: float, ccy: float) -> Part:
+        """Return ``proto`` moved from its own compartment centre to this one."""
+        return proto.moved(Location((ccx - at[0], ccy - at[1], 0.0)))
 
     if params.scoop.style == "bowl":
         req_bowl_r = max(0.0, params.scoop.bowl_radius)
         if req_bowl_r <= 0.5:
             return None
 
-        for icx in range(env.cx_count):
-            for icy in range(env.cy_count):
-                ccx = (
-                    env.top_cx
-                    - env.inner_w / 2.0
-                    + env.comp_w / 2.0
-                    + icx * (env.comp_w + t_div)
-                )
-                ccy = (
-                    env.top_cy
-                    - env.inner_l / 2.0
-                    + env.comp_l / 2.0
-                    + icy * (env.comp_l + t_div)
-                )
+        bowl_cache: dict[tuple[bool, bool], tuple[Part, tuple[float, float]]] = {}
+        for icx, icy, ccx, ccy in centres:
+            x_left, x_right, y_front, y_back = _compartment_floor_bounds(
+                env, icx, icy, ccx, ccy
+            )
+            comp_fl_w = x_right - x_left
+            comp_fl_l = y_back - y_front
+            if min(comp_fl_w, comp_fl_l) <= 2.5:
+                continue
 
-                comp_x_left_top = ccx - env.comp_w / 2.0
-                comp_x_right_top = ccx + env.comp_w / 2.0
-                comp_y_front_top = ccy - env.comp_l / 2.0
-                comp_y_back_top = ccy + env.comp_l / 2.0
+            key = _reuse_key(icx, icy)
+            cached = bowl_cache.get(key) if key is not None else None
+            if cached is not None:
+                scoop_solids.append(_place(cached[0], cached[1], ccx, ccy))
+                continue
 
-                comp_x_left_fl = env.floor_x_left if icx == 0 else comp_x_left_top
-                comp_x_right_fl = (
-                    env.floor_x_right if icx == env.cx_count - 1 else comp_x_right_top
-                )
-                comp_y_front_fl = env.floor_y_front if icy == 0 else comp_y_front_top
-                comp_y_back_fl = (
-                    env.floor_y_back if icy == env.cy_count - 1 else comp_y_back_top
-                )
-
-                comp_fl_w = comp_x_right_fl - comp_x_left_fl
-                comp_fl_l = comp_y_back_fl - comp_y_front_fl
-                if min(comp_fl_w, comp_fl_l) <= 2.5:
-                    continue
-
-                r_bowl = min(
-                    req_bowl_r,
-                    min(comp_fl_w, comp_fl_l) * 0.42,
-                    cavity_h * 0.75,
-                )
-                if r_bowl <= 0.5:
-                    continue
-
-                # Build the unfilleted lower compartment prism (clipped to tapered inner envelope)
-                prism_h = min(cavity_h, r_bowl + 2.0)
-                with BuildPart() as unfilleted_cav:
-                    with BuildSketch(Plane.XY.offset(env.floor_z)) as sk_c:
-                        with Locations([(ccx, ccy)]):
-                            RectangleRounded(env.comp_w, env.comp_l, env.r_inner)
-                    extrude(amount=prism_h)
-                    insert(inner_env_part, mode=Mode.INTERSECT)
-
-                # Build the 360° bottom-filleted cavity and subtract from unfilleted prism
-                with BuildPart() as filleted_cav:
-                    insert(unfilleted_cav.part)
-                    bot_edges = filleted_cav.faces().sort_by(Axis.Z)[0].edges()
-                    fillet(bot_edges, radius=r_bowl)
-
-                with BuildPart() as bowl_scoop:
-                    insert(unfilleted_cav.part)
-                    insert(filleted_cav.part, mode=Mode.SUBTRACT)
-
-                scoop_solids.append(bowl_scoop.part)
+            part = _build_bowl_scoop(
+                env, ccx, ccy, req_bowl_r, comp_fl_w, comp_fl_l, cavity_h, inner_env_part
+            )
+            if part is None:
+                continue
+            if key is not None:
+                bowl_cache[key] = (part, (ccx, ccy))
+            scoop_solids.append(part)
 
         if not scoop_solids:
             return None
@@ -721,154 +891,56 @@ def create_compartment_scoops(params: GridfinityBinParams) -> Optional[Part]:
     max_y_frac = 0.45 if len(active_y_scoops) == 2 else 0.65
     max_x_frac = 0.45 if len(active_x_scoops) == 2 else 0.65
 
-    for icx in range(env.cx_count):
-        for icy in range(env.cy_count):
-            ccx = (
-                env.top_cx
-                - env.inner_w / 2.0
-                + env.comp_w / 2.0
-                + icx * (env.comp_w + t_div)
-            )
-            ccy = (
-                env.top_cy
-                - env.inner_l / 2.0
-                + env.comp_l / 2.0
-                + icy * (env.comp_l + t_div)
-            )
+    # One prototype per (compartment class, wall side).
+    protos: dict[tuple[tuple[bool, bool], str], tuple[Part, tuple[float, float]]] = {}
 
-            comp_x_left_top = ccx - env.comp_w / 2.0
-            comp_x_right_top = ccx + env.comp_w / 2.0
-            comp_y_front_top = ccy - env.comp_l / 2.0
-            comp_y_back_top = ccy + env.comp_l / 2.0
+    for icx, icy, ccx, ccy in centres:
+        x_left, x_right, y_front, y_back = _compartment_floor_bounds(
+            env, icx, icy, ccx, ccy
+        )
+        comp_floor_w = x_right - x_left
+        comp_floor_l = y_back - y_front
+        if comp_floor_w <= 2.0 or comp_floor_l <= 2.0:
+            continue
 
-            comp_x_left_floor = env.floor_x_left if icx == 0 else comp_x_left_top
-            comp_x_right_floor = (
-                env.floor_x_right if icx == env.cx_count - 1 else comp_x_right_top
-            )
-            comp_y_front_floor = env.floor_y_front if icy == 0 else comp_y_front_top
-            comp_y_back_floor = (
-                env.floor_y_back if icy == env.cy_count - 1 else comp_y_back_top
-            )
+        sides: list[tuple[str, Literal["y", "x"], float, float, float, float, float, float]] = []
+        for wall_side, req_radius in active_y_scoops:
+            if wall_side == "front":
+                s = 1.0  # Interior is in +Y direction from front wall
+                corner = y_front
+                slope = max(0.0, y_front - (ccy - env.comp_l / 2.0))
+            else:
+                s = -1.0  # Interior is in -Y direction from back wall
+                corner = y_back
+                slope = max(0.0, (ccy + env.comp_l / 2.0) - y_back)
+            sides.append((wall_side, "y", s, corner, slope, comp_floor_l, max_y_frac, req_radius))
+        for wall_side, req_radius in active_x_scoops:
+            if wall_side == "left":
+                s = 1.0  # Interior is in +X direction from left wall
+                corner = x_left
+                slope = max(0.0, x_left - (ccx - env.comp_w / 2.0))
+            else:
+                s = -1.0  # Interior is in -X direction from right wall
+                corner = x_right
+                slope = max(0.0, (ccx + env.comp_w / 2.0) - x_right)
+            sides.append((wall_side, "x", s, corner, slope, comp_floor_w, max_x_frac, req_radius))
 
-            comp_floor_w = comp_x_right_floor - comp_x_left_floor
-            comp_floor_l = comp_y_back_floor - comp_y_front_floor
-            if comp_floor_w <= 2.0 or comp_floor_l <= 2.0:
+        cls = _reuse_key(icx, icy)
+        for wall_side, axis, s, corner, slope, span, max_frac, req_radius in sides:
+            cached = protos.get((cls, wall_side)) if cls is not None else None
+            if cached is not None:
+                scoop_solids.append(_place(cached[0], cached[1], ccx, ccy))
                 continue
 
-            def _build_directional_scoop(
-                axis: Literal["y", "x"],
-                s: float,
-                wall_corner: float,
-                d_slope: float,
-                comp_floor_span: float,
-                max_frac: float,
-                req_radius: float,
-            ) -> Optional[Part]:
-                if d_slope > 1e-4 and env.z_trans > env.floor_z:
-                    dz_slope = env.z_trans - env.floor_z
-                    alpha = math.atan2(dz_slope, d_slope)
-                    wall_seg_len = math.hypot(d_slope, dz_slope)
-                else:
-                    alpha = math.pi / 2.0
-                    wall_seg_len = cavity_h - 1.0
-
-                tan_half = math.tan(alpha / 2.0)
-                if tan_half <= 1e-4:
-                    return None
-
-                max_tan_len = min(comp_floor_span * max_frac, wall_seg_len * 0.95)
-                sr = min(req_radius, max_tan_len / tan_half)
-                if sr <= 0.5:
-                    return None
-
-                # Avoid exact equal-radius Steinmetz singularity where the horizontal
-                # scoop cylinder meets the vertical compartment corner cylinder (r_inner).
-                l_tan = sr * tan_half
-                if abs(sr - env.r_inner) < 1e-3 or abs(l_tan - env.r_inner) < 1e-3:
-                    sr -= 1e-3
-                    if sr <= 0.5:
-                        return None
-                    l_tan = sr * tan_half
-
-                scoop_h = l_tan * math.sin(alpha)
-                if scoop_h <= 1e-3:
-                    return None
-
-                c_arc = wall_corner + s * l_tan
-                cz_arc = env.floor_z + sr
-                wall_top = wall_corner - s * l_tan * math.cos(alpha)
-                z_top = env.floor_z + scoop_h
-                pad = 1.0
-
-                if axis == "y":
-                    prof_plane = Plane(origin=(ccx, 0.0, 0.0), x_dir=(0, 1, 0), z_dir=(1, 0, 0))
-                    half_ext = env.comp_w / 2.0 + pad
-                else:
-                    prof_plane = Plane(origin=(0.0, ccy, 0.0), x_dir=(1, 0, 0), z_dir=(0, -1, 0))
-                    half_ext = env.comp_l / 2.0 + pad
-
-                # Build the scoop by clipping the rounded compartment prism with a planar
-                # bounding wedge and subtracting the exact tangent fillet cylinder. This
-                # avoids OCCT boolean failures on coplanar knife-edge cylinder intersections.
-                with BuildPart() as comp_scoop:
-                    with BuildSketch(Plane.XY.offset(env.floor_z)):
-                        with Locations([(ccx, ccy)]):
-                            RectangleRounded(env.comp_w, env.comp_l, env.r_inner)
-                    extrude(amount=scoop_h)
-
-                    with BuildSketch(prof_plane):
-                        Polygon(
-                            (wall_corner - s * pad, env.floor_z - pad),
-                            (c_arc, env.floor_z - pad),
-                            (c_arc, z_top + pad),
-                            (wall_top - s * pad, z_top + pad),
-                            align=None,
-                        )
-                    extrude(amount=half_ext, both=True, mode=Mode.INTERSECT)
-
-                    with BuildSketch(prof_plane):
-                        with Locations([(c_arc, cz_arc)]):
-                            Circle(sr)
-                    extrude(amount=half_ext, both=True, mode=Mode.SUBTRACT)
-
-                    if env.has_overhang and env.z_trans > env.floor_z:
-                        insert(inner_env_part, mode=Mode.INTERSECT)
-
-                return comp_scoop.part
-
-            # Front (-Y) and Back (+Y) scoops extruded in YZ plane along X
-            for wall_side, req_radius in active_y_scoops:
-                if wall_side == "front":
-                    s = 1.0  # Interior is in +Y direction from front wall
-                    y_corner = comp_y_front_floor
-                    dy_slope = max(0.0, comp_y_front_floor - comp_y_front_top)
-                else:
-                    s = -1.0  # Interior is in -Y direction from back wall
-                    y_corner = comp_y_back_floor
-                    dy_slope = max(0.0, comp_y_back_top - comp_y_back_floor)
-
-                part = _build_directional_scoop(
-                    "y", s, y_corner, dy_slope, comp_floor_l, max_y_frac, req_radius
-                )
-                if part is not None:
-                    scoop_solids.append(part)
-
-            # Left (-X) and Right (+X) scoops extruded in XZ plane along Y
-            for wall_side, req_radius in active_x_scoops:
-                if wall_side == "left":
-                    s = 1.0  # Interior is in +X direction from left wall
-                    x_corner = comp_x_left_floor
-                    dx_slope = max(0.0, comp_x_left_floor - comp_x_left_top)
-                else:
-                    s = -1.0  # Interior is in -X direction from right wall
-                    x_corner = comp_x_right_floor
-                    dx_slope = max(0.0, comp_x_right_top - comp_x_right_floor)
-
-                part = _build_directional_scoop(
-                    "x", s, x_corner, dx_slope, comp_floor_w, max_x_frac, req_radius
-                )
-                if part is not None:
-                    scoop_solids.append(part)
+            part = _build_directional_scoop(
+                env, ccx, ccy, axis, s, corner, slope, span, max_frac, req_radius,
+                cavity_h, inner_env_part,
+            )
+            if part is None:
+                continue
+            if cls is not None:
+                protos[(cls, wall_side)] = (part, (ccx, ccy))
+            scoop_solids.append(part)
 
     if not scoop_solids:
         return None
