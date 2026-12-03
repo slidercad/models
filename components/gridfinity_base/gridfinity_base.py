@@ -172,7 +172,7 @@ def create_gridfinity_base(
 
     with BuildPart(mode=Mode.PRIVATE) as feet_grid:
         with GridLocations(unit_size, unit_size, gx, gy):
-            add(single_foot.part)
+            insert(single_foot.part)
 
     assert feet_grid.part is not None, "Failed to generate Gridfinity base feet"
     return feet_grid.part

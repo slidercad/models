@@ -408,7 +408,7 @@ def create_gridfinity_label_holder(
                     )
                 extrude(amount=deck_span / 2.0, both=True)
                 if inner_envelope is not None:
-                    add(inner_envelope, mode=Mode.INTERSECT)
+                    insert(inner_envelope, mode=Mode.INTERSECT)
             if comp_deck.part is not None:
                 shelf_solids.append(comp_deck.part)
 
@@ -424,7 +424,7 @@ def create_gridfinity_label_holder(
                         )
                     extrude(amount=deck_span / 2.0, both=True)
                     if inner_envelope is not None:
-                        add(inner_envelope, mode=Mode.INTERSECT)
+                        insert(inner_envelope, mode=Mode.INTERSECT)
                 if b_ledge.part is not None:
                     shelf_solids.append(b_ledge.part)
 
@@ -446,7 +446,7 @@ def create_gridfinity_label_holder(
                             )
                         extrude(amount=shelf_d / 2.0, both=True)
                         if inner_envelope is not None:
-                            add(inner_envelope, mode=Mode.INTERSECT)
+                            insert(inner_envelope, mode=Mode.INTERSECT)
                     if l_ledge.part is not None:
                         shelf_solids.append(l_ledge.part)
 
@@ -461,7 +461,7 @@ def create_gridfinity_label_holder(
                             )
                         extrude(amount=shelf_d / 2.0, both=True)
                         if inner_envelope is not None:
-                            add(inner_envelope, mode=Mode.INTERSECT)
+                            insert(inner_envelope, mode=Mode.INTERSECT)
                     if r_ledge.part is not None:
                         shelf_solids.append(r_ledge.part)
 
@@ -502,7 +502,7 @@ def create_gridfinity_label_holder(
                         )
                     extrude(amount=fin_t / 2.0, both=True)
                     if inner_envelope is not None:
-                        add(inner_envelope, mode=Mode.INTERSECT)
+                        insert(inner_envelope, mode=Mode.INTERSECT)
                 if fin_part.part is not None:
                     shelf_solids.append(fin_part.part)
 
@@ -510,7 +510,7 @@ def create_gridfinity_label_holder(
         return None
 
     with BuildPart() as label_builder:
-        add(shelf_solids)
+        insert(shelf_solids)
         cutouts = create_label_slot_cutouts(
             params,
             grid_x=eff_gx,
@@ -520,7 +520,7 @@ def create_gridfinity_label_holder(
             top_cx=top_cx,
         )
         if cutouts is not None:
-            add(cutouts, mode=Mode.SUBTRACT)
+            insert(cutouts, mode=Mode.SUBTRACT)
 
     holder_part = label_builder.part
     if standalone and ref_part is not None and holder_part is not None:

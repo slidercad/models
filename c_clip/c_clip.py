@@ -773,7 +773,7 @@ def create_c_clip(params: CClipParams) -> Part:
 
             # 3. Inside-edge grab/removal cutout bordering the shaft
             if notch_cutter is not None:
-                add(notch_cutter, mode=Mode.SUBTRACT)
+                insert(notch_cutter, mode=Mode.SUBTRACT)
 
                 # Smoothly fillet the two entry corners where the notch meets the inner bore
                 if eff_notch_fillet > 1e-3:

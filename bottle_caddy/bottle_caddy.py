@@ -375,7 +375,7 @@ def create_bottle_caddy(params: BottleCaddyParams) -> Part:
         # 1. Optional Gridfinity base feet (z = 0 -> 4.75 mm)
         if use_gf:
             assert gf is not None
-            add(create_gridfinity_base(gf, grid_x=gx, grid_y=gy))
+            insert(create_gridfinity_base(gf, grid_x=gx, grid_y=gy))
 
         # 2. Main caddy body blank (z = base_z -> top_z)
         with BuildSketch(Plane.XY.offset(base_z)):

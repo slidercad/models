@@ -287,7 +287,7 @@ def create_shaft_end_cap(params: ShaftEndCapParams) -> Part:
                             align=(Align.CENTER, Align.CENTER, Align.MIN),
                             mode=Mode.INTERSECT,
                         )
-            add(dome_builder.part)
+            insert(dome_builder.part)
 
         elif style in ("chamfer", "cone", "tapered"):
             c_len = min(tip.chamfer_length, r_flange - 1.0)

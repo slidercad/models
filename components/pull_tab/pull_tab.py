@@ -290,25 +290,25 @@ def create_pull_tab(
             )
             if print_orientation:
                 with BuildSketch(Plane.XY, mode=Mode.PRIVATE) as sk_bev_lo:
-                    add(bevel_face)
+                    insert(bevel_face)
                 with BuildSketch(Plane.XY.offset(eff_bevel), mode=Mode.PRIVATE) as sk_bev_hi:
-                    add(tab_face)
+                    insert(tab_face)
                 loft([sk_bev_lo.sketch, sk_bev_hi.sketch], ruled=True, mode=Mode.ADD)
                 with BuildSketch(Plane.XY.offset(eff_bevel)):
-                    add(tab_face)
+                    insert(tab_face)
                 extrude(amount=top_thickness - eff_bevel, mode=Mode.ADD)
             else:
                 with BuildSketch(Plane.XY):
-                    add(tab_face)
+                    insert(tab_face)
                 extrude(amount=top_thickness - eff_bevel, mode=Mode.ADD)
                 with BuildSketch(Plane.XY.offset(top_thickness - eff_bevel), mode=Mode.PRIVATE) as sk_bev_lo:
-                    add(tab_face)
+                    insert(tab_face)
                 with BuildSketch(Plane.XY.offset(top_thickness), mode=Mode.PRIVATE) as sk_bev_hi:
-                    add(bevel_face)
+                    insert(bevel_face)
                 loft([sk_bev_lo.sketch, sk_bev_hi.sketch], ruled=True, mode=Mode.ADD)
         else:
             with BuildSketch(Plane.XY):
-                add(tab_face)
+                insert(tab_face)
             extrude(amount=top_thickness, mode=Mode.ADD)
 
         if eff_gusset_depth > 0.2:
@@ -331,9 +331,9 @@ def create_pull_tab(
             )
             with BuildPart(mode=Mode.PRIVATE) as gusset:
                 with BuildSketch(Plane.XY.offset(z_base)):
-                    add(base_face)
+                    insert(base_face)
                 with BuildSketch(Plane.XY.offset(z_peak)):
-                    add(peak_face)
+                    insert(peak_face)
                 loft(ruled=True)
                 if trim_radius is not None:
                     z_trim_start = (z_base - 0.5) if print_orientation else (z_peak - 0.5)
@@ -348,7 +348,7 @@ def create_pull_tab(
                     gusset_solid = gusset_solid - eff_trim_solid
                 if location is not None:
                     gusset_solid = gusset_solid.moved(location.inverse())
-                add(gusset_solid, mode=Mode.ADD)
+                insert(gusset_solid, mode=Mode.ADD)
 
         # Hanging through-hole (strictly outside x_attach)
         if params.hanging_hole:

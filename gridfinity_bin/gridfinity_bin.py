@@ -533,7 +533,7 @@ def create_bin_body(params: GridfinityBinParams) -> Part:
             inner_env_part = _create_tapered_inner_envelope(env)
 
             if env.cx_count == 1 and env.cy_count == 1:
-                add(inner_env_part, mode=Mode.SUBTRACT)
+                insert(inner_env_part, mode=Mode.SUBTRACT)
             else:
                 with BuildPart() as prisms_builder:
                     with BuildSketch(Plane.XY.offset(env.floor_z)) as comp_sk:
@@ -556,9 +556,9 @@ def create_bin_body(params: GridfinityBinParams) -> Part:
                         with Locations(locs):
                             RectangleRounded(env.comp_w, env.comp_l, env.r_inner)
                     extrude(amount=cavity_h)
-                    add(inner_env_part, mode=Mode.INTERSECT)
+                    insert(inner_env_part, mode=Mode.INTERSECT)
 
-                add(prisms_builder.part, mode=Mode.SUBTRACT)
+                insert(prisms_builder.part, mode=Mode.SUBTRACT)
 
         # 3. If a label pocket spans across an interior X-divider (e.g. full_width or center_1u),
         #    recess the top of the X-divider for the label socket while keeping the divider
@@ -566,7 +566,7 @@ def create_bin_body(params: GridfinityBinParams) -> Part:
         if params.label is not None:
             slot_cutout = _bin_label_slot_cutouts(params, env)
             if slot_cutout is not None:
-                add(slot_cutout, mode=Mode.SUBTRACT)
+                insert(slot_cutout, mode=Mode.SUBTRACT)
 
     return body_builder.part
 
@@ -678,24 +678,24 @@ def create_compartment_scoops(params: GridfinityBinParams) -> Optional[Part]:
                         with Locations([(ccx, ccy)]):
                             RectangleRounded(env.comp_w, env.comp_l, env.r_inner)
                     extrude(amount=prism_h)
-                    add(inner_env_part, mode=Mode.INTERSECT)
+                    insert(inner_env_part, mode=Mode.INTERSECT)
 
                 # Build the 360° bottom-filleted cavity and subtract from unfilleted prism
                 with BuildPart() as filleted_cav:
-                    add(unfilleted_cav.part)
+                    insert(unfilleted_cav.part)
                     bot_edges = filleted_cav.faces().sort_by(Axis.Z)[0].edges()
                     fillet(bot_edges, radius=r_bowl)
 
                 with BuildPart() as bowl_scoop:
-                    add(unfilleted_cav.part)
-                    add(filleted_cav.part, mode=Mode.SUBTRACT)
+                    insert(unfilleted_cav.part)
+                    insert(filleted_cav.part, mode=Mode.SUBTRACT)
 
                 scoop_solids.append(bowl_scoop.part)
 
         if not scoop_solids:
             return None
         with BuildPart() as all_bowl_scoops:
-            add(scoop_solids)
+            insert(scoop_solids)
         return all_bowl_scoops.part
 
     # Directional mode: independent front (-Y), back (+Y), left (-X), right (+X) scoops
@@ -832,7 +832,7 @@ def create_compartment_scoops(params: GridfinityBinParams) -> Optional[Part]:
                     extrude(amount=half_ext, both=True, mode=Mode.SUBTRACT)
 
                     if env.has_overhang and env.z_trans > env.floor_z:
-                        add(inner_env_part, mode=Mode.INTERSECT)
+                        insert(inner_env_part, mode=Mode.INTERSECT)
 
                 return comp_scoop.part
 
@@ -874,7 +874,7 @@ def create_compartment_scoops(params: GridfinityBinParams) -> Optional[Part]:
         return None
 
     with BuildPart() as all_scoops:
-        add(scoop_solids)
+        insert(scoop_solids)
 
     return all_scoops.part
 
