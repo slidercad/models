@@ -1,5 +1,4 @@
 {
-  "schema_version": 1,
   "presets": {
     "prusa_core_one_l_spool_clip_w_finger_pull": {
       "label": "Prusa Core One L Spool Clip (Finger Pull)",

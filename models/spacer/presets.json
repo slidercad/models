@@ -1,5 +1,4 @@
 {
-  "schema_version": 1,
   "presets": {
     "penn_elcom_left_corner": {
       "label": "Penn Elcom Left Corner",
