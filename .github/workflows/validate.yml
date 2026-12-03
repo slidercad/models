@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   validate:
-    name: Validate Models & Presets
+    name: Build Every Model & Preset
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout
@@ -27,50 +27,5 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install "build123d>=0.8,<1.0"
 
-      - name: Validate presets.json schema & build all model defaults
-        run: |
-          python - <<'PY'
-          import importlib.util
-          import json
-          import sys
-          from pathlib import Path
-
-          root = Path(".").resolve()
-          sys.path.insert(0, str(root))
-
-          # 1. Validate all presets.json files use schema_version: 1
-          for presets_path in sorted(root.rglob("presets.json")):
-              data = json.loads(presets_path.read_text(encoding="utf-8"))
-              assert data.get("schema_version") == 1, f"{presets_path}: missing schema_version=1"
-              assert isinstance(data.get("presets", {}), dict), f"{presets_path}: presets must be object"
-              print(f"OK presets: {presets_path.relative_to(root)}")
-
-          # 2. Import and build default geometry for every model
-          for model_dir in sorted((root / "models").iterdir()):
-              if not model_dir.is_dir() or model_dir.name.startswith("."):
-                  continue
-              script = model_dir / f"{model_dir.name}.py"
-              assert script.is_file(), f"Missing canonical script {script}"
-              spec = importlib.util.spec_from_file_location(f"model_{model_dir.name}", script)
-              assert spec and spec.loader
-              mod = importlib.util.module_from_spec(spec)
-              sys.modules[spec.name] = mod
-              spec.loader.exec_module(mod)
-
-              fn = getattr(mod, f"create_{model_dir.name}", None)
-              assert callable(fn), f"{script}: missing create_{model_dir.name}"
-              expected_params = "".join(part.capitalize() for part in model_dir.name.split("_")) + "Params"
-              params_cls = getattr(mod, expected_params, None)
-              if params_cls is None:
-                  params_cls = next(
-                      (
-                          v for k, v in vars(mod).items()
-                          if k.endswith("Params") and isinstance(v, type) and v.__module__ == mod.__name__
-                      ),
-                      None,
-                  )
-              assert params_cls is not None, f"{script}: missing {expected_params} dataclass"
-              result = fn(params_cls())
-              assert result is not None, f"{script}: generator returned None"
-              print(f"OK build:   {model_dir.name}")
-          PY
+      - name: Build every model, component and preset
+        run: python tests/validate_library.py

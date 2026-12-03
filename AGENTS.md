@@ -17,3 +17,16 @@ The rules below are specific to this repository.
    - In `__main__`, preview and export through `run_model(...)` from `utils/runner.py`.
 3. **Keep `utils/params.py` Stdlib-Only:**
    - `utils/params.py` is kept byte-identical to `slidercad/worker/params.py` and must have zero third-party dependencies.
+
+## Validation
+
+Before finishing any change to a model, component or `presets.json`, run the library validator from
+the repository root:
+
+```bash
+python tests/validate_library.py
+```
+
+It builds every model, every component and every preset, and fails if the geometry is degenerate, a
+preset sets a parameter that no longer exists, or a `component_presets` key does not resolve. CI runs
+exactly this command and nothing else.
