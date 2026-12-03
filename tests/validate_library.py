@@ -42,7 +42,17 @@ from types import ModuleType
 from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
-SEARCH_DIRS = ("models", "components")
+
+# Mirrors SliderCAD's own discovery: no directory name carries meaning, so a model is found
+# wherever it sits. These are the only names skipped, and they are all tool output, test code
+# or environments rather than anything hand-authored.
+SKIP_DIRS = frozenset(
+    {
+        ".git", ".venv", "venv", "__pycache__", "node_modules",
+        ".mypy_cache", ".pytest_cache", ".ruff_cache", "build", "dist",
+    }
+)
+SKIP_ROOT_DIRS = frozenset({"exports", "tests", "test"})
 
 # A component_presets value of "default" means "no component preset", matching
 # SliderCAD's own resolution, so it is always valid.
@@ -145,30 +155,38 @@ def read_presets(directory: Path) -> dict[str, Any]:
 
 
 def discover() -> list[Path]:
-    """Return every canonical ``<dir>/<dir>.py`` script in the library."""
+    """Return every canonical ``<dir>/<dir>.py`` script in the library, at any depth.
+
+    Models live wherever the author put them -- at the root, under ``models/``, or grouped by
+    domain -- so this walks the tree rather than trusting two folder names. It previously
+    looked only in ``models/`` and ``components/``, which meant that moving the models to the
+    root left it validating the components and reporting success.
+    """
     scripts: list[Path] = []
-    for search in SEARCH_DIRS:
-        base = ROOT / search
-        if not base.is_dir():
-            continue
-        for directory in sorted(base.iterdir()):
-            if not directory.is_dir() or directory.name.startswith((".", "_")):
+
+    def walk(base: Path, depth: int) -> None:
+        for entry in sorted(base.iterdir()):
+            if not entry.is_dir():
                 continue
-            script = directory / f"{directory.name}.py"
+            if entry.name.startswith(".") or entry.name in SKIP_DIRS:
+                continue
+            if depth == 0 and entry.name in SKIP_ROOT_DIRS:
+                continue
+            script = entry / f"{entry.name}.py"
             if script.is_file():
                 scripts.append(script)
+            walk(entry, depth + 1)
+
+    walk(ROOT, 0)
     return scripts
 
 
 def component_preset_keys() -> dict[str, set[str]]:
     """Map component directory name to the preset keys it actually defines."""
     keys: dict[str, set[str]] = {}
-    base = ROOT / "components"
-    if not base.is_dir():
-        return keys
-    for directory in sorted(base.iterdir()):
-        if directory.is_dir() and not directory.name.startswith((".", "_")):
-            keys[directory.name] = set(read_presets(directory))
+    for script in discover():
+        directory = script.parent
+        keys[directory.name] = set(read_presets(directory))
     return keys
 
 
@@ -214,7 +232,7 @@ def main() -> int:
 
     for script in scripts:
         directory = script.parent
-        label = f"{directory.parent.name}/{directory.name}"
+        label = directory.relative_to(ROOT).as_posix()
         try:
             presets = read_presets(directory)
             module = load_module(script)
