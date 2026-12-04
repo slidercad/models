@@ -36,7 +36,7 @@ Set `EXPORT_STL = True` or `EXPORT_STEP = True` at the top of any model script t
 | [`magnetic_label`](magnetic_label/) | Parametric magnetic label with recessed/embossed text | — |
 | [`rack_bracket`](rack_bracket/) | Parametric 19-inch / 10-inch EIA-310 rackmount L-bracket | — |
 | [`shaft_end_cap`](shaft_end_cap/) | Parametric slip-fit end cap for rods, shafts, and tubing | — |
-| [`spacer`](spacer/) | Parametric washers, standoffs, and mounting spacers | — |
+| [`spacer`](spacer/) | Parametric straight, L-corner, T-shape, and cross spacers for drawers and enclosures | — |
 
 ### Shared Components
 
