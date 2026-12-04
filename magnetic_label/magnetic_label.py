@@ -30,15 +30,7 @@ if os.path.isdir("build123d") and sys.path and sys.path[0] in ("", "."):
     sys.path.pop(0)
 
 from build123d import *
-
-try:
-    from utils.params import group, param
-except ImportError:
-    for _p in Path(__file__).resolve().parents:
-        if (_p / "utils").is_dir():
-            sys.path.insert(0, str(_p))
-            break
-    from utils.params import group, param
+from slidercad import group, param
 
 
 def _get_viewer():
@@ -556,7 +548,7 @@ def export_label_files(
     Exports generated label parts to STL and/or STEP formats.
     Defaults to the gitignored repository-root ``exports/`` directory.
     """
-    from utils.runner import get_exports_dir
+    from slidercad import get_exports_dir
 
     out_path = get_exports_dir(output_dir)
     out_path.mkdir(parents=True, exist_ok=True)

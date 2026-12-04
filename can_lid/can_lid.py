@@ -17,23 +17,16 @@ Features:
 from __future__ import annotations
 
 from dataclasses import dataclass
-from pathlib import Path
 from typing import Optional
 
 from build123d import *
+from slidercad import default_preset, group, param, register_libraries
 
 try:
     from components.pull_tab import PullTabParams, create_pull_tab, pull_tab_angular_clearance
-    from utils.params import default_preset, group, param
 except ImportError:
-    import sys
-
-    for _p in Path(__file__).resolve().parents:
-        if (_p / "utils").is_dir():
-            sys.path.insert(0, str(_p))
-            break
+    register_libraries(__file__)
     from components.pull_tab import PullTabParams, create_pull_tab, pull_tab_angular_clearance
-    from utils.params import default_preset, group, param
 
 # ==============================================================================
 # Standardized Export Configuration
@@ -381,7 +374,7 @@ def create_can_lid(params: CanLidParams) -> Solid:
 
 
 if __name__ == "__main__":
-    from utils.runner import run_model
+    from slidercad import run_model
 
     params = CanLidParams()
     part = create_can_lid(params)

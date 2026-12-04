@@ -17,7 +17,7 @@ Every model is pure, standalone Python using standard `@dataclass` parameters—
 ### 2. Run Standalone (Python / `ocp_viewer`)
 
 ```bash
-pip install build123d ocp-vscode
+pip install build123d slidercad ocp-vscode
 python gridfinity_bin/gridfinity_bin.py
 ```
 
@@ -74,9 +74,6 @@ slidercad-models/
 ├── README.md
 ├── AGENTS.md                       # AI coding context for authoring models
 ├── library.json                    # Import namespace ("slidercad_models")
-├── utils/
-│   ├── params.py                   # Stdlib-only SliderCAD parameter metadata helpers
-│   └── runner.py                   # Standalone script preview & export helper
 ├── components/                     # Reusable parametric 3D sub-components
 └── <model_name>/                   # Curated parametric models + presets.json
 ```
@@ -85,4 +82,4 @@ slidercad-models/
 
 ## License
 
-All models, shared components, presets, and `utils/` helpers in this repository are licensed under the **Apache License, Version 2.0** ([`LICENSE`](LICENSE)). You are free to use, modify, print, and redistribute them for personal or commercial projects.
+All models, shared components, and presets in this repository are licensed under the **Apache License, Version 2.0** ([`LICENSE`](LICENSE)). You are free to use, modify, print, and redistribute them for personal or commercial projects.

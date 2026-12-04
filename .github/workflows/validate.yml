@@ -22,10 +22,10 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install build123d
+      - name: Install build123d and slidercad
         run: |
           python -m pip install --upgrade pip
-          python -m pip install "build123d>=0.12,<1.0"
+          python -m pip install "build123d>=0.12,<1.0" "slidercad>=0.1,<1.0"
 
       - name: Build every model, component and preset
         run: python tests/validate_library.py

@@ -14,18 +14,16 @@ The rules below are specific to this repository.
      models sit where a reader looks first rather than behind a `models/` wrapper that contains
      everything and distinguishes nothing.
    - Reusable sub-components live at `components/<component_name>/<component_name>.py`.
-     `components/` and `utils/` earn root slots because their names appear in `import` statements,
-     which makes them load-bearing in source rather than organisational.
-   - Shared stdlib-only helpers live in `utils/` (`utils/params.py`, `utils/runner.py`).
+     `components/` earns a root slot because its name appears in `import` statements, which makes
+     it load-bearing in source rather than organisational.
    - `library.json` at the root declares `"id": "slidercad_models"` and `"source": "github.com/slidercad/models"` so other libraries can import its components via `slidercad_models.*`.
    - Moving a model renames it, since its ID is its path. Moving a file that something imports
      means updating the importers.
-2. **Use the Repository Helpers:**
-   - Define parameters with `param(...)`, `param_list(...)` and `group(...)` from `utils/params.py`.
-   - In `__main__`, preview and export through `run_model(...)` from `utils/runner.py`.
-3. **Keep `utils/params.py` Stdlib-Only:**
-   - `utils/params.py` is kept byte-identical to `slidercad/worker/params.py` and must have zero third-party dependencies.
-4. **Insert, Not Add:**
+2. **Use the `slidercad` Package:**
+   - Define parameters with `param(...)`, `param_list(...)`, `group(...)`, and `@default_preset(...)` from `slidercad` (`pip install slidercad`; bundled automatically by the SliderCAD app).
+   - When a model imports local `components.*`, wrap the import with `register_libraries(__file__)` in an `except ImportError:` fallback so standalone `python <model>/<model>.py` runs cleanly.
+   - In `__main__`, preview and export through `run_model(...)` (or `get_exports_dir(...)`) from `slidercad`.
+3. **Insert, Not Add:**
    - Use `insert(...)` to put geometry into a builder. `add(...)` is the same function under a
      deprecated name as of `build123d` 0.13, and emits a `DeprecationWarning`. `insert` has existed
      since 0.12, which is this library's floor.
