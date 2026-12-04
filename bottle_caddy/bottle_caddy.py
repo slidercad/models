@@ -20,10 +20,10 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
-from pathlib import Path
 from typing import Literal
 
 from build123d import *
+from slidercad import default_preset, group, param, register_libraries
 
 try:
     from components.gridfinity_base import (
@@ -33,14 +33,8 @@ try:
         compute_gridfinity_footprint,
         create_gridfinity_base,
     )
-    from utils.params import default_preset, group, param
 except ImportError:
-    import sys
-
-    for _p in Path(__file__).resolve().parents:
-        if (_p / "utils").is_dir():
-            sys.path.insert(0, str(_p))
-            break
+    register_libraries(__file__)
     from components.gridfinity_base import (
         GRIDFINITY_CORNER_RADIUS,
         GRIDFINITY_FOOT_HEIGHT,
@@ -48,7 +42,6 @@ except ImportError:
         compute_gridfinity_footprint,
         create_gridfinity_base,
     )
-    from utils.params import default_preset, group, param
 
 MODEL_NAME: str = "Bottle Caddy"
 
@@ -512,7 +505,7 @@ def export_filename(params: BottleCaddyParams) -> str:
 
 
 if __name__ == "__main__":
-    from utils.runner import run_model
+    from slidercad import run_model
 
     params = BottleCaddyParams()
     part = create_bottle_caddy(params)

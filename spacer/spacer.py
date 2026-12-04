@@ -16,20 +16,9 @@ Unified Leg Architecture:
 """
 
 from dataclasses import dataclass
-from pathlib import Path
 from typing import List, Literal, Optional
 from build123d import *
-
-try:
-    from utils.params import default_preset, group, param, param_list
-except ImportError:
-    import sys
-
-    for _p in Path(__file__).resolve().parents:
-        if (_p / "utils").is_dir():
-            sys.path.insert(0, str(_p))
-            break
-    from utils.params import default_preset, group, param, param_list
+from slidercad import default_preset, group, param, param_list
 
 # ==============================================================================
 # Standardized Export Configuration
@@ -814,7 +803,7 @@ def export_filename(params: SpacerParams) -> str:
 
 
 if __name__ == "__main__":
-    from utils.runner import run_model
+    from slidercad import run_model
 
     # Single source of truth: dataclass defaults take effect directly
     params = SpacerParams()
