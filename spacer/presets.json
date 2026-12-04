@@ -1,26 +1,37 @@
 {
+  "default": {
+    "verification": {
+      "status": "verified"
+    }
+  },
   "presets": {
     "penn_elcom_left_corner": {
       "label": "Penn Elcom Left Corner",
       "description": "180 x 238 x 56 mm L-corner drawer spacer",
+      "verification": {
+        "status": "verified"
+      },
       "params": {
         "core": {
-          "leg_x_length": 180.0
+          "leg_x_length": 180
         }
       }
     },
     "penn_elcom_notched_right_corner": {
       "label": "Penn Elcom Notched Right Corner",
       "description": "180 x 238 x 56 mm mirrored L-corner drawer spacer with lock clearance notch",
+      "verification": {
+        "status": "verified"
+      },
       "params": {
         "core": {
-          "leg_x_length": 180.0
-        },
-        "junction": {
-          "mirror_x": true
+          "leg_x_length": 180
         },
         "cutouts": {
           "enabled": true
+        },
+        "junction": {
+          "mirror_x": true
         }
       }
     }

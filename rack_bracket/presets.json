@@ -1,4 +1,9 @@
 {
+  "default": {
+    "verification": {
+      "status": "verified"
+    }
+  },
   "presets": {
     "1u_solid": {
       "label": "1U Solid Bracket",
