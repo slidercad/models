@@ -5,7 +5,7 @@ Parametric, 100% support-free benchtop and Gridfinity storage caddy for cylindri
 ## Key Features
 
 - **Flexible Bottle Sizing**: Configure nominal bottle outer diameter, diametral fit clearance, and well wall height.
-- **Grid & Staggered Packing**: Choose an aligned `grid` layout or hex-offset `staggered` rows for tighter benchtop footprints.
+- **Grid & Staggered Packing**: Choose an aligned `grid` layout or hex-offset `staggered` rows for tighter benchtop footprints. Staggered rows end how you like: `offset` lets odd rows overhang to the right, `trim` drops a well so both X edges stay flush, and `extend` adds a well so odd rows bulge symmetrically on each side.
 - **Flat or Gridfinity Base**:
   - Flat base with either a rounded `rectangular` block or contour-hugging `scalloped` outer walls.
   - Auto-sized 42 mm Gridfinity modular base via [`components/gridfinity_base`](../components/gridfinity_base/) (the default 3×2 TLR 2 oz 6-pack fits cleanly inside a **3×2 Gridfinity** footprint at 125.5 × 83.5 mm).
