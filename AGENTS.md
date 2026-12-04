@@ -17,6 +17,7 @@ The rules below are specific to this repository.
      `components/` and `utils/` earn root slots because their names appear in `import` statements,
      which makes them load-bearing in source rather than organisational.
    - Shared stdlib-only helpers live in `utils/` (`utils/params.py`, `utils/runner.py`).
+   - `library.json` at the root declares `"id": "slidercad_models"` and `"source": "github.com/slidercad/models"` so other libraries can import its components via `slidercad_models.*`.
    - Moving a model renames it, since its ID is its path. Moving a file that something imports
      means updating the importers.
 2. **Use the Repository Helpers:**

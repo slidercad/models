@@ -18,7 +18,7 @@ Every model is pure, standalone Python using standard `@dataclass` parameters—
 
 ```bash
 pip install build123d ocp-vscode
-python models/gridfinity_bin/gridfinity_bin.py
+python gridfinity_bin/gridfinity_bin.py
 ```
 
 Set `EXPORT_STL = True` or `EXPORT_STEP = True` at the top of any model script to export into the gitignored `exports/` folder.
@@ -29,14 +29,14 @@ Set `EXPORT_STL = True` or `EXPORT_STEP = True` at the top of any model script t
 
 | Model | Description | Shared Components |
 | :--- | :--- | :--- |
-| [`bottle_caddy`](models/bottle_caddy/) | Parametric multi-bottle carrier / caddy with optional Gridfinity base | [`gridfinity_base`](components/gridfinity_base/) |
-| [`c_clip`](models/c_clip/) | Snap-on mechanical retaining clip for shafts, rods, and filament spools | — |
-| [`can_lid`](models/can_lid/) | Snap-fit reusable lid for beverage, soup, and food cans | [`pull_tab`](components/pull_tab/) |
-| [`gridfinity_bin`](models/gridfinity_bin/) | Parametric Gridfinity storage bin with dividers, scoop, and label lip | [`gridfinity_base`](components/gridfinity_base/), [`gridfinity_label_holder`](components/gridfinity_label_holder/), [`gridfinity_stacking_lip`](components/gridfinity_stacking_lip/) |
-| [`magnetic_label`](models/magnetic_label/) | Parametric magnetic label with recessed/embossed text | — |
-| [`rack_bracket`](models/rack_bracket/) | Parametric 19-inch / 10-inch EIA-310 rackmount L-bracket | — |
-| [`shaft_end_cap`](models/shaft_end_cap/) | Parametric slip-fit end cap for rods, shafts, and tubing | — |
-| [`spacer`](models/spacer/) | Parametric washers, standoffs, and mounting spacers | — |
+| [`bottle_caddy`](bottle_caddy/) | Parametric multi-bottle carrier / caddy with optional Gridfinity base | [`gridfinity_base`](components/gridfinity_base/) |
+| [`c_clip`](c_clip/) | Snap-on mechanical retaining clip for shafts, rods, and filament spools | — |
+| [`can_lid`](can_lid/) | Snap-fit reusable lid for beverage, soup, and food cans | [`pull_tab`](components/pull_tab/) |
+| [`gridfinity_bin`](gridfinity_bin/) | Parametric Gridfinity storage bin with dividers, scoop, and label lip | [`gridfinity_base`](components/gridfinity_base/), [`gridfinity_label_holder`](components/gridfinity_label_holder/), [`gridfinity_stacking_lip`](components/gridfinity_stacking_lip/) |
+| [`magnetic_label`](magnetic_label/) | Parametric magnetic label with recessed/embossed text | — |
+| [`rack_bracket`](rack_bracket/) | Parametric 19-inch / 10-inch EIA-310 rackmount L-bracket | — |
+| [`shaft_end_cap`](shaft_end_cap/) | Parametric slip-fit end cap for rods, shafts, and tubing | — |
+| [`spacer`](spacer/) | Parametric washers, standoffs, and mounting spacers | — |
 
 ### Shared Components
 
@@ -47,6 +47,25 @@ Set `EXPORT_STL = True` or `EXPORT_STEP = True` at the top of any model script t
 
 ---
 
+## Using Components From Another Library
+
+This library declares `"id": "slidercad_models"` in [`library.json`](library.json), so your own SliderCAD library can import its components by namespace without copying files:
+
+```json
+// your-library/library.json
+{
+  "requires": [
+    { "id": "slidercad_models", "source": "github.com/slidercad/models" }
+  ]
+}
+```
+
+```python
+from slidercad_models.components.pull_tab import PullTabParams, create_pull_tab
+```
+
+---
+
 ## Repository Structure
 
 ```text
@@ -54,11 +73,12 @@ slidercad-models/
 ├── LICENSE                         # Apache License 2.0
 ├── README.md
 ├── AGENTS.md                       # AI coding context for authoring models
+├── library.json                    # Import namespace ("slidercad_models")
 ├── utils/
 │   ├── params.py                   # Stdlib-only SliderCAD parameter metadata helpers
 │   └── runner.py                   # Standalone script preview & export helper
 ├── components/                     # Reusable parametric 3D sub-components
-└── models/                         # Curated parametric models + presets.json
+└── <model_name>/                   # Curated parametric models + presets.json
 ```
 
 ---
