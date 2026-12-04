@@ -1,4 +1,10 @@
 {
+  "default": {
+    "verification": {
+      "status": "verified",
+      "note": "Prusament TPU95A (with Can Lid default)"
+    }
+  },
   "presets": {
     "bowl_lid": {
       "label": "Bowl Lid (8.5 × 22 mm)",

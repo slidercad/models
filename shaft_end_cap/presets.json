@@ -1,4 +1,9 @@
 {
+  "default": {
+    "verification": {
+      "status": "verified"
+    }
+  },
   "presets": {
     "half_inch_rod": {
       "label": "1/2\" Rod Cap (12.7 mm)",
