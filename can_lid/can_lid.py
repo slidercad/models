@@ -22,11 +22,9 @@ from typing import Optional
 from build123d import *
 from slidercad import default_preset, group, param, register_libraries
 
-try:
-    from components.pull_tab import PullTabParams, create_pull_tab, pull_tab_angular_clearance
-except ImportError:
-    register_libraries(__file__)
-    from components.pull_tab import PullTabParams, create_pull_tab, pull_tab_angular_clearance
+register_libraries(__file__)
+
+from components.pull_tab import PullTabParams, create_pull_tab, pull_tab_angular_clearance
 
 # ==============================================================================
 # Standardized Export Configuration
