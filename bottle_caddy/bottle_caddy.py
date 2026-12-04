@@ -109,10 +109,15 @@ class LayoutParams:
         desc="Number of rows (along Y)",
         min=1, max=8, step=1,
     )
-    stagger_trim_odd_rows: bool = param(
-        False,
-        label="Trim Odd Rows",
-        desc="Place one fewer well on staggered odd rows so outer X edges stay flush",
+    stagger_row_ends: Literal["offset", "trim", "extend"] = param(
+        "offset",
+        label="Staggered Row Ends",
+        desc=(
+            "How half-pitch offset rows meet the outer X edges: offset keeps every row at "
+            "Columns wells and lets odd rows overhang to the right; trim drops a well from "
+            "odd rows so both edges stay flush; extend adds a well to odd rows so they bulge "
+            "symmetrically on both sides"
+        ),
         when={"pattern": "staggered"},
     )
     contour: Literal["rectangular", "scalloped"] = param(
@@ -253,12 +258,17 @@ def _build_wells(
         pitch_y = pitch_x * (math.sqrt(3.0) / 2.0)
         for r in range(layout.rows):
             is_odd = (r % 2) == 1
-            cols_in_row = (
-                max(1, layout.columns - 1)
-                if (is_odd and layout.stagger_trim_odd_rows and layout.columns > 1)
-                else layout.columns
-            )
+            cols_in_row = layout.columns
             x_offset = (pitch_x / 2.0) if is_odd else 0.0
+            if is_odd:
+                if layout.stagger_row_ends == "trim" and layout.columns > 1:
+                    # One fewer well, still shifted right: both X edges land flush.
+                    cols_in_row = layout.columns - 1
+                elif layout.stagger_row_ends == "extend":
+                    # One extra well, shifted left instead: the row overhangs
+                    # half a pitch on each side, so the caddy stays symmetric.
+                    cols_in_row = layout.columns + 1
+                    x_offset = -pitch_x / 2.0
             for c in range(cols_in_row):
                 raw.append(_Well(cx=c * pitch_x + x_offset, cy=r * pitch_y, row=r, col=c))
     else:
@@ -490,6 +500,8 @@ def export_filename(params: BottleCaddyParams) -> str:
     parts = ["bottle_caddy", d_str, count_str]
     if lay.pattern == "staggered":
         parts.append("staggered")
+        if lay.rows > 1 and lay.stagger_row_ends != "offset":
+            parts.append(lay.stagger_row_ends)
     if params.gridfinity_base is not None:
         parts.append("gridfinity")
     elif lay.contour == "scalloped":
