@@ -8,7 +8,7 @@ Parametric, 100% support-free benchtop and Gridfinity storage caddy for cylindri
 - **Grid & Staggered Packing**: Choose an aligned `grid` layout or hex-offset `staggered` rows for tighter benchtop footprints.
 - **Flat or Gridfinity Base**:
   - Flat base with either a rounded `rectangular` block or contour-hugging `scalloped` outer walls.
-  - Auto-sized 42 mm Gridfinity modular base via [`components/gridfinity_base`](../../components/gridfinity_base/) (the default 3×2 TLR 2 oz 6-pack fits cleanly inside a **3×2 Gridfinity** footprint at 125.5 × 83.5 mm).
+  - Auto-sized 42 mm Gridfinity modular base via [`components/gridfinity_base`](../components/gridfinity_base/) (the default 3×2 TLR 2 oz 6-pack fits cleanly inside a **3×2 Gridfinity** footprint at 125.5 × 83.5 mm).
 - **Support-Free Ergonomics**: Conical top lead-in chamfers on every well, optional U-shaped label-viewing / finger-grip windows on outer rows, solid drip-catching floor by default (with optional bottom drain holes), and a 15 mm single-well `test_fit` collar mode.
 
 ## Presets (`presets.json`)
@@ -23,7 +23,7 @@ Parametric, 100% support-free benchtop and Gridfinity storage caddy for cylindri
 ## Usage
 
 ```bash
-python models/bottle_caddy/bottle_caddy.py
+python bottle_caddy/bottle_caddy.py
 ```
 
 Set `EXPORT_STL = True` or `EXPORT_STEP = True` at the top of `bottle_caddy.py` to export into the root `exports/` directory, or open the model directly in **SliderCAD**.
