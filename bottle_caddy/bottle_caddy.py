@@ -25,23 +25,15 @@ from typing import Literal
 from build123d import *
 from slidercad import default_preset, group, param, register_libraries
 
-try:
-    from components.gridfinity_base import (
-        GRIDFINITY_CORNER_RADIUS,
-        GRIDFINITY_FOOT_HEIGHT,
-        GridfinityBaseParams,
-        compute_gridfinity_footprint,
-        create_gridfinity_base,
-    )
-except ImportError:
-    register_libraries(__file__)
-    from components.gridfinity_base import (
-        GRIDFINITY_CORNER_RADIUS,
-        GRIDFINITY_FOOT_HEIGHT,
-        GridfinityBaseParams,
-        compute_gridfinity_footprint,
-        create_gridfinity_base,
-    )
+register_libraries(__file__)
+
+from components.gridfinity_base import (
+    GRIDFINITY_CORNER_RADIUS,
+    GRIDFINITY_FOOT_HEIGHT,
+    GridfinityBaseParams,
+    compute_gridfinity_footprint,
+    create_gridfinity_base,
+)
 
 MODEL_NAME: str = "Bottle Caddy"
 
