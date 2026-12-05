@@ -16,7 +16,7 @@ Features:
 """
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Optional
 
 from build123d import *
@@ -45,9 +45,9 @@ class CoreParams:
         desc="Nominal rod/shaft diameter",
         unit="mm", min=6.0, max=120.0, step=0.1,
     )
-    outside_diameter: float = param(
-        64.0,
-        desc="Outer clip diameter",
+    outside_diameter: Optional[float] = param(
+        None,
+        desc="Outer clip diameter (Auto = scaled to shaft)",
         unit="mm", min=12.0, max=180.0, step=0.1,
     )
     fit_clearance: float = param(
@@ -96,14 +96,14 @@ class RemovalNotchParams:
         True,
         desc="Add inside-edge grab/pry cutout",
     )
-    width: float = param(
-        32.0,
-        desc="Tangential width of cutout",
+    width: Optional[float] = param(
+        None,
+        desc="Tangential width of cutout (Auto = scaled to shaft)",
         unit="mm", min=4.0, max=60.0, step=1.0,
     )
-    depth: float = param(
-        6.0,
-        desc="Radial depth outward from inner bore",
+    depth: Optional[float] = param(
+        None,
+        desc="Radial depth outward from bore (Auto = scaled to wall)",
         unit="mm", min=1.0, max=35.0, step=0.5,
     )
     angle: float = param(
@@ -474,11 +474,32 @@ def _rotate_2d(pt: tuple[float, float], angle_rad: float) -> tuple[float, float]
     return (pt[0] * ca - pt[1] * sa, pt[0] * sa + pt[1] * ca)
 
 
+def _resolve_auto(params: CClipParams) -> tuple[CoreParams, RemovalNotchParams]:
+    """Fill Auto (``None``) sizes from the shaft diameter and resulting wall.
+
+    The caps are the proportions of the 44 mm default clip: 10 mm wall, 32 mm wide and
+    6 mm deep cutout. Smaller shafts scale down from there.
+    """
+    core = params.core
+    notch = params.removal_notch
+    outside = core.outside_diameter
+    if outside is None:
+        outside = core.inside_diameter + 2.0 * min(10.0, max(3.0, core.inside_diameter * 5.0 / 22.0))
+    wall = (outside - core.inside_diameter) / 2.0
+    return (
+        replace(core, outside_diameter=outside),
+        replace(
+            notch,
+            width=min(32.0, core.inside_diameter * 8.0 / 11.0) if notch.width is None else notch.width,
+            depth=min(6.0, wall * 0.6) if notch.depth is None else notch.depth,
+        ),
+    )
+
+
 def create_c_clip(params: CClipParams) -> Part:
     """Build a snap-on C-clip solid body."""
-    core = params.core
+    core, notch = _resolve_auto(params)
     jaw = params.jaw
-    notch = params.removal_notch
     chamf = params.edge_chamfer
 
     if core.thickness <= 0:
@@ -824,6 +845,7 @@ def create_c_clip(params: CClipParams) -> Part:
 
 def export_filename(params: CClipParams) -> str:
     """Return standardized lowercase filename stem (without extension) for exports."""
+    core, _ = _resolve_auto(params)
     if not params.removal_notch.enabled:
         variant = "plain"
     elif params.removal_notch.reinforce_outer:
@@ -831,8 +853,8 @@ def export_filename(params: CClipParams) -> str:
     else:
         variant = "notch"
     return (
-        f"c_clip_{params.core.inside_diameter:g}x"
-        f"{params.core.outside_diameter:g}x{params.core.thickness:g}mm_{variant}"
+        f"c_clip_{core.inside_diameter:g}x"
+        f"{core.outside_diameter:g}x{core.thickness:g}mm_{variant}"
     )
 
 
