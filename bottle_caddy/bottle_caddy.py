@@ -211,8 +211,8 @@ class TestFitParams:
 
 
 @default_preset(
-    "2oz Shock Oil 6-Pack (3×2 Flat)",
-    desc="3×2 flat-base pit caddy sized for 6 2oz shock oil bottles (~35.5 mm OD) with label-viewing windows and a drip-catching floor",
+    "2oz Bottle 6-Pack - Flat Base",
+    desc="Flat-base pit caddy sized for 6 TLR brand 2oz shock oil bottles (~35.5 mm OD) with label-viewing windows",
 )
 @dataclass
 class BottleCaddyParams:

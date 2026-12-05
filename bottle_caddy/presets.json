@@ -5,9 +5,45 @@
     }
   },
   "presets": {
-    "bottle_test_fit_collar": {
-      "label": "Bottle Single Test-Fit Collar (15 mm)",
-      "description": "Fast-printing 1×1 open-bottom 15 mm collar to verify bottle outer diameter and clearance before printing the full caddy",
+    "2oz_bottle_6_pack_3x2_gridfinity_base": {
+      "label": "2oz Bottle 6-Pack - 3x2 Gridfinity Base",
+      "description": "Gridfinity-base pit caddy sized for 6 TLR brand 2oz shock oil bottles (~35.5 mm OD) with label-viewing windows",
+      "verification": {
+        "status": "verified"
+      },
+      "component_presets": {
+        "gridfinity_base": "default"
+      }
+    },
+    "2oz_bottle_6_pack_staggered_scalloped": {
+      "label": "2oz Bottle 6-Pack - Staggered/Scalloped",
+      "description": "Compact hex-staggered 6-bottle benchtop caddy with contour-hugging scalloped walls for TLR 2 oz shock oil bottles",
+      "params": {
+        "layout": {
+          "contour": "scalloped",
+          "pattern": "staggered"
+        }
+      }
+    },
+    "2oz_bottle_7_pack_honeycomb": {
+      "label": "2oz Bottle 7-Pack - Honeycomb",
+      "description": "Compact hex-staggered 6-bottle benchtop caddy with contour-hugging scalloped walls for TLR 2 oz shock oil bottles",
+      "params": {
+        "features": {
+          "viewing_windows": false
+        },
+        "layout": {
+          "columns": 2,
+          "contour": "scalloped",
+          "pattern": "staggered",
+          "rows": 3,
+          "stagger_row_ends": "extend"
+        }
+      }
+    },
+    "test_fit_collar_2oz_bottle": {
+      "label": "Test Fit Collar - 2oz Bottle",
+      "description": "Fast-printing 35.5x15mm collar to verify bottle outer diameter and clearance before printing the full caddy. Fits 2oz shock oil bottles.",
       "verification": {
         "status": "verified"
       },
@@ -16,26 +52,6 @@
           "enabled": true,
           "height": 15,
           "open_bottom": true
-        }
-      }
-    },
-    "tlr_shock_oil_2oz_6pk_gridfinity": {
-      "label": "TLR 2oz Shock Oil 6-Pack (Gridfinity 3×2)",
-      "description": "3×2 Gridfinity caddy (125.5 × 83.5 mm) holding 6 Team Losi Racing 2 oz shock oil bottles (~35.5 mm OD) with label-viewing windows",
-      "verification": {
-        "status": "verified"
-      },
-      "component_presets": {
-        "gridfinity_base": "default"
-      }
-    },
-    "tlr_shock_oil_2oz_6pk_staggered": {
-      "label": "TLR 2oz Shock Oil 6-Pack (Staggered Scalloped)",
-      "description": "Compact hex-staggered 6-bottle benchtop caddy with contour-hugging scalloped walls for TLR 2 oz shock oil bottles",
-      "params": {
-        "layout": {
-          "contour": "scalloped",
-          "pattern": "staggered"
         }
       }
     }
