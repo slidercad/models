@@ -13,6 +13,7 @@ Features:
 - Support-free conical top lead-in chamfer on every well for easy drop-in
 - Optional U-shaped label-viewing & finger-grip windows on outer rows
 - Solid drip-catching floor by default, with optional bottom cleanout/drain holes
+- Optional top-face magnet pockets so two identical caddies close into a case
 - Single-well Test Fit collar mode for fast clearance verification
 """
 
@@ -210,6 +211,42 @@ class TestFitParams:
     )
 
 
+@dataclass
+class MagnetParams:
+    """Top-face magnet pockets so two identical caddies close into a carrying case."""
+
+    diameter: float = param(
+        6.0,
+        desc="Nominal magnet diameter",
+        unit="mm", min=3.0, max=12.0, step=0.5,
+    )
+    thickness: float = param(
+        3.0,
+        desc="Nominal magnet thickness",
+        unit="mm", min=1.0, max=6.0, step=0.1,
+    )
+    clearance: float = param(
+        0.2,
+        label="Diametral Clearance",
+        desc="Extra pocket diameter over the magnet (lower for a press fit, higher for glue)",
+        unit="mm", min=-0.2, max=0.6, step=0.05,
+    )
+    recess: float = param(
+        0.2,
+        desc="Extra pocket depth so magnets sit just below the top face",
+        unit="mm", min=0.0, max=1.0, step=0.05,
+    )
+    count: int = param(
+        4,
+        label="Magnet Count",
+        desc=(
+            "Magnets per half, placed outermost first in mirror-image sets of 2 or 4; "
+            "rounds down to whole sets, but always places at least one set"
+        ),
+        min=2, max=24, step=1,
+    )
+
+
 @default_preset(
     "2oz Bottle 6-Pack - Flat Base",
     desc="Flat-base pit caddy sized for 6 TLR brand 2oz shock oil bottles (~35.5 mm OD) with label-viewing windows",
@@ -227,6 +264,15 @@ class BottleCaddyParams:
     )
     structure: StructureParams = group(StructureParams)
     features: FeaturesParams = group(FeaturesParams)
+    magnets: MagnetParams | None = group(
+        MagnetParams,
+        enabled=False,
+        label="Case Magnets",
+        desc=(
+            "Magnet pockets in the top face: print the caddy twice and flip one onto the "
+            "other to close it into a case. Needs a layout that is the same when mirrored"
+        ),
+    )
     test_fit: TestFitParams = group(TestFitParams)
 
 
@@ -315,6 +361,215 @@ def _build_test_fit_collar(params: BottleCaddyParams) -> Part:
     return bp.part
 
 
+def _outline_sketch(
+    wells: list[_Well],
+    well_d: float,
+    s: StructureParams,
+    use_scalloped: bool,
+    outer_x: float,
+    outer_y: float,
+    corner_r: float,
+) -> Sketch:
+    """Build the caddy's plan-view silhouette on Plane.XY."""
+    with BuildSketch() as sk:
+        if use_scalloped:
+            outer_r = well_d / 2.0 + s.outer_wall_thickness
+            with Locations([(w.cx, w.cy) for w in wells]):
+                Circle(outer_r)
+            # Ensure adjacent wells are solidly bridged even if outer_wall <= divider/2
+            pitch_limit = (well_d + s.divider_thickness) * 1.15
+            bridge_w = well_d * 0.65
+            for i, w1 in enumerate(wells):
+                for w2 in wells[i + 1 :]:
+                    dist = math.hypot(w2.cx - w1.cx, w2.cy - w1.cy)
+                    if 1e-3 < dist <= pitch_limit:
+                        mx = (w1.cx + w2.cx) / 2.0
+                        my = (w1.cy + w2.cy) / 2.0
+                        ang = math.degrees(math.atan2(w2.cy - w1.cy, w2.cx - w1.cx))
+                        with Locations(Location((mx, my, 0.0), (0.0, 0.0, ang))):
+                            Rectangle(dist, bridge_w)
+        elif corner_r > 0.05:
+            RectangleRounded(outer_x, outer_y, corner_r)
+        else:
+            Rectangle(outer_x, outer_y)
+    return sk.sketch
+
+
+def _window_size(
+    b: BottleParams,
+    feat: FeaturesParams,
+    well_d: float,
+) -> tuple[float, float] | None:
+    """Return (width, depth) of the U-shaped viewing windows, or None if none are cut."""
+    if not feat.viewing_windows:
+        return None
+    win_w = max(6.0, min(well_d * feat.window_width_ratio, well_d - 3.0))
+    win_depth = min(b.wall_height * feat.window_depth_ratio, max(0.0, b.wall_height - 4.0))
+    if win_depth <= win_w / 2.0 + 1.0:
+        return None
+    return (win_w, win_depth)
+
+
+def _window_sides(w: _Well, rows: int) -> list[int]:
+    """Return the Y directions (-1 front, +1 back) a well's viewing windows open toward."""
+    sides: list[int] = []
+    if w.row == 0:
+        sides.append(-1)
+    if rows >= 2 and w.row == rows - 1:
+        sides.append(+1)
+    return sides
+
+
+# Minimum plastic between a magnet pocket and a well, window or outer face. Measured at
+# the rim, where the top lead-in chamfer has already widened the wells.
+_MAGNET_WALL = 0.8
+_MAGNET_MARKER_DIAMETER = 1.6
+_MAGNET_MARKER_DEPTH = 0.8
+
+
+def _is_mirror_image(wells: list[_Well], sx: float, sy: float) -> bool:
+    """True if scaling every well center by (sx, sy) lands on another well center."""
+    return all(
+        any(abs(w.cx * sx - o.cx) < 1e-6 and abs(w.cy * sy - o.cy) < 1e-6 for o in wells)
+        for w in wells
+    )
+
+
+def _magnet_sites(
+    wells: list[_Well],
+    pitch: float,
+    material: Sketch,
+    rectangular: bool,
+    outer_x: float,
+    outer_y: float,
+    corner_r: float,
+    pocket_r: float,
+    count: int,
+) -> list[tuple[float, float, bool]]:
+    """Choose top-face magnet pockets as (x, y, flipped).
+
+    Closing the case turns one copy face down onto the other, which mirrors it about
+    the X or Y axis. Every pocket is therefore paired with its mirror image, and one of
+    each pair is flipped: it takes its magnet the other way up, so the poles that meet
+    across the seam attract. A layout that mirrors both ways gets sets of four with
+    alternating polarity, so the lid can be flipped over either axis. Pockets on a
+    mirror axis would meet their own twin, which always repels, so none are placed there.
+    """
+    mirror_lr = _is_mirror_image(wells, -1.0, 1.0)
+    mirror_fb = _is_mirror_image(wells, 1.0, -1.0)
+    if not (mirror_lr or mirror_fb):
+        raise ValueError(
+            "Case magnets need a layout that is the same when mirrored, so two copies line "
+            "up face to face. Staggered rows with 'offset' ends only mirror with an odd "
+            "number of rows: use 'trim' or 'extend' instead."
+        )
+
+    # Candidates: the web where three or four wells meet, plus the corners and the
+    # edges between wells of a rectangular block.
+    candidates: list[tuple[float, float]] = []
+    reach = pitch * 1.5
+    near = [
+        [j for j, o in enumerate(wells) if j != i and math.hypot(o.cx - w.cx, o.cy - w.cy) <= reach]
+        for i, w in enumerate(wells)
+    ]
+    for i, a in enumerate(wells):
+        for j in near[i]:
+            if j <= i:
+                continue
+            for k in near[j]:
+                if k <= j or k not in near[i]:
+                    continue
+                b, c = wells[j], wells[k]
+                den = 2.0 * (
+                    a.cx * (b.cy - c.cy) + b.cx * (c.cy - a.cy) + c.cx * (a.cy - b.cy)
+                )
+                if abs(den) < 1e-9:
+                    continue  # Collinear wells have no web between them.
+                a2 = a.cx**2 + a.cy**2
+                b2 = b.cx**2 + b.cy**2
+                c2 = c.cx**2 + c.cy**2
+                ux = (a2 * (b.cy - c.cy) + b2 * (c.cy - a.cy) + c2 * (a.cy - b.cy)) / den
+                uy = (a2 * (c.cx - b.cx) + b2 * (a.cx - c.cx) + c2 * (b.cx - a.cx)) / den
+                candidates.append((ux, uy))
+
+    if rectangular:
+        inset = pocket_r + _MAGNET_WALL + 0.05
+        ex = outer_x / 2.0 - inset
+        ey = outer_y / 2.0 - inset
+        xs = sorted({round(w.cx, 6) for w in wells})
+        ys = sorted({round(w.cy, 6) for w in wells})
+        for x0, x1 in zip(xs, xs[1:]):
+            candidates += [((x0 + x1) / 2.0, ey), ((x0 + x1) / 2.0, -ey)]
+        for y0, y1 in zip(ys, ys[1:]):
+            candidates += [(ex, (y0 + y1) / 2.0), (-ex, (y0 + y1) / 2.0)]
+        if corner_r > inset:
+            # Sit the pocket `inset` in from the rounded corner, not from its square corner.
+            back = (corner_r - inset) / math.sqrt(2.0)
+            cx = outer_x / 2.0 - corner_r + back
+            cy = outer_y / 2.0 - corner_r + back
+        else:
+            cx, cy = ex, ey
+        candidates += [(cx, cy), (-cx, cy), (cx, -cy), (-cx, -cy)]
+
+    fits: dict[tuple[float, float], bool] = {}
+
+    def fits_at(x: float, y: float) -> bool:
+        key = (round(x, 4), round(y, 4))
+        if key not in fits:
+            keep_out = Pos(x, y) * Circle(pocket_r + _MAGNET_WALL)
+            fits[key] = (keep_out - material).area < 1e-3
+        return fits[key]
+
+    def placed(use_lr: bool, use_fb: bool) -> list[tuple[float, float, bool]]:
+        orbits: dict[tuple[float, float], list[tuple[float, float]]] = {}
+        for x, y in candidates:
+            if (use_lr and abs(x) < 1e-3) or (use_fb and abs(y) < 1e-3):
+                continue
+            kx = abs(x) if use_lr else x
+            ky = abs(y) if use_fb else y
+            key = (round(kx, 4), round(ky, 4))
+            if key in orbits:
+                continue
+            orbit = [(kx, ky)]
+            if use_lr:
+                orbit.append((-kx, ky))
+            if use_fb:
+                orbit += [(px, -ky) for px, _ in orbit]
+            if all(fits_at(px, py) for px, py in orbit):
+                orbits[key] = orbit
+
+        chosen: list[tuple[float, float]] = []
+        spacing = 2.0 * pocket_r + _MAGNET_WALL
+        for key in sorted(orbits, key=lambda k: (-math.hypot(*k), k)):
+            orbit = orbits[key]
+            if chosen and len(chosen) + len(orbit) > count:
+                continue
+            if any(math.hypot(px - qx, py - qy) < spacing for px, py in orbit for qx, qy in chosen):
+                continue
+            chosen += orbit
+        return [
+            (x, y, (use_lr and x < 0.0) != (use_fb and y < 0.0))
+            for x, y in chosen
+        ]
+
+    modes: list[tuple[bool, bool]] = []
+    if mirror_lr and mirror_fb:
+        modes.append((True, True))
+    if mirror_lr:
+        modes.append((True, False))
+    if mirror_fb:
+        modes.append((False, True))
+    for use_lr, use_fb in modes:
+        sites = placed(use_lr, use_fb)
+        if sites:
+            return sites
+    raise ValueError(
+        f"No room for {2.0 * pocket_r:g} mm magnet pockets with {_MAGNET_WALL:g} mm of wall "
+        "around them: thicken the dividers, use smaller magnets, or use a rectangular "
+        "silhouette."
+    )
+
+
 def create_bottle_caddy(params: BottleCaddyParams) -> Part:
     """Generate the parametric bottle caddy solid."""
     if params.test_fit.enabled:
@@ -366,6 +621,37 @@ def create_bottle_caddy(params: BottleCaddyParams) -> Part:
     min_wall = min(s.outer_wall_thickness, s.divider_thickness / 2.0)
     lead_in = min(s.top_lead_in_chamfer, max(0.0, min_wall - 0.25), b.wall_height * 0.25)
 
+    outline = _outline_sketch(wells, well_d, s, use_scalloped, outer_x, outer_y, corner_r)
+    window = _window_size(b, feat, well_d)
+
+    mag = params.magnets
+    magnet_sites: list[tuple[float, float, bool]] = []
+    pocket_r = 0.0
+    if mag is not None:
+        pocket_r = (mag.diameter + mag.clearance) / 2.0
+        # Plastic left at the rim: the outline less the chamfer-widened wells and windows.
+        material = outline - (
+            Sketch() + [Pos(w.cx, w.cy) * Circle(well_r + lead_in + 0.05) for w in wells]
+        )
+        if window is not None:
+            reach = outer_y
+            material -= Sketch() + [
+                Pos(w.cx, w.cy + side * reach / 2.0) * Rectangle(window[0], reach)
+                for w in wells
+                for side in _window_sides(w, lay.rows)
+            ]
+        magnet_sites = _magnet_sites(
+            wells,
+            well_d + s.divider_thickness,
+            material,
+            rectangular=not use_scalloped,
+            outer_x=outer_x,
+            outer_y=outer_y,
+            corner_r=corner_r,
+            pocket_r=pocket_r,
+            count=mag.count,
+        )
+
     with BuildPart() as bp:
         # 1. Optional Gridfinity base feet (z = 0 -> 4.75 mm)
         if use_gf:
@@ -374,27 +660,7 @@ def create_bottle_caddy(params: BottleCaddyParams) -> Part:
 
         # 2. Main caddy body blank (z = base_z -> top_z)
         with BuildSketch(Plane.XY.offset(base_z)):
-            if use_scalloped:
-                outer_r = well_r + s.outer_wall_thickness
-                with Locations([(w.cx, w.cy) for w in wells]):
-                    Circle(outer_r)
-                # Ensure adjacent wells are solidly bridged even if outer_wall <= divider/2
-                pitch_limit = (well_d + s.divider_thickness) * 1.15
-                bridge_w = well_d * 0.65
-                for i, w1 in enumerate(wells):
-                    for w2 in wells[i + 1 :]:
-                        dist = math.hypot(w2.cx - w1.cx, w2.cy - w1.cy)
-                        if 1e-3 < dist <= pitch_limit:
-                            mx = (w1.cx + w2.cx) / 2.0
-                            my = (w1.cy + w2.cy) / 2.0
-                            ang = math.degrees(math.atan2(w2.cy - w1.cy, w2.cx - w1.cx))
-                            with Locations(Location((mx, my, 0.0), (0.0, 0.0, ang))):
-                                Rectangle(dist, bridge_w)
-            else:
-                if corner_r > 0.05:
-                    RectangleRounded(outer_x, outer_y, corner_r)
-                else:
-                    Rectangle(outer_x, outer_y)
+            insert(outline)
         extrude(amount=body_h)
 
         # 3. Anti-elephant's-foot bottom perimeter chamfer (flat base only)
@@ -426,40 +692,29 @@ def create_bottle_caddy(params: BottleCaddyParams) -> Part:
                 )
 
         # 6. Support-free U-shaped label-viewing & finger-grip windows on outer rows
-        if feat.viewing_windows:
-            win_w = max(6.0, min(well_d * feat.window_width_ratio, well_d - 3.0))
+        if window is not None:
+            win_w, win_depth = window
             win_r = win_w / 2.0
-            max_depth = max(0.0, b.wall_height - 4.0)
-            win_depth = min(b.wall_height * feat.window_depth_ratio, max_depth)
-
-            if win_depth > win_r + 1.0:
-                cut_y_depth = outer_y / 2.0 + 2.0
-                for w in wells:
-                    sides: list[int] = []
-                    if w.row == 0:
-                        sides.append(-1)  # Front (-Y)
-                    if lay.rows >= 2 and w.row == lay.rows - 1:
-                        sides.append(+1)  # Back (+Y)
-
-                    for side in sides:
-                        # Cut from well center outward past the exterior wall
-                        y_start = w.cy
-                        y_span = (outer_y / 2.0 - side * w.cy) + 2.0 if not use_scalloped else (well_r + s.outer_wall_thickness + 2.0)
-                        y_span = max(y_span, well_r + s.outer_wall_thickness + 2.0)
-                        plane = Plane(
-                            origin=(w.cx, y_start, top_z),
-                            x_dir=(-float(side), 0.0, 0.0),
-                            z_dir=(0.0, float(side), 0.0),
-                        )
-                        with BuildSketch(plane):
-                            # Upper rectangular portion from rim down to arc center
-                            rect_h = win_depth - win_r
-                            with Locations((0.0, -rect_h / 2.0 + 0.1)):
-                                Rectangle(win_w, rect_h + 0.2)
-                            # Semicircular bottom (support-free U-slot)
-                            with Locations((0.0, -rect_h)):
-                                Circle(win_r)
-                        extrude(amount=min(y_span, cut_y_depth), mode=Mode.SUBTRACT)
+            cut_y_depth = outer_y / 2.0 + 2.0
+            for w in wells:
+                for side in _window_sides(w, lay.rows):
+                    # Cut from well center outward past the exterior wall
+                    y_span = (outer_y / 2.0 - side * w.cy) + 2.0 if not use_scalloped else (well_r + s.outer_wall_thickness + 2.0)
+                    y_span = max(y_span, well_r + s.outer_wall_thickness + 2.0)
+                    plane = Plane(
+                        origin=(w.cx, w.cy, top_z),
+                        x_dir=(-float(side), 0.0, 0.0),
+                        z_dir=(0.0, float(side), 0.0),
+                    )
+                    with BuildSketch(plane):
+                        # Upper rectangular portion from rim down to arc center
+                        rect_h = win_depth - win_r
+                        with Locations((0.0, -rect_h / 2.0 + 0.1)):
+                            Rectangle(win_w, rect_h + 0.2)
+                        # Semicircular bottom (support-free U-slot)
+                        with Locations((0.0, -rect_h)):
+                            Circle(win_r)
+                    extrude(amount=min(y_span, cut_y_depth), mode=Mode.SUBTRACT)
 
         # 7. Optional bottom cleanout / drain holes (flat base only)
         if not use_gf and feat.drain_holes:
@@ -469,6 +724,27 @@ def create_bottle_caddy(params: BottleCaddyParams) -> Part:
                     with Locations([(w.cx, w.cy) for w in wells]):
                         Circle(drain_r)
                 extrude(amount=s.floor_thickness + 0.3, mode=Mode.SUBTRACT)
+
+        # 8. Case magnet pockets in the top face, with a floor dot on the flipped ones
+        if magnet_sites:
+            assert mag is not None
+            pocket_depth = mag.thickness + mag.recess
+            with Locations([(x, y, top_z - pocket_depth) for x, y, _ in magnet_sites]):
+                Cylinder(
+                    radius=pocket_r,
+                    height=pocket_depth + 0.1,
+                    align=(Align.CENTER, Align.CENTER, Align.MIN),
+                    mode=Mode.SUBTRACT,
+                )
+            flipped = [(x, y) for x, y, flip in magnet_sites if flip]
+            if flipped:
+                with Locations([(x, y, top_z - pocket_depth) for x, y in flipped]):
+                    Cylinder(
+                        radius=_MAGNET_MARKER_DIAMETER / 2.0,
+                        height=_MAGNET_MARKER_DEPTH,
+                        align=(Align.CENTER, Align.CENTER, Align.MAX),
+                        mode=Mode.SUBTRACT,
+                    )
 
     assert bp.part is not None, "Failed to generate bottle caddy"
     return bp.part
@@ -493,6 +769,8 @@ def export_filename(params: BottleCaddyParams) -> str:
         parts.append("scalloped")
     else:
         parts.append("flat")
+    if params.magnets is not None:
+        parts.append("magnets")
     return "_".join(parts)
 
 
