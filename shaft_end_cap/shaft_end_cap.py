@@ -9,10 +9,9 @@ Features:
 - Customizable collar sleeve length and wall thickness
 - Wide retention flange with customizable diameter, thickness, and fillet transition
 - Multiple end cap styles:
-    * 'dome' (or 'semi-spherical'): smooth spherical dome for bump protection
-    * 'flat': clean flat face with filleted or chamfered outer edge
+    * 'dome': spherical dome for bump protection
     * 'chamfer': conical beveled face
-    * 'round': flat face with prominent rounded front rim
+    * 'round': flat face with a rounded front rim (front_radius 0 = crisp edge)
 - Internal lead-in chamfer for easy push-on installation
 - Optional air-relief vent hole to prevent trapped air during press-fit
 - Optional perimeter grip flutes for easy twist-off removal
@@ -84,7 +83,7 @@ class FlangeParams:
     front_radius: float = param(
         2.0,
         desc="Front outer rim fillet (0 = crisp edge)",
-        unit="mm", min=0.0, max=8.0, step=0.2, when={"cap.style": ["round", "flat"]},
+        unit="mm", min=0.0, max=8.0, step=0.2, when={"cap.style": "round"},
     )
     rear_radius: float = param(
         2.0,
@@ -97,7 +96,7 @@ class FlangeParams:
 class CapTipParams:
     """End cap tip style & geometry."""
 
-    style: Literal["round", "dome", "flat", "chamfer"] = param(
+    style: Literal["round", "dome", "chamfer"] = param(
         "round",
         desc="End cap tip profile",
     )
@@ -257,7 +256,7 @@ def create_shaft_end_cap(params: ShaftEndCapParams) -> Part:
                 fillet(collar_flange_edges, radius=flange.fillet)
 
         # 4. Cap Style Feature (extending forward from Z = z_flange_front)
-        if style in ("dome", "semi-spherical", "spherical", "hemisphere"):
+        if style == "dome":
             h_dome = params.effective_dome_height
             # R^2 = r_flange^2 + (R - h_dome)^2  =>  R = (r_flange^2 + h_dome^2) / (2 * h_dome)
             R = (r_flange**2 + h_dome**2) / (2.0 * h_dome)
@@ -278,7 +277,7 @@ def create_shaft_end_cap(params: ShaftEndCapParams) -> Part:
                         )
             insert(dome_builder.part)
 
-        elif style in ("chamfer", "cone", "tapered"):
+        elif style == "chamfer":
             c_len = min(tip.chamfer_length, r_flange - 1.0)
             if c_len > 0:
                 with Locations((0, 0, z_flange_front)):
@@ -290,7 +289,7 @@ def create_shaft_end_cap(params: ShaftEndCapParams) -> Part:
                         mode=Mode.ADD,
                     )
 
-        elif style in ("round", "flat"):
+        elif style == "round":
             if flange.front_radius > 0:
                 front_rim_edges = cap.edges().filter_by(
                     lambda e: e.geom_type == GeomType.CIRCLE
@@ -303,7 +302,7 @@ def create_shaft_end_cap(params: ShaftEndCapParams) -> Part:
         else:
             raise ValueError(
                 f"Unknown cap.style: '{tip.style}'. Supported styles are: "
-                f"'dome', 'flat', 'chamfer', 'round'"
+                f"'dome', 'chamfer', 'round'"
             )
 
         # 5. Flange Rear Rim Edge Fillet (Collar / Spool side) - applied across all styles
@@ -313,7 +312,7 @@ def create_shaft_end_cap(params: ShaftEndCapParams) -> Part:
                 and abs(e.center().Z - l_collar) < 1e-2
                 and abs(e.radius - r_flange) < 1e-2
             )
-            front_r = flange.front_radius if style in ("round", "flat") else 0.0
+            front_r = flange.front_radius if style == "round" else 0.0
             max_rear_r = min(t_flange - front_r - 0.1, r_flange - r_collar - flange.fillet - 0.1)
             r_rear = min(flange.rear_radius, max_rear_r)
             if under_rim_edges and r_rear > 0:
@@ -321,7 +320,9 @@ def create_shaft_end_cap(params: ShaftEndCapParams) -> Part:
 
         # 6. Optional Scalloped Grip Grooves around Flange Perimeter
         if params.grip_grooves.enabled and params.grip_grooves.count > 0 and params.grip_grooves.radius > 0:
-            with PolarLocations(radius=r_flange, count=params.grip_grooves.count):
+            with Locations((0, 0, l_collar + t_flange / 2.0)), PolarLocations(
+                radius=r_flange, count=params.grip_grooves.count
+            ):
                 Cylinder(
                     radius=params.grip_grooves.radius,
                     height=t_flange * 3.0,
