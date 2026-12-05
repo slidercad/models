@@ -16,26 +16,28 @@ Parametric `build123d` snap-on C-clip for cylindrical rods and shafts—usable a
 
 ## Parameter Reference (`CClipParams`)
 
-| Parameter | Type | Default | Description |
-|:---|:---:|:---:|:---|
-| `core.thickness` | `float` | `12.0` | Axial thickness along the shaft in mm (Z height) |
-| `core.inside_diameter` | `float` | `44.0` | Nominal diameter of the rod/shaft to fit in mm |
-| `core.outside_diameter` | `float` | `76.0` | Outer diameter of the clip ring in mm |
-| `core.fit_clearance` | `float` | `0.2` | Diametral bore clearance in mm (bore = `inside_diameter + fit_clearance`) |
-| `jaw.opening_angle` | `float` | `95.0` | Angular width of inner C-opening in degrees (`< 180` for shaft retention) |
-| `jaw.jaw_flare_angle` | `float` | `8.0` | Jaw cut angle from `+X` in degrees (`0` = straight parallel slot, smaller = more closed outer rim) |
-| `jaw.jaw_curve_depth` | `float` | `1.2` | Concave C-curve bow depth along each jaw face in mm (`0.0` for straight jaw) |
-| `jaw.inner_tip_fillet` | `float` | `4.0` | Rounding radius transitioning jaw edge into inner bore in mm (`0.0` for crisp corner) |
-| `jaw.outer_tip_fillet` | `float` | `2.4` | Rounding radius curving outer jaw point toward inner point in mm (`0.0` for crisp tip) |
-| `removal_notch.enabled` | `bool` | `True` | Master toggle: inside-edge grab/remove cutout bordering the shaft |
-| `removal_notch.width` | `float` | `32.0` | Tangential width of the inside-edge cutout in mm |
-| `removal_notch.depth` | `float` | `8.0` | Radial depth of cutout extending outward from inner bore in mm |
-| `removal_notch.angle` | `float` | `180.0` | Angular position of cutout in degrees (`180` = spine opposite C-opening) |
-| `removal_notch.fillet` | `float` | `0.6` | Transition fillet where cutout meets inner bore in mm (`0.0` for crisp edge) |
-| `removal_notch.reinforce_outer` | `bool` | `False` | Smoothly expand outer profile behind cutout into a G1-tangent reinforced lobe |
-| `removal_notch.spine_wall` | `Optional[float]` | `None` | Minimum outer wall thickness behind cutout in mm (`None` = match ring wall thickness) |
-| `edge_chamfer.enabled` | `bool` | `True` | Master toggle: subtle top and bottom perimeter edge bevel |
-| `edge_chamfer.size` | `float` | `0.3` | Chamfer size on top and bottom edges in mm |
+`Auto` sizes follow the shaft diameter, so changing `core.inside_diameter` alone always gives a usable clip.
+
+| Parameter | Default | Description |
+| :--- | :--- | :--- |
+| `core.thickness` | `12.0` | Axial thickness along the shaft (mm) |
+| `core.inside_diameter` | `44.0` | Nominal rod/shaft diameter (mm) |
+| `core.outside_diameter` | `Auto` | Outer diameter. Auto adds a 3–10 mm wall to the shaft (64 mm at 44 mm) |
+| `core.fit_clearance` | `0.2` | Diametral bore clearance (mm) |
+| `jaw.opening_angle` | `120.0` | Inner C-opening angle (°, below 180 for retention) |
+| `jaw.jaw_flare_angle` | `8.0` | Jaw cut angle (°, 0 = parallel slot) |
+| `jaw.jaw_curve_depth` | `1.2` | Concave bow depth along each jaw face (mm) |
+| `jaw.inner_tip_fillet` | `4.0` | Rounding where jaw meets bore (mm) |
+| `jaw.outer_tip_fillet` | `2.4` | Outer jaw tip rounding (mm) |
+| `removal_notch.enabled` | `True` | Inside-edge grab/remove cutout |
+| `removal_notch.width` | `Auto` | Tangential cutout width. Auto scales with the shaft, up to 32 mm |
+| `removal_notch.depth` | `Auto` | Radial cutout depth. Auto is 60% of the wall, up to 6 mm |
+| `removal_notch.angle` | `180.0` | Cutout position (°, 180 = opposite the opening) |
+| `removal_notch.fillet` | `0.6` | Transition fillet at the bore (mm) |
+| `removal_notch.reinforce_outer` | `False` | Expand the outer profile behind the cutout |
+| `removal_notch.spine_wall` | `Auto` | Wall behind the cutout when reinforced (Auto = ring wall) |
+| `edge_chamfer.enabled` | `True` | Top and bottom edge bevel |
+| `edge_chamfer.size` | `0.3` | Bevel size (mm) |
 
 ---
 
