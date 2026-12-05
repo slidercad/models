@@ -236,14 +236,24 @@ class MagnetParams:
         desc="Extra pocket depth so magnets sit just below the top face",
         unit="mm", min=0.0, max=1.0, step=0.05,
     )
-    count: int = param(
-        4,
+    polarity: Literal["matched_pair", "interchangeable"] = param(
+        "matched_pair",
+        label="Polarity Style",
+        desc=(
+            "matched_pair: every magnet in one half goes in the same way up, and every magnet "
+            "in the other half the opposite way. interchangeable: a dot marks the pockets that "
+            "take their magnet the other way up, so any two copies close together, but no "
+            "pocket can sit on a center line"
+        ),
+    )
+    count: int | None = param(
+        None,
         label="Magnet Count",
         desc=(
-            "Magnets per half, placed outermost first in mirror-image sets of 2 or 4; "
-            "rounds down to whole sets, but always places at least one set"
+            "Magnets per half (Auto = every spot that fits). Pockets come in mirror-image "
+            "sets, so only some counts are possible; any other count is an error that lists them"
         ),
-        min=2, max=24, step=1,
+        min=1, max=40, step=1,
     )
 
 
@@ -444,16 +454,22 @@ def _magnet_sites(
     outer_y: float,
     corner_r: float,
     pocket_r: float,
-    count: int,
+    polarity: str,
+    count: int | None,
 ) -> list[tuple[float, float, bool]]:
     """Choose top-face magnet pockets as (x, y, flipped).
 
     Closing the case turns one copy face down onto the other, which mirrors it about
-    the X or Y axis. Every pocket is therefore paired with its mirror image, and one of
-    each pair is flipped: it takes its magnet the other way up, so the poles that meet
-    across the seam attract. A layout that mirrors both ways gets sets of four with
-    alternating polarity, so the lid can be flipped over either axis. Pockets on a
-    mirror axis would meet their own twin, which always repels, so none are placed there.
+    the X or Y axis, so every pocket must land on a pocket: they are placed in sets
+    with their mirror images. A layout that mirrors both ways uses sets closed under
+    both mirrors, so the lid can be flipped over either axis; that is why a pocket off
+    both center lines brings three others with it.
+
+    With a matched pair, each half has all its magnets one way up, so polarity needs
+    nothing more. Interchangeable halves instead flip one pocket of each mirror pair
+    (`flipped`, marked by a dot), so the poles that meet across the seam attract. A
+    pocket on a mirror axis would then meet its own twin, which always repels, so none
+    are placed there.
     """
     mirror_lr = _is_mirror_image(wells, -1.0, 1.0)
     mirror_fb = _is_mirror_image(wells, 1.0, -1.0)
@@ -520,49 +536,97 @@ def _magnet_sites(
             fits[key] = (keep_out - material).area < 1e-3
         return fits[key]
 
-    def placed(use_lr: bool, use_fb: bool) -> list[tuple[float, float, bool]]:
-        orbits: dict[tuple[float, float], list[tuple[float, float]]] = {}
+    def mirror_sets(use_lr: bool, use_fb: bool, off_axis: bool) -> list[list[tuple[float, float]]]:
+        """Group fitting candidates with their mirror images, outermost sets first."""
+        sets: dict[tuple[float, float], list[tuple[float, float]]] = {}
         for x, y in candidates:
-            if (use_lr and abs(x) < 1e-3) or (use_fb and abs(y) < 1e-3):
+            if off_axis and ((use_lr and abs(x) < 1e-3) or (use_fb and abs(y) < 1e-3)):
                 continue
             kx = abs(x) if use_lr else x
             ky = abs(y) if use_fb else y
             key = (round(kx, 4), round(ky, 4))
-            if key in orbits:
+            if key in sets:
                 continue
-            orbit = [(kx, ky)]
+            images = {key: (kx, ky)}
             if use_lr:
-                orbit.append((-kx, ky))
+                images.setdefault((round(-kx, 4) + 0.0, key[1]), (-kx, ky))
             if use_fb:
-                orbit += [(px, -ky) for px, _ in orbit]
-            if all(fits_at(px, py) for px, py in orbit):
-                orbits[key] = orbit
+                for (ix, _), (px, _) in list(images.items()):
+                    images.setdefault((ix, round(-ky, 4) + 0.0), (px, -ky))
+            members = list(images.values())
+            if all(fits_at(px, py) for px, py in members):
+                sets[key] = members
+        return [sets[k] for k in sorted(sets, key=lambda k: (-math.hypot(*k), k))]
 
-        chosen: list[tuple[float, float]] = []
-        spacing = 2.0 * pocket_r + _MAGNET_WALL
-        for key in sorted(orbits, key=lambda k: (-math.hypot(*k), k)):
-            orbit = orbits[key]
-            if chosen and len(chosen) + len(orbit) > count:
-                continue
-            if any(math.hypot(px - qx, py - qy) < spacing for px, py in orbit for qx, qy in chosen):
-                continue
-            chosen += orbit
+    spacing = 2.0 * pocket_r + _MAGNET_WALL
+
+    def clashes(members: list[tuple[float, float]], chosen: list[tuple[float, float]]) -> bool:
+        return any(
+            math.hypot(px - qx, py - qy) < spacing for px, py in members for qx, qy in chosen
+        )
+
+    def pick(sets: list[list[tuple[float, float]]], target: int | None) -> list[tuple[float, float]] | None:
+        """Take every set that fits, or the outermost combination of exactly `target` magnets."""
+        if target is None:
+            chosen: list[tuple[float, float]] = []
+            for members in sets:
+                if not clashes(members, chosen):
+                    chosen += members
+            return chosen
+        # Totals reachable from each suffix of `sets`, ignoring clashes, to prune the search.
+        reachable = [{0} for _ in range(len(sets) + 1)]
+        for i in range(len(sets) - 1, -1, -1):
+            reachable[i] = reachable[i + 1] | {t + len(sets[i]) for t in reachable[i + 1]}
+
+        def search(i: int, left: int, chosen: list[tuple[float, float]]) -> list[tuple[float, float]] | None:
+            if left == 0:
+                return chosen
+            if i == len(sets) or left not in reachable[i]:
+                return None
+            members = sets[i]
+            if len(members) <= left and not clashes(members, chosen):
+                found = search(i + 1, left - len(members), chosen + members)
+                if found is not None:
+                    return found
+            return search(i + 1, left, chosen)
+
+        return search(0, target, [])
+
+    if polarity == "matched_pair":
+        # Every magnet in a half faces the same way, so a pocket only has to land on
+        # another pocket: one on a center line lands on itself, which is fine.
+        modes = [(mirror_lr, mirror_fb, False)]
+    else:
+        modes = []
+        if mirror_lr and mirror_fb:
+            modes.append((True, True, True))
+        if mirror_lr:
+            modes.append((True, False, True))
+        if mirror_fb:
+            modes.append((False, True, True))
+
+    for use_lr, use_fb, off_axis in modes:
+        sets = mirror_sets(use_lr, use_fb, off_axis)
+        if not sets:
+            continue
+        chosen = pick(sets, count)
+        if chosen is None:
+            total = sum(len(m) for m in sets)
+            possible = [n for n in range(1, total + 1) if pick(sets, n) is not None]
+            hint = (
+                " The matched_pair polarity style also uses the center lines, which allows more."
+                if polarity == "interchangeable"
+                else ""
+            )
+            raise ValueError(
+                f"{count} magnets cannot be placed as mirror images on this layout. "
+                f"Possible counts: {', '.join(str(n) for n in possible)}.{hint}"
+            )
+        flip = polarity == "interchangeable"
         return [
-            (x, y, (use_lr and x < 0.0) != (use_fb and y < 0.0))
+            (x, y, flip and ((use_lr and x < 0.0) != (use_fb and y < 0.0)))
             for x, y in chosen
         ]
-
-    modes: list[tuple[bool, bool]] = []
-    if mirror_lr and mirror_fb:
-        modes.append((True, True))
-    if mirror_lr:
-        modes.append((True, False))
-    if mirror_fb:
-        modes.append((False, True))
-    for use_lr, use_fb in modes:
-        sites = placed(use_lr, use_fb)
-        if sites:
-            return sites
     raise ValueError(
         f"No room for {2.0 * pocket_r:g} mm magnet pockets with {_MAGNET_WALL:g} mm of wall "
         "around them: thicken the dividers, use smaller magnets, or use a rectangular "
@@ -649,6 +713,7 @@ def create_bottle_caddy(params: BottleCaddyParams) -> Part:
             outer_y=outer_y,
             corner_r=corner_r,
             pocket_r=pocket_r,
+            polarity=mag.polarity,
             count=mag.count,
         )
 
@@ -725,7 +790,7 @@ def create_bottle_caddy(params: BottleCaddyParams) -> Part:
                         Circle(drain_r)
                 extrude(amount=s.floor_thickness + 0.3, mode=Mode.SUBTRACT)
 
-        # 8. Case magnet pockets in the top face, with a floor dot on the flipped ones
+        # 8. Case magnet pockets in the top face, with a floor dot on flipped ones
         if magnet_sites:
             assert mag is not None
             pocket_depth = mag.thickness + mag.recess
