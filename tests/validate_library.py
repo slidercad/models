@@ -37,6 +37,7 @@ import importlib.util
 import json
 import sys
 import traceback
+import typing
 from pathlib import Path
 from types import ModuleType
 from typing import Any
@@ -106,8 +107,18 @@ def find_params_class(module: ModuleType, stem: str) -> type:
     raise ValidationError(f"no root parameter dataclass found (expected {expected})")
 
 
+def optional_group_class(instance: Any, key: str) -> type | None:
+    """Return the dataclass an optional (``Group | None``) field holds once switched on."""
+    hint = typing.get_type_hints(type(instance)).get(key)
+    return next((arg for arg in typing.get_args(hint) if dataclasses.is_dataclass(arg)), None)
+
+
 def apply_params(instance: Any, params: dict[str, Any] | None, path: str = "") -> Any:
-    """Apply sparse preset overrides, failing loudly on fields that do not exist."""
+    """Apply sparse preset overrides, failing loudly on fields that do not exist.
+
+    A preset that sets values on an optional group that is off by default switches it on
+    from that group's defaults, as SliderCAD does.
+    """
     for key, value in (params or {}).items():
         here = f"{path}{key}"
         if not any(f.name == key for f in dataclasses.fields(instance)):
@@ -115,6 +126,11 @@ def apply_params(instance: Any, params: dict[str, Any] | None, path: str = "") -
                 f"preset sets {here!r}, which is not a field of {type(instance).__name__}"
             )
         current = getattr(instance, key)
+        if current is None and isinstance(value, dict):
+            group = optional_group_class(instance, key)
+            if group is not None:
+                current = group()
+                setattr(instance, key, current)
         if isinstance(value, dict) and dataclasses.is_dataclass(current):
             apply_params(current, value, f"{here}.")
         else:
