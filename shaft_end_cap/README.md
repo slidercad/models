@@ -6,46 +6,45 @@ Parametric build123d end cap designed for rod and shaft assemblies, such as 1/2"
 
 ## Features
 
-- **Parametric Shaft Dimensions**: Configurable shaft diameter (defaults to 12.7 mm / 0.5 inches) and dialed-in 3D print fit clearance (default 0.2 mm).
+- **Parametric Shaft Dimensions**: Configurable shaft diameter (defaults to 12 mm; use the 1/2" preset for 12.7 mm) and dialed-in 3D print fit clearance (default 0.2 mm).
 - **Customizable Collar**: Configurable press-fit collar sleeve length and wall thickness for sturdy grip strength.
 - **Filament Retention Flange**: Wide flange with customizable diameter and thickness, reinforced with a stress-relief fillet to the collar body.
 - **Multiple End Cap Styles**:
-  - `'dome'` (or `'semi-spherical'`): Smooth spherical dome / crown protecting hands and heads from painful bumps. Supports full hemisphere or custom low-profile `dome_height`.
-  - `'flat'`: Clean low-profile flat face with rounded or chamfered front rim.
-  - `'chamfer'`: Conical beveled face with adjustable chamfer length.
-  - `'round'`: Generously rounded front rim transition.
+  - `'round'` *(default)*: Flat face with a rounded front rim (`flange.front_radius = 0` gives a crisp edge).
+  - `'dome'`: Spherical dome protecting hands and heads from bumps. Full hemisphere or custom `cap.dome_height`.
+  - `'chamfer'`: Conical beveled face with adjustable `cap.chamfer_length`.
 - **Easy Press-Fit Lead-In**: 45° internal chamfer at the mouth of the collar bore for effortless alignment and insertion onto rods.
 - **Invisible Internal Vent Channel**: Longitudinal groove along the internal collar bore vents trapped air backwards out the collar mouth, allowing a 100% solid, flawless front face.
-- **Optional Air-Relief Vent Hole**: Optional coaxial through-hole if a through-bore or tap-out access is desired (defaults to `0.0` disabled).
+- **Optional Air-Relief Vent Hole**: Optional coaxial through-hole if a through-bore or tap-out access is desired (off by default).
 - **Optional Finger Grip Flutes**: Scalloped perimeter flutes around the flange for quick grip and twisting during removal.
 
 ---
 
 ## Parameter Reference (`ShaftEndCapParams`)
 
-| Parameter | Type | Default | Description |
-|:---|:---:|:---:|:---|
-| `shaft_diameter` | `float` | `12.0` | Nominal shaft/rod diameter in mm (`12.7 mm` = 1/2 inch) |
-| `fit_clearance` | `float` | `0.2` | Diametral fit clearance in mm (bore = `shaft_diameter + fit_clearance`) |
-| `collar_length` | `float` | `18.0` | Insertion depth of the collar sleeve pressing onto the rod (mm) |
-| `collar_wall_thickness` | `float` | `2.4` | Wall thickness of the collar sleeve (mm) |
-| `lead_in_chamfer` | `float` | `1.0` | Internal entry chamfer at collar mouth for easy push-on fit (mm) |
-| `flange_diameter` | `float` | `40.0` | Outer diameter of retaining flange disk (mm) |
-| `flange_thickness` | `float` | `4.0` | Thickness of the flange disk (mm) |
-| `flange_fillet` | `float` | `2.0` | Stress-relief fillet between collar body and flange underside (mm) |
-| `flange_front_radius` | `float` | `2.0` | Front rim edge radius (tip / bed side) (mm, `0.0` for crisp edge) |
-| `flange_rear_radius` | `float` | `2.0` | Rear rim edge radius (collar / spool side) (mm, `0.0` for crisp edge) |
-| `cap_style` | `str` | `"round"` | End cap style: `'dome'`, `'flat'`, `'chamfer'`, or `'round'` |
-| `dome_height` | `Optional[float]` | `0.0` | Dome height above flange in mm (`None` or `0.0` = full hemisphere) |
-| `chamfer_length` | `float` | `2.5` | Axial length of 45° conical bevel when using `'chamfer'` style (mm) |
-| `vent_hole_enabled` | `bool` | `False` | Master toggle: coaxial air-relief through-hole |
-| `vent_hole_diameter` | `float` | `2.0` | Coaxial air-relief hole diameter in mm when `vent_hole_enabled=True` |
-| `vent_channel_enabled`| `bool` | `True` | Master toggle: invisible internal axial vent channel along collar bore |
-| `vent_channel_width` | `float` | `1.0` | Width of internal collar vent channel along bore (mm) |
-| `vent_channel_depth` | `float` | `0.6` | Radial depth of internal vent channel into collar wall (mm) |
-| `grip_grooves_enabled`| `bool` | `False` | Master toggle: scalloped finger grip grooves around flange perimeter |
-| `grip_groove_count` | `int` | `12` | Number of scalloped finger grip grooves around perimeter |
-| `grip_groove_radius` | `float` | `1.2` | Radial cut radius of perimeter finger grip grooves (mm) |
+| Parameter | Default | Description |
+| :--- | :--- | :--- |
+| `core.shaft_diameter` | `12.0` | Nominal shaft/rod diameter (mm; 12.7 = 1/2 in) |
+| `core.fit_clearance` | `0.2` | Diametral clearance added to the bore (mm) |
+| `core.collar_length` | `18.0` | Sleeve length pressing onto the shaft (mm) |
+| `core.collar_wall_thickness` | `2.4` | Collar wall thickness (mm) |
+| `core.lead_in_chamfer` | `1.0` | Bore mouth chamfer (mm) |
+| `flange.diameter` | `40.0` | Retaining flange diameter (mm) |
+| `flange.thickness` | `4.0` | Flange thickness (mm) |
+| `flange.fillet` | `2.0` | Fillet between collar and flange (mm) |
+| `flange.front_radius` | `2.0` | Front rim radius, `round` style only (mm) |
+| `flange.rear_radius` | `2.0` | Rear rim radius (mm) |
+| `cap.style` | `'round'` | `'round'`, `'dome'` or `'chamfer'` |
+| `cap.dome_height` | `0.0` | Dome height (0 = full hemisphere) |
+| `cap.chamfer_length` | `2.5` | 45° bevel length (mm) |
+| `vent_hole.enabled` | `False` | Coaxial air-relief through-hole |
+| `vent_hole.diameter` | `2.0` | Vent hole diameter (mm) |
+| `vent_channel.enabled` | `True` | Internal vent channel along the bore |
+| `vent_channel.width` | `1.0` | Channel width (mm) |
+| `vent_channel.depth` | `0.6` | Channel depth (mm) |
+| `grip_grooves.enabled` | `False` | Scalloped grip grooves around the flange |
+| `grip_grooves.count` | `12` | Number of grooves |
+| `grip_grooves.radius` | `1.2` | Groove cutter radius (mm) |
 
 ---
 
@@ -69,14 +68,17 @@ EXPORT_STEP: bool = False               # Save .step to repo-root exports/ (defa
 ### Python API Example
 
 ```python
-from shaft_end_cap import ShaftEndCapParams, create_shaft_end_cap
+from shaft_end_cap import (
+    CapTipParams, CoreParams, FlangeParams, GripGroovesParams,
+    ShaftEndCapParams, create_shaft_end_cap,
+)
 
-# Create a 1/2" rod filament shelf cap with a bump-safe semi-spherical dome
+# 1/2" rod filament shelf cap with a bump-safe dome and grip grooves
 params = ShaftEndCapParams(
-    shaft_diameter=12.7,       # 1/2 inch rod
-    flange_diameter=34.0,      # Wide filament spool stop
-    cap_style="dome",          # Smooth semi-spherical bump protection
-    grip_groove_count=12,      # 12 finger grip grooves for easy removal
+    core=CoreParams(shaft_diameter=12.7),
+    flange=FlangeParams(diameter=34.0),
+    cap=CapTipParams(style="dome"),
+    grip_grooves=GripGroovesParams(enabled=True),
 )
 
 cap = create_shaft_end_cap(params)
