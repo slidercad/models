@@ -6,7 +6,7 @@ A fully parametric 3D printable magnetic label generator built with `build123d`.
 
 ## Features
 
-- **Adaptive Sizing**: Choose between **Auto-Sized** (plate dynamically bounds to text + padding) or fixed **Static Dimensions** (`width` and `height`).
+- **Adaptive Sizing**: Fixed `sizing.width` × `sizing.height` (default 100 × 16 mm), or `sizing.auto_size` to fit the plate to the text plus padding. Text that would run off a fixed plate is reported as an error.
 - **Typography Controls**:
   - Font size, font family (e.g. Arial, FreeSans, Helvetica), and styles (`bold`, `regular`, `italic`, `bold_italic`).
   - True geometric vertical centering (`Align.CENTER`) and horizontal alignment (`center`, `left`, `right`).
@@ -19,8 +19,8 @@ A fully parametric 3D printable magnetic label generator built with `build123d`.
   - Configurable press-fit tolerance and sub-flush pocket depth allowance.
   - Symmetrical auto-spacing across the plate or manual magnet count/positions.
   - Automatic base thickness check to guarantee minimum solid floor thickness behind magnets.
-- **Perimeter Styling**: Rounded corners (`corner_radius`), top chamfer bevel (`top_chamfer`), and optional raised border rim (`border_rim`).
-- **Master Magnet Toggle**: Enable or disable rear magnet pockets (`magnets_enabled = True / False`) without losing magnet diameter/thickness settings.
+- **Perimeter Styling**: Rounded corners (`plate.corner_radius`), top chamfer bevel (`plate.top_chamfer`), and optional raised border rim (`border.enabled`).
+- **Master Magnet Toggle**: Enable or disable rear magnet pockets (`magnets.enabled`) without losing magnet diameter/thickness settings.
 - **Batch Processing**: Supply a Python list of strings to batch-generate and export a whole set of labels in one run.
 
 ---
@@ -49,7 +49,7 @@ BATCH_LABELS = [
     "LOCK NUTS",
     "WASHERS",
     # Per-label overrides are also supported:
-    # ("SPECIAL ITEM", {"font_size": 14.0, "text_mode": "flush"}),
+    # ("SPECIAL ITEM", {"font_size": 10.0, "mode": "flush"}),
 ]
 
 EXPORT_STL = True
@@ -60,9 +60,14 @@ Running `python3 magnetic_label.py` will generate all labels, export `.stl` file
 Alternatively, import `batch_generate` into your own scripts:
 
 ```python
-from magnetic_label import MagneticLabelParams, batch_generate
+from magnetic_label import (
+    MagneticLabelParams, MagnetParams, TextParams, batch_generate,
+)
 
-params = MagneticLabelParams(font_size=10.0, magnet_diameter=6.0)
+params = MagneticLabelParams(
+    text=TextParams(font_size=10.0),
+    magnets=MagnetParams(diameter=6.0),
+)
 batch_generate(["RESISTORS", "CAPACITORS", "DIODES"], defaults=params, do_export_stl=True)
 ```
 
@@ -71,13 +76,13 @@ batch_generate(["RESISTORS", "CAPACITORS", "DIODES"], defaults=params, do_export
 ## 3D Printing & Slicing Tips
 
 ### Method 1: Layer-Height Color Swap (Single Extruder / Zero Waste)
-* Set `TEXT_MODE = "embossed"`.
-* Optionally enable `BORDER_RIM = True` for a raised framed badge look.
-* In your slicer (PrusaSlicer, Bambu Studio, OrcaSlicer), add a **pause** or **color change** at layer height $Z = 3.6\text{ mm}$ (or your configured `base_thickness`).
+* Set `text.mode` to `embossed` (the default).
+* Leave `border.enabled` on for a raised framed badge look.
+* In your slicer (PrusaSlicer, Bambu Studio, OrcaSlicer), add a **pause** or **color change** where the plate ends and the letters begin: $Z = 3.0\text{ mm}$ by default (the plate thickness, which grows if the magnets need it).
 * The printer switches filament and prints the raised letters and outer rim in the accent color with zero purged waste.
 
 ### Method 2: Multi-Color Flush Printing (Bambu AMS / Prusa MMU)
-* Set `TEXT_MODE = "flush"` and `EXPORT_STEP = True`.
+* Set `text.mode` to `flush` and `EXPORT_STEP = True`.
 * The generator exports a single unified `..._multibody_assembly.step` file.
 * Drag the `.step` file into Bambu Studio / OrcaSlicer and select **"Load as single object with multiple parts"**.
 * Assign Filament 1 to the Base and Filament 2 to the Text Inlay.

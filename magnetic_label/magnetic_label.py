@@ -49,6 +49,7 @@ def _get_viewer():
 # ==============================================================================
 # Standardized Export Configuration
 # ==============================================================================
+MODEL_NAME: str = "Magnetic Label"
 EXPORT_STL: bool = False              # Save .stl files to repo-root exports/ (default: False)
 EXPORT_STEP: bool = False             # Save .step files to repo-root exports/ (default: False)
 
@@ -103,7 +104,7 @@ class TextParams:
     )
     font_size: float = param(
         12.0,
-        desc="Text cap height",
+        desc="Font em size (capitals are about 3/4 of this)",
         unit="mm", min=4.0, max=36.0, step=0.5,
     )
     font: str = param(
@@ -326,8 +327,8 @@ def calculate_dimensions(params: MagneticLabelParams) -> Tuple[float, float, flo
     )
     mode = TextMode.from_str(params.text.mode) if isinstance(params.text.mode, str) else params.text.mode
 
-    # In debossed mode, letters cut into top face, requiring extra safety margin
-    extra_recess = params.text.depth if mode == TextMode.DEBOSSED else 0.0
+    # Engraved and inlaid letters both reach into the plate from the top face
+    extra_recess = params.text.depth if mode in (TextMode.DEBOSSED, TextMode.FLUSH) else 0.0
     required_min_thick = pocket_depth + extra_recess + params.plate.min_floor_thickness
     plate_thick = max(params.plate.base_thickness, required_min_thick)
 
@@ -461,7 +462,7 @@ def build_magnetic_label(params: MagneticLabelParams) -> GeneratedLabel:
         pos_y = txt.offset_y
         align_y = Align.CENTER
 
-        with BuildSketch(Plane.XY.offset(thickness)):
+        with BuildSketch(Plane.XY.offset(thickness)) as text_sketch:
             with Locations([(pos_x, pos_y)]):
                 Text(
                     txt=txt.content,
@@ -470,6 +471,19 @@ def build_magnetic_label(params: MagneticLabelParams) -> GeneratedLabel:
                     font_style=font_style,
                     align=(align_x, align_y),
                 )
+
+        text_bb = text_sketch.sketch.bounding_box()
+        if (
+            text_bb.min.X < -width / 2.0
+            or text_bb.max.X > width / 2.0
+            or text_bb.min.Y < -height / 2.0
+            or text_bb.max.Y > height / 2.0
+        ):
+            raise ValueError(
+                f"Text ({text_bb.size.X:.0f} x {text_bb.size.Y:.0f} mm) runs off the "
+                f"{width:.0f} x {height:.0f} mm plate. Enable sizing.auto_size, enlarge the "
+                "plate, or reduce font_size / offset_y."
+            )
 
         if mode == TextMode.EMBOSSED:
             extrude(amount=txt.depth, mode=Mode.ADD)
