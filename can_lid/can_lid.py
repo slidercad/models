@@ -74,7 +74,7 @@ class LidStructureParams:
     )
     skirt_height: float = param(
         6.0,
-        desc="Height of outer skirt above inner lid floor",
+        desc="Skirt height above inner lid floor (grows if the snap bead needs room)",
         unit="mm", min=4.5, max=20.0, step=0.5,
     )
     skirt_wall_thickness: float = param(
@@ -253,11 +253,19 @@ def create_can_lid(params: CanLidParams) -> Solid:
         and (r_stack_outer < (r_outer - eff_outer_bevel - 0.1))
     )
 
+    bead_offset = bead.offset if bead.offset is not None else (c.rim_height + 0.2)
+    has_bead = bead.enabled and bead.depth > 0 and bead_offset > 0.2
+
+    # A lid without its bead does not snap on, so the skirt grows to hold one.
+    skirt_height = st.skirt_height
+    if has_bead:
+        skirt_height = max(skirt_height, bead_offset + bead.height + eff_lead_in + 0.2)
+
     # Build half-cross-section polygon on Plane.XZ to revolve around Axis.Z.
     # Print orientation: Z = 0 is the flat outer face on the build plate,
     # Z = z_deck is the inner lid floor, and the skirt rises to Z = z_rim.
     z_deck = st.top_thickness
-    z_rim = z_deck + st.skirt_height
+    z_rim = z_deck + skirt_height
     pts: list[tuple[float, float]] = [(0.0, z_deck)]
 
     if has_seal:
@@ -273,21 +281,18 @@ def create_can_lid(params: CanLidParams) -> Solid:
 
     pts.append((r_inner, z_deck))
 
-    bead_offset = bead.offset if bead.offset is not None else (c.rim_height + 0.2)
-    z_skirt_usable = z_rim - eff_lead_in - 0.1
-    if bead.enabled and bead.depth > 0:
+    if has_bead:
         z_b0 = z_deck + bead_offset
         z_b3 = z_b0 + bead.height
-        if z_b0 > z_deck + 0.2 and z_b3 < z_skirt_usable:
-            eff_bead_depth = min(bead.depth, r_inner - 2.0)
-            z_b1 = z_b0 + bead.height * 0.25
-            z_b2 = z_b0 + bead.height * 0.55
-            pts.extend([
-                (r_inner, z_b0),
-                (r_inner - eff_bead_depth, z_b1),
-                (r_inner - eff_bead_depth, z_b2),
-                (r_inner, z_b3),
-            ])
+        eff_bead_depth = min(bead.depth, r_inner - 2.0)
+        z_b1 = z_b0 + bead.height * 0.25
+        z_b2 = z_b0 + bead.height * 0.55
+        pts.extend([
+            (r_inner, z_b0),
+            (r_inner - eff_bead_depth, z_b1),
+            (r_inner - eff_bead_depth, z_b2),
+            (r_inner, z_b3),
+        ])
 
     if eff_lead_in > 0:
         pts.extend([
@@ -331,7 +336,7 @@ def create_can_lid(params: CanLidParams) -> Solid:
                     tab,
                     x_attach=r_outer,
                     top_thickness=st.top_thickness,
-                    max_gusset_depth=st.skirt_height - eff_lead_in - 0.5,
+                    max_gusset_depth=skirt_height - eff_lead_in - 0.5,
                     outer_bevel=eff_outer_bevel,
                     rim_radius=r_outer,
                     trim_radius=r_inner + st.skirt_wall_thickness * 0.5,
@@ -341,7 +346,7 @@ def create_can_lid(params: CanLidParams) -> Solid:
             )
 
         if flex.enabled and flex.slot_count > 0:
-            slot_h = max(2.0, st.skirt_height - 1.5)
+            slot_h = max(2.0, skirt_height - 1.5)
             slot_root_r = flex.slot_width * 0.8
             slot_radial_len = st.skirt_wall_thickness * 4.0
             slot_root_z = z_rim - slot_h
