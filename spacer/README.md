@@ -7,7 +7,7 @@ Parametric spacer generator built with `build123d`. Generates straight bars, L-c
 ## Features
 
 - **Intuitive Dimension-Driven Generation**:
-  - Setting both `leg_x_length > 0` and `leg_y_length > 0` generates an **L-corner**, **T-shape**, or **Cross (`+`)** piece depending on `leg_x_align` / `leg_y_align` and offsets.
+  - Setting both `core.leg_x_length > 0` and `core.leg_y_length > 0` generates an **L-corner**, **T-shape**, or **Cross (`+`)** piece depending on `leg_x_align` / `leg_y_align` and offsets.
   - Setting `leg_y_length = 0` automatically generates a **straight Leg X spacer** (`leg_x_length` × `leg_x_width`).
   - Setting `leg_x_length = 0` automatically generates a **straight Leg Y spacer** (`leg_y_length` × `leg_y_width`).
 - **Independent Leg Widths, Lengths & Mirroring**:
@@ -18,12 +18,12 @@ Parametric spacer generator built with `build123d`. Generates straight bars, L-c
   - `corner_radius`: Smooth vertical corners in the XY plane.
   - `outer_corner_radius` / `inner_corner_radius` / `end_corner_radius`: Independent control over outer junction corners, inside junction corners, and arm end faces.
   - `edge_radius` & `edge_treatment`: Selectable `'fillet'` (rounded) or `'chamfer'` (45° bevel) along the top perimeter.
-- **Notches, Pockets & Pass-Through Cutouts (`cutouts_enabled=True`)**:
-  - Add any number of `SpacerCutout` entries along either leg using `align`/`offset` and `v_align`/`v_offset`.
+- **Notches, Pockets & Pass-Through Cutouts (`cutouts.enabled`)**:
+  - Add any number of `SpacerCutout` entries to `cutouts.items` along either leg using `align`/`offset` and `v_align`/`v_offset`.
   - Supports `"rectangle"`, `"circle"`, and `"chamfer"` profiles, optional `entry_radius` (`"fillet"` or `"chamfer"`) where edge cutouts meet the top/bottom border, full through-cuts or partial-depth pockets, and closed interior windows/bolt holes.
-- **Hollow / Shell Mode** (`hollow=True`):
+- **Hollow / Shell Mode** (`hollow.enabled`):
   - Hollows out the underside with customizable `wall_thickness` and `top_thickness`.
-- **Finger-Lift Scoop** (`finger_notch=True`):
+- **Finger-Lift Scoop** (`finger_notch.enabled`):
   - Optional top recess scoop for easy removal from tight spaces.
 
 ---
@@ -82,85 +82,70 @@ EXPORT_STEP: bool = False    # Save .step to repo-root exports/ (default: False)
 
 ## Python / Scripting API
 
+Run from the repository root.
+
 ```python
-from models.spacer.spacer import SpacerCutout, SpacerParams, create_spacer
-
-# 1. Corner Piece with Lock Clearance Notch
-corner_params = SpacerParams(
-    leg_x_length=180.0,
-    leg_x_width=15.0,
-    leg_y_length=280.0,
-    leg_y_width=15.0,
-    height=56.0,
-    mirror_x=True,
-    cutouts_enabled=True,
-    cutouts=[
-        SpacerCutout(
-            leg="x",
-            align="end",
-            offset=15.0,
-            length=50.0,
-            height=16.0,
-            shape="rectangle",
-            radius=3.0,
-            entry_radius=3.0,
-        ),
-    ],
+from spacer.spacer import (
+    CoreParams, CutoutsParams, JunctionParams, SpacerCutout, SpacerParams,
+    create_spacer,
 )
-corner_spacer = create_spacer(corner_params)
 
-# 2. Centered T-Shape Spacer
-t_params = SpacerParams(
-    leg_x_length=180.0,
-    leg_x_width=15.0,
-    leg_y_length=120.0,
-    leg_y_width=15.0,
-    leg_y_align="center",
-    height=40.0,
-)
-t_spacer = create_spacer(t_params)
+# 1. Mirrored corner piece with a lock clearance notch
+corner_spacer = create_spacer(SpacerParams(
+    core=CoreParams(leg_x_length=180.0, leg_y_length=238.0),
+    junction=JunctionParams(mirror_x=True),
+    cutouts=CutoutsParams(
+        enabled=True,
+        items=[SpacerCutout(leg="x", align="end", offset=15.0, length=50.0,
+                            height=16.0, radius=3.0, entry_radius=3.0)],
+    ),
+))
 
-# 3. Straight Spacer (Setting leg_y_length = 0)
-straight_params = SpacerParams(
-    leg_x_length=150.0,
-    leg_x_width=15.5,
-    leg_y_length=0.0,
-    height=12.0,
-)
-straight_spacer = create_spacer(straight_params)
+# 2. Centered T-shape spacer
+t_spacer = create_spacer(SpacerParams(
+    core=CoreParams(height=40.0, leg_x_length=180.0, leg_y_length=120.0),
+    junction=JunctionParams(leg_y_align="center"),
+))
+
+# 3. Straight spacer (leg_y_length = 0 omits Leg Y)
+straight_spacer = create_spacer(SpacerParams(
+    core=CoreParams(height=12.0, leg_x_length=150.0, leg_x_width=15.5, leg_y_length=0.0),
+))
 ```
 
 ---
 
 ## Parameter Reference (`SpacerParams`)
 
-| Parameter | Type | Default | Description |
-| :--- | :--- | :--- | :--- |
-| `height` | `float` | `56.0` | Shared spacer height (mm) |
-| `leg_x_length` | `float` | `180.0` | Length of Leg X (mm). Set `0` to omit Leg X |
-| `leg_x_width` | `float` | `15.0` | Width / thickness of Leg X (mm) |
-| `leg_y_length` | `float` | `280.0` | Length of Leg Y (mm). Set `0` to omit Leg Y |
-| `leg_y_width` | `float` | `15.0` | Width / thickness of Leg Y (mm) |
-| `mirror_x` | `bool` | `True` | Mirror left $\leftrightarrow$ right (inverts L-shape for opposite corner) |
-| `mirror_y` | `bool` | `False` | Mirror front $\leftrightarrow$ back |
-| `leg_y_align` | `str` | `"start"` | Anchor for Leg Y along X: `"start"` (L-corner), `"center"` (T-shape), or `"end"` |
-| `leg_y_offset` | `float` | `0.0` | Fine-tune shift of Leg Y from `leg_y_align` (mm, `+` or `-`) |
-| `leg_x_align` | `str` | `"start"` | Anchor for Leg X along Y: `"start"` (L-corner), `"center"` (sideways T), or `"end"` |
-| `leg_x_offset` | `float` | `0.0` | Fine-tune shift of Leg X from `leg_x_align` (mm, `+` or `-`) |
-| `corner_radius` | `float` | `2.0` | General vertical corner radius (mm) |
-| `outer_corner_radius` | `Optional[float]` | `None` | Radius of outer junction corner (mm, `None` = `corner_radius`) |
-| `inner_corner_radius` | `Optional[float]` | `4.0` | Radius of inside junction corners (mm, `None` = `corner_radius`) |
-| `end_corner_radius` | `float` | `0.0` | Radius on mating arm ends (mm, `0.0` for flush butt joint) |
-| `edge_radius` | `float` | `1.0` | Top perimeter edge radius/bevel (mm) |
-| `edge_treatment` | `str` | `"fillet"` | Top edge treatment: `"fillet"` or `"chamfer"` |
-| `hollow` | `bool` | `False` | Hollow underside mode to save filament and print time |
-| `wall_thickness` | `float` | `2.0` | Side wall thickness when `hollow=True` (mm) |
-| `top_thickness` | `float` | `2.0` | Top roof thickness when `hollow=True` (mm) |
-| `finger_notch` | `bool` | `False` | Recessed spherical scoop on top for easy finger removal |
-| `finger_notch_radius` | `float` | `12.0` | Radius of the finger notch scoop cutter (mm) |
-| `finger_notch_depth` | `float` | `2.5` | Depth of the finger scoop from top face (mm) |
-| `cutouts_enabled` | `bool` | `True` | Master toggle to enable/disable all `SpacerCutout` entries |
-| `cutouts` | `List[SpacerCutout]` | `[SpacerCutout(...)]` | List of notch, pocket, or pass-through cutouts along either leg |
+The default preset is a straight 238 × 15 × 56 mm Leg Y spacer.
+
+| Parameter | Default | Description |
+| :--- | :--- | :--- |
+| `core.height` | `56.0` | Shared spacer height (mm) |
+| `core.leg_x_length` | `0.0` | Length of Leg X (mm); 0 omits it |
+| `core.leg_x_width` | `15.0` | Thickness of Leg X (mm) |
+| `core.leg_y_length` | `238.0` | Length of Leg Y (mm); 0 omits it |
+| `core.leg_y_width` | `15.0` | Thickness of Leg Y (mm) |
+| `junction.mirror_x` | `False` | Mirror left ↔ right |
+| `junction.mirror_y` | `False` | Mirror front ↔ back |
+| `junction.leg_y_align` | `start` | Anchor for Leg Y along X: `start`, `center` (T-shape) or `end` |
+| `junction.leg_y_offset` | `0.0` | Shift of Leg Y from its anchor (mm) |
+| `junction.leg_x_align` | `start` | Anchor for Leg X along Y: `start`, `center` or `end` |
+| `junction.leg_x_offset` | `0.0` | Shift of Leg X from its anchor (mm) |
+| `edges.corner_radius` | `2.0` | General vertical corner radius (mm) |
+| `edges.outer_corner_radius` | `Auto` | Outer junction corner radius (Auto = `corner_radius`) |
+| `edges.inner_corner_radius` | `4.0` | Inside junction corner radius (mm) |
+| `edges.end_corner_radius` | `0.0` | Radius on arm ends (mm) |
+| `edges.edge_radius` | `1.0` | Top perimeter radius/bevel (mm) |
+| `edges.edge_treatment` | `fillet` | `fillet` or `chamfer` |
+| `hollow.enabled` | `False` | Hollow out the underside |
+| `hollow.wall_thickness` | `2.0` | Side wall thickness when hollow (mm) |
+| `hollow.top_thickness` | `2.0` | Roof thickness when hollow (mm) |
+| `finger_notch.enabled` | `False` | Finger-lift scoop in the top face |
+| `finger_notch.radius` | `12.0` | Scoop cutter radius (mm) |
+| `finger_notch.depth` | `2.5` | Scoop depth (mm) |
+| `cutouts.enabled` | `False` | Apply the entries in `cutouts.items` |
+| `cutouts.items` | `one Leg X notch` | List of `SpacerCutout` notches, pockets or pass-throughs |
 
 ### Cutout Parameters (`SpacerCutout`)
 
