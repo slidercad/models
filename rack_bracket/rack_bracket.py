@@ -15,6 +15,7 @@ from slidercad import default_preset, group, param
 # ==============================================================================
 # Standardized Export Configuration
 # ==============================================================================
+MODEL_NAME: str = "19\" Rack Bracket"
 EXPORT_STL: bool = False                # Save .stl to repo-root exports/ (default: False)
 EXPORT_STEP: bool = False               # Save .step to repo-root exports/ (default: False)
 
@@ -116,14 +117,32 @@ class SideHolesParams:
 
 @dataclass
 class CutoutParams:
-    """Center cutout window options (snapped to hex cell centers)."""
+    """Ventilation window placement and honeycomb lattice options."""
 
     style: Literal["hex", "window", "none"] = param(
         "hex",
         desc="Ventilation cutout style",
     )
+    align_to_holes: bool = param(
+        True,
+        label="Align To Side Holes",
+        desc="Centre the window on the side hole columns instead of the free plate span",
+        when={"style": ["hex", "window"], "side_holes.enabled": True},
+    )
+    width: Optional[float] = param(
+        None,
+        label="Window Width",
+        desc="Overall window width (Auto = outer edge to outer edge of the end screw holes)",
+        unit="mm", min=10.0, max=400.0, step=0.5, when={"style": ["hex", "window"]},
+    )
+    offset_x: float = param(
+        0.0,
+        label="Window X Offset",
+        desc="Shift the window along the bracket from its anchor",
+        unit="mm", min=-150.0, max=150.0, step=0.5, when={"style": ["hex", "window"]},
+    )
     margin_z: float = param(
-        15.7,
+        15.0,
         label="Z Margin",
         desc="Solid margin reserved at top & bottom",
         unit="mm", min=6.0, max=30.0, step=0.5, when={"style": ["hex", "window"]},
@@ -133,10 +152,11 @@ class CutoutParams:
         desc="Corner radius of cutout window",
         unit="mm", min=0.0, max=10.0, step=0.5, when={"style": ["hex", "window"]},
     )
-    hex_pitch_count: int = param(
-        11,
-        desc="Horizontal hex pitches to snap window width",
-        min=1, max=25, step=1, when={"style": ["hex", "window"]},
+    snap_to_cells: bool = param(
+        True,
+        label="Snap To Cells",
+        desc="Shrink the window so its edges land cleanly on the hex lattice",
+        when={"style": "hex"},
     )
     hex_radius: float = param(
         4.5,
@@ -147,6 +167,30 @@ class CutoutParams:
         1.5,
         desc="Wall thickness between hex flats",
         unit="mm", min=0.8, max=5.0, step=0.1, when={"style": "hex"},
+    )
+    hex_stagger_z: bool = param(
+        False,
+        label="Stagger Half Row",
+        desc="Seat a gap on the window centreline instead of a hex row",
+        when={"style": "hex"},
+    )
+    hex_offset_x: float = param(
+        0.0,
+        label="Hex Offset X",
+        desc="Shift the honeycomb lattice sideways from the window centre",
+        unit="mm", min=-20.0, max=20.0, step=0.25, when={"style": "hex"},
+    )
+    hex_offset_z: float = param(
+        0.0,
+        label="Hex Offset Z",
+        desc="Shift the honeycomb lattice vertically from the window centre",
+        unit="mm", min=-20.0, max=20.0, step=0.25, when={"style": "hex"},
+    )
+    hex_min_cell: float = param(
+        0.25,
+        label="Min Cell Fraction",
+        desc="Discard edge cells smaller than this fraction of a whole hex",
+        min=0.0, max=1.0, step=0.05, when={"style": "hex"},
     )
 
 
@@ -190,7 +234,10 @@ class RackSlotsParams:
     )
 
 
-@default_preset("2U Hex Bracket", desc="2U 19-inch rackmount L-bracket with honeycomb ventilation")
+@default_preset(
+    "2U Bracket - Hex Cutout",
+    desc="2U 19-inch rackmount L-bracket with honeycomb ventilation",
+)
 @dataclass
 class RackBracketParams:
     """Parameters for 19-inch rackmount L-bracket."""
@@ -286,16 +333,25 @@ def _build_hex_wires(
     corner_radius: float,
     hex_radius: float,
     hex_wall_thickness: float,
+    stagger_z: bool = False,
+    offset_x: float = 0.0,
+    offset_z: float = 0.0,
+    min_cell_fraction: float = 0.0,
 ) -> list[Wire]:
-    """Build exact clipped honeycomb wires on Y=0 (Plane.XZ) without quadratic 2D booleans."""
+    """Build exact clipped honeycomb wires on Y=0 (Plane.XZ) without quadratic 2D booleans.
+
+    The lattice is anchored on the window centre rather than its lower-left corner, so
+    top and bottom (and left and right) are always clipped symmetrically. ``stagger_z``
+    seats a row gap on the centreline instead of a row, ``offset_x`` / ``offset_z`` nudge
+    the lattice from there, and ``min_cell_fraction`` drops edge slivers below that
+    fraction of a whole hex's area.
+    """
     flat_to_flat = math.sqrt(3) * hex_radius
     pitch_x = flat_to_flat + hex_wall_thickness
     pitch_z = 1.5 * hex_radius + hex_wall_thickness * (math.sqrt(3) / 2.0)
 
     half_w = window_width / 2.0
     half_h = window_height / 2.0
-    half_w_grid = half_w + pitch_x
-    half_h_grid = half_h + pitch_z
 
     angles = [math.radians(30 + 60 * i) for i in range(6)]
     hex_offsets = [(hex_radius * math.cos(a), hex_radius * math.sin(a)) for a in angles]
@@ -308,24 +364,25 @@ def _build_hex_wires(
     z_max = window_center_z + half_h
     cr = max(0.0, min(corner_radius, half_w, half_h))
 
+    hex_area = 1.5 * math.sqrt(3) * hex_radius * hex_radius
+    min_area = max(1e-4, min_cell_fraction * hex_area) - 1e-9
+
+    # Lattice phase: a row (or, staggered, a gap) on the window centreline, then nudged.
+    base_z = offset_z + (pitch_z / 2.0 if stagger_z else 0.0)
+    rows = int(math.ceil((half_h + hex_half_z + abs(base_z)) / pitch_z))
+    cols = int(math.ceil((half_w + hex_half_x + abs(offset_x) + pitch_x) / pitch_x))
+
     wires: list[Wire] = []
     corner_hex_2d: list[list[tuple[float, float]]] = []
 
-    z_row = 0
-    z_pos = -half_h_grid
-    while z_pos <= half_h_grid:
-        x_offset = (pitch_x / 2.0) if (z_row % 2 == 1) else 0.0
-        x_pos = -half_w_grid + x_offset
-        hz = window_center_z + z_pos
-        while x_pos <= half_w_grid:
-            hx = window_center_x + x_pos
-            if (
-                hx + hex_half_x <= x_min + 1e-6
-                or hx - hex_half_x >= x_max - 1e-6
-                or hz + hex_half_z <= z_min + 1e-6
-                or hz - hex_half_z >= z_max - 1e-6
-            ):
-                x_pos += pitch_x
+    for row in range(-rows, rows + 1):
+        hz = window_center_z + base_z + row * pitch_z
+        if hz - hex_half_z >= z_max - 1e-6 or hz + hex_half_z <= z_min + 1e-6:
+            continue
+        x_stagger = (pitch_x / 2.0) if (row % 2) else 0.0
+        for col in range(-cols, cols + 1):
+            hx = window_center_x + offset_x + x_stagger + col * pitch_x
+            if hx + hex_half_x <= x_min + 1e-6 or hx - hex_half_x >= x_max - 1e-6:
                 continue
 
             poly = [(hx + dx, hz + dz) for dx, dz in hex_offsets]
@@ -342,12 +399,8 @@ def _build_hex_wires(
                 corner_hex_2d.append(poly)
             else:
                 clipped = _clip_poly_rect(poly, x_min, x_max, z_min, z_max)
-                if len(clipped) >= 3 and _poly_area(clipped) > 1e-4:
+                if len(clipped) >= 3 and _poly_area(clipped) >= min_area:
                     wires.append(Wire.make_polygon([(px, 0.0, pz) for px, pz in clipped]))
-
-            x_pos += pitch_x
-        z_pos += pitch_z
-        z_row += 1
 
     if corner_hex_2d:
         with BuildSketch() as win_sk:
@@ -359,10 +412,68 @@ def _build_hex_wires(
             res = hf_xy.intersect(win_face_xy)
             if res is not None:
                 for f in res.faces():
-                    if f.area > 1e-4:
+                    if f.area >= min_area:
                         wires.append(Plane.XZ.from_local_coords(f.outer_wire()))
 
     return wires
+
+
+def _snap_window_to_cells(
+    width: float,
+    height: float,
+    hex_radius: float,
+    hex_wall_thickness: float,
+    stagger_z: bool,
+) -> tuple[float, float]:
+    """Shrink a window so its edges land cleanly on the honeycomb lattice.
+
+    The lattice is centred on the window, so the fit is set by how many whole pitches
+    reach out from the centreline. Shrinking rather than growing keeps the result inside
+    whatever span the caller already decided it could afford.
+
+    Vertically the rows are discrete, so the edge can sit tangent to the outermost
+    tips and every row comes out whole. Horizontally it cannot: a staggered lattice
+    offsets alternate rows by half a pitch, and an odd row's cell always spans the gap
+    between two even-row cells, so a straight edge has to cut one parity. Snapping the
+    width to a whole multiple of the pitch puts the edge through one parity's cell centres,
+    which cuts those into clean half cells and leaves every other row whole with half a wall
+    to spare - the tidiest a rectangular honeycomb edge can be. An odd multiple halves the
+    staggered rows, an even one halves the rows through the centreline; both read the same,
+    so either is taken and the width never falls by more than a single pitch.
+    """
+    flat_to_flat = math.sqrt(3) * hex_radius
+    pitch_x = flat_to_flat + hex_wall_thickness
+    pitch_z = 1.5 * hex_radius + hex_wall_thickness * (math.sqrt(3) / 2.0)
+
+    pitches = math.floor(width / pitch_x + 1e-9)
+    if pitches >= 1:
+        width = pitches * pitch_x
+
+    reach = (height / 2.0 - hex_radius) / pitch_z + 1e-9
+    if stagger_z:
+        rows = math.floor(reach + 0.5)
+        if rows >= 1:
+            height = 2.0 * ((rows - 0.5) * pitch_z + hex_radius)
+    else:
+        rows = math.floor(reach)
+        if rows >= 0:
+            height = 2.0 * (rows * pitch_z + hex_radius)
+
+    return width, height
+
+
+def _side_hole_columns(core: CoreParams, side: SideHolesParams) -> list[float]:
+    """X positions of the side hole columns, walked forward from the rear-most column."""
+    if not side.enabled or side.diameter <= 0:
+        return []
+    rear_x = core.bracket_length - side.rear_offset
+    min_x = core.thickness + side.min_front_clearance
+    columns: list[float] = []
+    cur_x = rear_x
+    while cur_x >= min_x:
+        columns.append(cur_x)
+        cur_x -= side.spacing_x
+    return columns
 
 
 def _build_l_profile_solid(
@@ -423,21 +534,48 @@ def create_rack_bracket(params: RackBracketParams) -> Part:
             slot_z_positions.append((u + 0.5) * core.u_height_unit - (core.height_margin / 2.0))
 
     # 2. Center Window Cutout Wires (Honeycomb grill or open window on Y=0)
-    flat_to_flat = math.sqrt(3) * cutout.hex_radius
-    pitch_x = flat_to_flat + cutout.hex_wall_thickness
-
     rear_x = core.bracket_length - side.rear_offset
     min_x = core.thickness + side.min_front_clearance
-    window_center_x = (rear_x + min_x) / 2.0
+    x_columns = _side_hole_columns(core, side)
 
-    window_width = cutout.hex_pitch_count * pitch_x
-    max_available_w = max(10.0, rear_x - min_x)
-    if window_width > max_available_w:
-        fit_pitches = max(1, int(max_available_w // pitch_x))
-        window_width = fit_pitches * pitch_x
+    # Hard bounds are the plate itself, clear of the bend at the front. They are the only
+    # automatic constraint on the window: everything else is width and offset, stated.
+    band_lo = core.thickness + core.inner_bend_radius + 2.0
+    band_hi = core.bracket_length - 2.0
+
+    # Size first, independently of where it ends up. Auto spans the end screw holes outer
+    # edge to outer edge, which is the alignment the screws actually read as.
+    if cutout.width is not None:
+        window_width = float(cutout.width)
+    elif len(x_columns) >= 2:
+        window_width = (max(x_columns) - min(x_columns)) + side.diameter
+    else:
+        window_width = band_hi - band_lo
+    window_width = max(10.0, min(window_width, band_hi - band_lo))
 
     window_center_z = total_height / 2.0
     window_height = total_height - (cutout.margin_z * 2.0)
+
+    # Snap before placing, so the offset gets the room the snap gives back.
+    if cutout.style.lower() == "hex" and cutout.snap_to_cells:
+        window_width, window_height = _snap_window_to_cells(
+            window_width,
+            window_height,
+            cutout.hex_radius,
+            cutout.hex_wall_thickness,
+            cutout.hex_stagger_z,
+        )
+
+    # Then place it. The anchor is the screw array's centre; offset_x moves it freely from
+    # there and the window slides along the plate rather than shrinking, so asking for a
+    # width never costs you the ability to position it.
+    if cutout.align_to_holes and len(x_columns) >= 2:
+        anchor_x = (min(x_columns) + max(x_columns)) / 2.0
+    else:
+        anchor_x = (rear_x + min_x) / 2.0
+
+    half_w = window_width / 2.0
+    window_center_x = min(max(anchor_x + cutout.offset_x, band_lo + half_w), band_hi - half_w)
 
     cutout_wires: list[Wire] = []
     has_cutout = window_width > 15.0 and window_height > 15.0 and cutout.style.lower() != "none"
@@ -451,6 +589,10 @@ def create_rack_bracket(params: RackBracketParams) -> Part:
                 cutout.corner_radius,
                 cutout.hex_radius,
                 cutout.hex_wall_thickness,
+                stagger_z=cutout.hex_stagger_z,
+                offset_x=cutout.hex_offset_x,
+                offset_z=cutout.hex_offset_z,
+                min_cell_fraction=cutout.hex_min_cell,
             )
         elif cutout.style.lower() == "window":
             with BuildSketch() as win_sk:
@@ -462,15 +604,9 @@ def create_rack_bracket(params: RackBracketParams) -> Part:
             cutout_wires = [Plane.XZ.from_local_coords(win_sk.face().outer_wire())]
 
     # 3. Dynamic Side Plate Mounting Hole Wires (Scales automatically with u_count)
-    x_columns: list[float] = []
     z_positions: list[float] = []
     side_hole_wires: list[Wire] = []
-    if side.enabled and side.diameter > 0:
-        cur_x = rear_x
-        while cur_x >= min_x:
-            x_columns.append(cur_x)
-            cur_x -= side.spacing_x
-
+    if x_columns:
         if side.rows:
             z_positions = [float(z) for z in side.rows]
         elif core.u_count == 1:
