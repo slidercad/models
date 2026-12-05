@@ -63,7 +63,7 @@ class CoreParams:
     )
     outer_corner_radius: float = param(
         1.5,
-        desc="Outer vertical corner fillet radius",
+        desc="Rounding on the front ear and rear end corners (limited by wall thickness)",
         unit="mm", min=0.0, max=5.0, step=0.5,
     )
 
@@ -101,11 +101,6 @@ class SideHolesParams:
         9.7,
         desc="Offset from top/bottom edges to outer rows",
         unit="mm", min=5.0, max=20.0, step=0.5,
-    )
-    include_intermediate: bool = param(
-        False,
-        desc="Add hole rows at intermediate U centers",
-        when={"cutout.style": "none"},
     )
     rows: Optional[List[float]] = param(
         None,
@@ -476,6 +471,11 @@ def _side_hole_columns(core: CoreParams, side: SideHolesParams) -> list[float]:
     return columns
 
 
+def _corner_radius(core: CoreParams) -> float:
+    """Outer corner radius, kept inside the wall so the fillet can always be built."""
+    return max(0.0, min(core.outer_corner_radius, core.thickness - 0.1))
+
+
 def _build_l_profile_solid(
     core: CoreParams,
     x_end: float,
@@ -495,19 +495,19 @@ def _build_l_profile_solid(
             )
         make_face()
 
-        all_verts = profile.vertices()
-        inner_vert = all_verts.filter_by(
+        inner_vert = profile.vertices().filter_by(
             lambda v: abs(v.X - core.thickness) < 0.01 and abs(v.Y - core.thickness) < 0.01
         )
-        outer_verts = all_verts.filter_by(
+        if core.inner_bend_radius > 0 and len(inner_vert) > 0:
+            fillet(inner_vert, radius=core.inner_bend_radius)
+
+        # Selected after the bend fillet, which rebuilds the face and its vertices.
+        outer_verts = profile.vertices().filter_by(
             lambda v: (abs(v.X - core.bracket_length) < 0.01 and abs(v.Y) < 0.01)
             or (abs(v.X) < 0.01 and abs(v.Y - core.front_flange_width) < 0.01)
         )
-
-        if core.inner_bend_radius > 0 and len(inner_vert) > 0:
-            fillet(inner_vert, radius=core.inner_bend_radius)
-        if core.outer_corner_radius > 0 and len(outer_verts) > 0:
-            fillet(outer_verts, radius=core.outer_corner_radius)
+        if _corner_radius(core) > 0 and len(outer_verts) > 0:
+            fillet(outer_verts, radius=_corner_radius(core))
 
     return extrude(profile.face(), amount=total_height)
 
@@ -616,9 +616,8 @@ def create_rack_bracket(params: RackBracketParams) -> Part:
             top_z = total_height - side.edge_offset
             z_positions = [bottom_z, top_z]
 
-            if side.include_intermediate or (
-                cutout.style.lower() == "none" and core.u_count >= 3
-            ):
+            # A solid plate has room for a row at each intermediate U centre.
+            if cutout.style.lower() == "none":
                 for u in range(1, core.u_count - 1):
                     u_center_z = (u + 0.5) * core.u_height_unit - (core.height_margin / 2.0)
                     z_positions.append(u_center_z)
@@ -668,7 +667,7 @@ def create_rack_bracket(params: RackBracketParams) -> Part:
             bb = w.bounding_box()
             if (
                 bb.min.X <= seam_x0 + 0.1
-                or bb.max.X >= core.bracket_length - 0.1
+                or bb.max.X >= core.bracket_length - _corner_radius(core) - 0.1
                 or bb.min.Z <= 0.1
                 or bb.max.Z >= total_height - 0.1
             ):
@@ -696,6 +695,12 @@ def create_rack_bracket(params: RackBracketParams) -> Part:
         )
         slab_face = Face(slab_outer, inner_wires=all_inner_wires)
         slab_solid = extrude(slab_face, amount=core.thickness, dir=(0, 1, 0))
+        if _corner_radius(core) > 0:
+            rear_edge = slab_solid.edges().filter_by(Axis.Z).filter_by(
+                lambda e: abs(e.center().X - core.bracket_length) < 0.01
+                and abs(e.center().Y) < 0.01
+            )
+            slab_solid = slab_solid.fillet(_corner_radius(core), rear_edge)
 
         fused = front_solid.fuse(slab_solid)
         return Part(children=[fused])

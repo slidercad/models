@@ -55,7 +55,7 @@ Parametric 19-inch EIA-310 rackmount L-bracket model built with `build123d`.
 | `core.front_flange_width` | `float` | `20.0` | Front mounting ear width in mm |
 | `core.thickness` | `float` | `3.0` | Bracket wall thickness in mm |
 | `core.inner_bend_radius` | `float` | `1.5` | Inside L-corner fillet radius in mm |
-| `core.outer_corner_radius` | `float` | `1.5` | Outer vertical corner fillet radius in mm |
+| `core.outer_corner_radius` | `float` | `1.5` | Front ear and rear end corner radius in mm (limited by wall thickness) |
 | `side_holes.enabled` | `bool` | `True` | Master toggle to enable/disable side M4 pilot hole arrays |
 | `side_holes.diameter` | `float` | `3.3` | M4 thread-in pilot hole diameter in mm |
 | `side_holes.spacing_x` | `float` | `25.0` | Horizontal spacing between side hole columns in mm |
