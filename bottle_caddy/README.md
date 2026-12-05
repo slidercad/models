@@ -10,6 +10,16 @@ Parametric, 100% support-free benchtop and Gridfinity storage caddy for cylindri
   - Flat base with either a rounded `rectangular` block or contour-hugging `scalloped` outer walls.
   - Auto-sized 42 mm Gridfinity modular base via [`components/gridfinity_base`](../components/gridfinity_base/) (the default 3×2 TLR 2 oz 6-pack fits cleanly inside a **3×2 Gridfinity** footprint at 125.5 × 83.5 mm).
 - **Support-Free Ergonomics**: Conical top lead-in chamfers on every well, optional U-shaped label-viewing / finger-grip windows on outer rows, solid drip-catching floor by default (with optional bottom drain holes), and a 15 mm single-well `test_fit` collar mode.
+- **Case Magnets**: Optional magnet pockets in the top face, so two copies of the same caddy close into a carrying case (see below).
+
+## Case Magnets
+
+Turn on **Case Magnets**, print the caddy twice, and flip one onto the other: the bottles reach into both halves and keep them lined up, and the magnets hold them shut. Set the wall height to at least half the bottle height so the case closes, and turn off the viewing windows if you want it fully enclosed.
+
+- **Placement**: The pockets go wherever there is room, in the web where wells meet or in the corners and edges of a rectangular block, with at least 0.8 mm of plastic around each one. They are placed outermost first, in mirror-image sets of 2 or 4, up to **Magnet Count**.
+- **Polarity**: Push every magnet in with the same pole facing up, except in pockets with a small dot in the floor, which take the magnet the other way up. Do both halves the same way. Every dotted pocket then meets an undotted one when the case is closed, so all of them attract.
+- **Which way to flip**: Grids and honeycombs close whichever way you flip the lid. Layouts that only mirror one way close only along that axis; the wrong way, the magnets push apart.
+- **Layouts**: Staggered rows with `offset` ends and an even number of rows are not the same when mirrored, so they cannot close on a copy of themselves: use `trim` or `extend`. The honeycombs only fit 6 mm magnets with dividers of about 4.2 mm; with the default 2.4 mm dividers, use 4 mm magnets. A scalloped grid has no room, because its outer walls do not meet between wells.
 
 ## Presets (`presets.json`)
 
