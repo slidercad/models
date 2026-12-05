@@ -60,7 +60,7 @@ class BottleParams:
     """Target bottle diameter, fit clearance, and well height."""
 
     diameter: float = param(
-        35.5,
+        35.0,
         desc="Nominal bottle outer diameter (TLR 2 oz shock oil is ~35–35.5 mm)",
         unit="mm", min=10.0, max=120.0, step=0.1,
     )
@@ -259,7 +259,7 @@ class MagnetParams:
 
 @default_preset(
     "2oz Bottle 6-Pack - Flat Base",
-    desc="Flat-base pit caddy sized for 6 TLR brand 2oz shock oil bottles (~35.5 mm OD) with label-viewing windows",
+    desc="Flat-base pit caddy sized for 6 TLR brand 2oz shock oil bottles (~35 mm OD) with label-viewing windows",
 )
 @dataclass
 class BottleCaddyParams:
