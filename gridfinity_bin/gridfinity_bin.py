@@ -195,7 +195,7 @@ class OverhangParams:
     )
     chamfer_angle: float = param(
         45.0,
-        desc="Print-safe underside transition angle",
+        desc="Underside transition angle (flattened if the bin is too short)",
         unit="°", min=30.0, max=65.0, step=1.0,
     )
 
