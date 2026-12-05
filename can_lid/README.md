@@ -15,11 +15,8 @@ Parametric snap-on storage lid for rolled-rim aluminum beverage cans (soda, spar
 | :--- | :--- |
 | **Beverage Can 12/16 oz (202 End)** *(default, verified in Prusament TPU95A)* | 54 mm rim standard soda, beer, and sparkling water cans (TPU stretch-fit). |
 | **Beverage Can 12/16 oz (Rigid PLA/PETG)** | 54 mm rim standard beverage can with 6 skirt flexure slots for rigid plastics. |
-| **Classic Beverage Can (206 End)** | 57 mm rim classic / specialty beverage cans. |
 | **Slim / Sleek Beverage Can (200 End)** | 50 mm rim sleek 12 oz seltzer and 8.4 oz energy drink cans. |
-| **Soup Can 10.5 oz (211x400)** | 68 mm rim standard condensed soup cans (medium pull tab). |
 | **Standard Food Can 14.5-15 oz (300x407)** | 75 mm rim standard vegetable, bean, and soup cans (medium pull tab). |
-| **Large Food Can 28 oz (401x411)** | 101.5 mm rim bulk food cans (large pull tab). |
 
 ## Usage
 

@@ -26,18 +26,6 @@
         }
       }
     },
-    "beverage_classic_206": {
-      "label": "Classic Beverage Can (206 End)",
-      "description": "57 mm rim classic / specialty beverage cans",
-      "params": {
-        "core": {
-          "fit_tolerance": -0.5,
-          "rim_diameter": 57,
-          "rim_height": 3,
-          "rim_thickness": 1.8
-        }
-      }
-    },
     "beverage_slim_200": {
       "label": "Slim / Sleek Beverage Can (200 End)",
       "description": "50 mm rim sleek 12 oz seltzer and 8.4 oz energy drink cans",
@@ -65,45 +53,6 @@
         },
         "structure": {
           "skirt_height": 7
-        }
-      }
-    },
-    "food_28oz": {
-      "label": "Large Food Can 28 oz (401x411)",
-      "description": "101.5 mm rim large crushed tomato and bulk food cans",
-      "component_presets": {
-        "pull_tab": "large"
-      },
-      "params": {
-        "core": {
-          "fit_tolerance": -0.9,
-          "rim_diameter": 101.5,
-          "rim_height": 3.5,
-          "rim_thickness": 2.2
-        },
-        "snap_bead": {
-          "depth": 0.9
-        },
-        "structure": {
-          "skirt_height": 7.5
-        }
-      }
-    },
-    "soup_10_5oz": {
-      "label": "Soup Can 10.5 oz (211x400)",
-      "description": "68 mm rim standard condensed soup can (e.g. Campbell's)",
-      "component_presets": {
-        "pull_tab": "medium"
-      },
-      "params": {
-        "core": {
-          "fit_tolerance": -0.6,
-          "rim_diameter": 68,
-          "rim_height": 3.2,
-          "rim_thickness": 2
-        },
-        "structure": {
-          "skirt_height": 6.5
         }
       }
     }
