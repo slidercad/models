@@ -102,7 +102,7 @@ class RemovalNotchParams:
         unit="mm", min=4.0, max=60.0, step=1.0,
     )
     depth: float = param(
-        8.0,
+        6.0,
         desc="Radial depth outward from inner bore",
         unit="mm", min=1.0, max=35.0, step=0.5,
     )
@@ -145,7 +145,10 @@ class EdgeChamferParams:
     )
 
 
-@default_preset("Prusa Core One Spool", desc="44 mm spool hub retaining clip")
+@default_preset(
+    "Prusa Core One Spool Clip",
+    desc="Retaining clip to prevent larger diameter filament spools from falling off the Prusa Core One/Core One L spool holder.",
+)
 @dataclass
 class CClipParams:
     """Parameters for the parametric snap-on C-clip."""
