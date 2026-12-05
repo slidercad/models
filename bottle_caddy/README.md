@@ -1,6 +1,6 @@
 # Bottle Caddy
 
-Parametric, 100% support-free benchtop and Gridfinity storage caddy for cylindrical bottles—pre-configured for **Team Losi Racing (TLR) 2 oz shock oil 6-packs** (~35.5 mm OD) and adaptable to diff fluids, CA/tire glue, threadlocker, and hobby paint dropper bottles.
+Parametric, 100% support-free benchtop and Gridfinity storage caddy for cylindrical bottles—pre-configured for **Team Losi Racing (TLR) 2 oz shock oil 6-packs** (~35 mm OD) and adaptable to diff fluids, CA/tire glue, threadlocker, and hobby paint dropper bottles.
 
 ## Key Features
 
@@ -28,11 +28,11 @@ Turn on **Case Magnets**, print the caddy twice, and flip one onto the other: th
 
 | Preset | Description |
 | :--- | :--- |
-| **2oz Bottle 6-Pack - Flat Base** *(default)* | Flat-base pit caddy sized for 6 TLR brand 2oz shock oil bottles (~35.5 mm OD) with label-viewing windows |
-| **2oz Bottle 6-Pack - 3x2 Gridfinity Base** | Gridfinity-base pit caddy sized for 6 TLR brand 2oz shock oil bottles (~35.5 mm OD) with label-viewing windows |
-| **2oz Bottle 6-Pack - Staggered/Scalloped** | Compact hex-staggered 6-bottle benchtop caddy with contour-hugging scalloped walls for TLR 2 oz shock oil bottles |
+| **2oz Bottle 6-Pack - Flat Base** *(default)* | Flat-base pit caddy sized for 6 TLR brand 2oz shock oil bottles (~35 mm OD) with label-viewing windows |
+| **2oz Bottle 6-Pack - 3x2 Gridfinity Base** | Gridfinity-base pit caddy sized for 6 TLR brand 2oz shock oil bottles (~35 mm OD) with label-viewing windows |
 | **2oz Bottle 7-Pack - Honeycomb** | Compact hex-staggered 7-bottle benchtop caddy in a 2-3-2 honeycomb with contour-hugging scalloped walls and solid sides, for TLR 2 oz shock oil bottles |
-| **Test Fit Collar - 2oz Bottle** | Fast-printing 35.5x15mm collar to verify bottle outer diameter and clearance before printing the full caddy. Fits 2oz shock oil bottles. |
+| **2oz Bottle 13-Pack - Magnetic Case** | Hex-staggered 13-bottle caddy in a 4-5-4 honeycomb with scalloped walls and 12 interchangeable 6x2 mm case magnets: print two and close them into a carrying case for TLR 2 oz shock oil bottles |
+| **Test Fit Collar - 2oz Bottle** | Fast-printing 35x15mm collar to verify bottle outer diameter and clearance before printing the full caddy. Fits 2oz shock oil bottles. |
 
 ## Usage
 
