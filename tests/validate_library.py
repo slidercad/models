@@ -190,6 +190,24 @@ def component_preset_keys() -> dict[str, set[str]]:
     return keys
 
 
+def apply_component_presets(instance: Any, refs: dict[str, Any] | None) -> Any:
+    """Enable each referenced group from its component preset, as SliderCAD does."""
+    directories = {script.parent.name: script.parent for script in discover()}
+    for group, wanted in (refs or {}).items():
+        *parents, leaf = str(group).split(".")
+        directory = directories.get(leaf)
+        if directory is None:
+            continue  # reported by check_component_references
+        target = instance
+        for name in parents:
+            target = getattr(target, name)
+        module = load_module(directory / f"{directory.name}.py")
+        component = find_params_class(module, directory.name)()
+        entry = read_presets(directory).get(str(wanted)) or {}
+        setattr(target, leaf, apply_params(component, entry.get("params"), f"{group}."))
+    return instance
+
+
 def check_component_references(
     directory: Path, presets: dict[str, Any], available: dict[str, set[str]]
 ) -> list[str]:
@@ -250,19 +268,20 @@ def main() -> int:
 
         failures.extend(check_component_references(directory, presets, available))
 
-        cases: list[tuple[str, dict[str, Any] | None]] = [("defaults", None)]
+        cases: list[tuple[str, dict[str, Any]]] = [("defaults", {})]
         for preset_key, entry in presets.items():
             if not isinstance(entry, dict):
                 failures.append(f"{label}:{preset_key}: preset must be an object")
                 continue
             if not str(entry.get("label") or "").strip():
                 failures.append(f"{label}:{preset_key}: preset has no label for the UI")
-            cases.append((preset_key, entry.get("params")))
+            cases.append((preset_key, entry))
 
-        for case, params in cases:
+        for case, entry in cases:
             what = f"{label} [{case}]"
             try:
-                result = entrypoint(apply_params(params_cls(), params))
+                instance = apply_component_presets(params_cls(), entry.get("component_presets"))
+                result = entrypoint(apply_params(instance, entry.get("params")))
                 assert_usable(result, what)
             except ValidationError as exc:
                 failures.append(str(exc))
