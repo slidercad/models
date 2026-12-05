@@ -15,10 +15,11 @@ Parametric, 100% support-free benchtop and Gridfinity storage caddy for cylindri
 
 | Preset | Description |
 | :--- | :--- |
-| **2oz Shock Oil 6-Pack (3×2 Flat)** *(default)* | 3×2 flat-base pit caddy for 6 2 oz shock oil bottles (~35.5 mm OD) with viewing windows and drip-catching floor. |
-| **TLR 2oz Shock Oil 6-Pack (Gridfinity 3×2)** | Same 6-bottle layout on a standard 3×2 Gridfinity base (125.5 × 83.5 mm). |
-| **TLR 2oz Shock Oil 6-Pack (Staggered Scalloped)** | Compact hex-staggered 6-bottle benchtop tray with contour-hugging scalloped walls. |
-| **Bottle Single Test-Fit Collar (15 mm)** | Fast-printing single open-bottom collar to verify bottle diameter and clearance before printing the full caddy. |
+| **2oz Bottle 6-Pack - Flat Base** *(default)* | Flat-base pit caddy sized for 6 TLR brand 2oz shock oil bottles (~35.5 mm OD) with label-viewing windows |
+| **2oz Bottle 6-Pack - 3x2 Gridfinity Base** | Gridfinity-base pit caddy sized for 6 TLR brand 2oz shock oil bottles (~35.5 mm OD) with label-viewing windows |
+| **2oz Bottle 6-Pack - Staggered/Scalloped** | Compact hex-staggered 6-bottle benchtop caddy with contour-hugging scalloped walls for TLR 2 oz shock oil bottles |
+| **2oz Bottle 7-Pack - Honeycomb** | Compact hex-staggered 7-bottle benchtop caddy in a 2-3-2 honeycomb with contour-hugging scalloped walls and solid sides, for TLR 2 oz shock oil bottles |
+| **Test Fit Collar - 2oz Bottle** | Fast-printing 35.5x15mm collar to verify bottle outer diameter and clearance before printing the full caddy. Fits 2oz shock oil bottles. |
 
 ## Usage
 
