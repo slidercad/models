@@ -40,3 +40,7 @@ python tests/validate_library.py
 It builds every model, every component and every preset, and fails if the geometry is degenerate, a
 preset sets a parameter that no longer exists, or a `component_presets` key does not resolve. CI runs
 exactly this command and nothing else.
+
+## Commits
+
+- **No AI attribution**: add no AI attribution to commits or pull requests: no `Assisted-by:` or `Co-authored-by:` trailer naming an AI tool, and no generated-by footer in PR descriptions.
