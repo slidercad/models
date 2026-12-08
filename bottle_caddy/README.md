@@ -16,13 +16,14 @@ Parametric, 100% support-free benchtop and Gridfinity storage caddy for cylindri
 
 Turn on **Case Magnets**, print the caddy twice, and flip one onto the other: the bottles reach into both halves and keep them lined up, and the magnets hold them shut. Set the wall height to at least half the bottle height so the case closes, and turn off the viewing windows if you want it fully enclosed.
 
+- **Magnet Size**: Picked from the shared [Magnet spec](../specs/magnet/), 6 × 2 mm by default. If your magnets measure differently, add their real size to the spec once and pick it here and in any other model that uses magnets. **Diametral Clearance** and **Recess** stay on the caddy, because how tightly a magnet sits is this part's decision, not the magnet's.
 - **Placement**: The pockets go wherever there is room, in the web where wells meet or in the corners and edges of a rectangular block, with at least 0.8 mm of plastic around each one.
 - **Magnet Count**: Auto uses every spot that fits. Each pocket has to land on another pocket when the lid flips, so pockets come in mirror-image sets: on a layout that mirrors both ways, a pocket off both center lines brings three others with it, and one on a center line brings one. Only some counts are therefore possible, and any other count is an error that lists them. A set count takes the outermost combination.
 - **Polarity Style**:
   - `matched_pair` (default): push every magnet into one half with the same pole facing up, and every magnet into the other half with the opposite pole up (flip the stack of magnets between halves). The two halves then only close with each other.
   - `interchangeable`: a small dot in a pocket's floor means its magnet goes in the other way up. Load every half the same way and any two copies close together. A pocket on a center line would meet its own twin, which always repels, so this style leaves the center lines empty and has fewer spots and fewer possible counts.
 - **Which way to flip**: Grids and honeycombs close whichever way you flip the lid. Layouts that only mirror one way close only along that axis.
-- **Layouts**: Staggered rows with `offset` ends and an even number of rows are not the same when mirrored, so they cannot close on a copy of themselves: use `trim` or `extend`. The honeycombs only fit 6 mm magnets with dividers of about 4.2 mm; with the default 2.4 mm dividers, use 4 mm magnets. A scalloped grid has no room, because its outer walls do not meet between wells.
+- **Layouts**: Staggered rows with `offset` ends and an even number of rows are not the same when mirrored, so they cannot close on a copy of themselves: use `trim` or `extend`. The honeycombs only fit 6 mm magnets with dividers of about 4.2 mm; with the default 2.4 mm dividers, pick the 4 × 2 mm size. A scalloped grid has no room, because its outer walls do not meet between wells.
 
 ## Presets (`presets.json`)
 

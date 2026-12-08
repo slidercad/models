@@ -25,10 +25,8 @@
         "magnets": {
           "clearance": 0.1,
           "count": 12,
-          "diameter": 6,
           "polarity": "interchangeable",
-          "recess": 0.2,
-          "thickness": 2
+          "recess": 0.2
         },
         "structure": {
           "divider_thickness": 4.2

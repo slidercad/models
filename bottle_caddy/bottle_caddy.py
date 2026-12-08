@@ -35,6 +35,7 @@ from components.gridfinity_base import (
     compute_gridfinity_footprint,
     create_gridfinity_base,
 )
+from specs.magnet import MagnetParams
 
 MODEL_NAME: str = "Bottle Caddy"
 
@@ -212,18 +213,12 @@ class TestFitParams:
 
 
 @dataclass
-class MagnetParams:
+class CaseMagnetParams:
     """Top-face magnet pockets so two identical caddies close into a carrying case."""
 
-    diameter: float = param(
-        6.0,
-        desc="Nominal magnet diameter",
-        unit="mm", min=3.0, max=12.0, step=0.5,
-    )
-    thickness: float = param(
-        3.0,
-        desc="Nominal magnet thickness",
-        unit="mm", min=1.0, max=6.0, step=0.1,
+    magnet: MagnetParams = group(
+        MagnetParams,
+        desc="The magnets you are using: pick a size, or add your own measured size to the Magnet spec",
     )
     clearance: float = param(
         0.2,
@@ -274,8 +269,8 @@ class BottleCaddyParams:
     )
     structure: StructureParams = group(StructureParams)
     features: FeaturesParams = group(FeaturesParams)
-    magnets: MagnetParams | None = group(
-        MagnetParams,
+    magnets: CaseMagnetParams | None = group(
+        CaseMagnetParams,
         enabled=False,
         label="Case Magnets",
         desc=(
@@ -692,7 +687,7 @@ def create_bottle_caddy(params: BottleCaddyParams) -> Part:
     magnet_sites: list[tuple[float, float, bool]] = []
     pocket_r = 0.0
     if mag is not None:
-        pocket_r = (mag.diameter + mag.clearance) / 2.0
+        pocket_r = (mag.magnet.diameter + mag.clearance) / 2.0
         # Plastic left at the rim: the outline less the chamfer-widened wells and windows.
         material = outline - (
             Sketch() + [Pos(w.cx, w.cy) * Circle(well_r + lead_in + 0.05) for w in wells]
@@ -793,7 +788,7 @@ def create_bottle_caddy(params: BottleCaddyParams) -> Part:
         # 8. Case magnet pockets in the top face, with a floor dot on flipped ones
         if magnet_sites:
             assert mag is not None
-            pocket_depth = mag.thickness + mag.recess
+            pocket_depth = mag.magnet.thickness + mag.recess
             with Locations([(x, y, top_z - pocket_depth) for x, y, _ in magnet_sites]):
                 Cylinder(
                     radius=pocket_r,

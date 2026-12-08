@@ -15,13 +15,21 @@ A fully parametric 3D printable magnetic label generator built with `build123d`.
   - `debossed`: Recessed letters engraved into the front face.
   - `flush`: Inlay text modeled as mating solid bodies for multi-color AMS 3D printing.
 - **Round Press-Fit Magnets**:
-  - Parametric diameter and thickness (e.g. 6x2mm, 6x3mm, 8x2mm, 10x2mm).
+  - The magnet size comes from the shared [Magnet spec](../specs/magnet/): pick 6×2, 6×3, 8×3, 10×2 (the default) or 1/4×1/8 in, or add your own measured size there once and pick it here and in every other model that uses magnets.
+  - A preview shows the magnets seated in their pockets (reference only, never exported).
   - Configurable press-fit tolerance and sub-flush pocket depth allowance.
   - Symmetrical auto-spacing across the plate or manual magnet count/positions.
   - Automatic base thickness check to guarantee minimum solid floor thickness behind magnets.
 - **Perimeter Styling**: Rounded corners (`plate.corner_radius`), top chamfer bevel (`plate.top_chamfer`), and optional raised border rim (`border.enabled`).
-- **Master Magnet Toggle**: Enable or disable rear magnet pockets (`magnets.enabled`) without losing magnet diameter/thickness settings.
+- **Master Magnet Toggle**: Enable or disable rear magnet pockets (`magnets.enabled`) without losing the chosen magnet size.
 - **Batch Processing**: Supply a Python list of strings to batch-generate and export a whole set of labels in one run.
+
+---
+
+## Presets
+
+- **Default**: 100 × 16 mm plate, 12 mm bold embossed text, 10 × 2 mm magnets.
+- **Small Label - 6 × 2 mm Magnets** (`presets.json` → `small_label_6x2_magnets`): auto-sized plate with 8 mm text. It picks the Magnet spec's 6 × 2 mm size by reference, so if you correct that size in the spec, this preset follows.
 
 ---
 
@@ -61,12 +69,13 @@ Alternatively, import `batch_generate` into your own scripts:
 
 ```python
 from magnetic_label import (
-    MagneticLabelParams, MagnetParams, TextParams, batch_generate,
+    MagneticLabelParams, MagnetPocketParams, TextParams, batch_generate,
 )
+from specs.magnet import MagnetParams
 
 params = MagneticLabelParams(
     text=TextParams(font_size=10.0),
-    magnets=MagnetParams(diameter=6.0),
+    magnets=MagnetPocketParams(magnet=MagnetParams(diameter=6.0, thickness=2.0)),
 )
 batch_generate(["RESISTORS", "CAPACITORS", "DIODES"], defaults=params, do_export_stl=True)
 ```

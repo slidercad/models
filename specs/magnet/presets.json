@@ -1,0 +1,47 @@
+{
+  "default": {
+    "verification": {
+      "status": "unverified"
+    }
+  },
+  "presets": {
+    "disc_4x2": {
+      "label": "4 × 2 mm Disc",
+      "description": "Small disc for thin walls and dividers where 6 mm will not fit",
+      "params": {
+        "diameter": 4.0
+      }
+    },
+    "disc_6x3": {
+      "label": "6 × 3 mm Disc",
+      "description": "Thicker 6 mm disc for a stronger hold in the same footprint",
+      "params": {
+        "thickness": 3.0
+      }
+    },
+    "disc_8x3": {
+      "label": "8 × 3 mm Disc",
+      "description": "Mid-size disc for lids and cases that need more pull than 6 mm",
+      "params": {
+        "diameter": 8.0,
+        "thickness": 3.0
+      }
+    },
+    "disc_10x2": {
+      "label": "10 × 2 mm Disc",
+      "description": "Wide, thin disc for flat parts such as labels and signs",
+      "params": {
+        "diameter": 10.0,
+        "thickness": 2.0
+      }
+    },
+    "disc_quarter_by_eighth_inch": {
+      "label": "1/4 × 1/8 in Disc",
+      "description": "Common US imperial size (6.35 × 3.18 mm)",
+      "params": {
+        "diameter": 6.35,
+        "thickness": 3.18
+      }
+    }
+  }
+}

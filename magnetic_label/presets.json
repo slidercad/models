@@ -3,5 +3,22 @@
     "verification": {
       "status": "verified"
     }
+  },
+  "presets": {
+    "small_label_6x2_magnets": {
+      "label": "Small Label - 6 × 2 mm Magnets",
+      "description": "Auto-sized label with 8 mm text and 6 × 2 mm magnets, for drawers and bins too small for the 100 mm default",
+      "component_presets": {
+        "magnets.magnet": "default"
+      },
+      "params": {
+        "sizing": {
+          "auto_size": true
+        },
+        "text": {
+          "font_size": 8
+        }
+      }
+    }
   }
 }

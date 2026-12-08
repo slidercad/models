@@ -30,7 +30,11 @@ if os.path.isdir("build123d") and sys.path and sys.path[0] in ("", "."):
     sys.path.pop(0)
 
 from build123d import *
-from slidercad import group, param
+from slidercad import group, param, register_libraries
+
+register_libraries(__file__)
+
+from specs.magnet import MagnetParams, create_magnet
 
 
 def _get_viewer():
@@ -220,22 +224,18 @@ class BorderRimParams:
 
 
 @dataclass
-class MagnetParams:
+class MagnetPocketParams:
     """Rear press-fit magnet pockets."""
 
     enabled: bool = param(
         True,
         desc="Cut rear press-fit magnet pockets",
     )
-    diameter: float = param(
-        10.0,
-        desc="Nominal magnet diameter",
-        unit="mm", min=3.0, max=20.0, step=0.5,
-    )
-    thickness: float = param(
-        2.0,
-        desc="Nominal magnet thickness",
-        unit="mm", min=1.0, max=5.0, step=0.2,
+    magnet: MagnetParams = group(
+        MagnetParams,
+        preset="disc_10x2",
+        desc="The magnets you are using: pick a size, or add your own measured size to the Magnet spec",
+        when={"enabled": True},
     )
     clearance: float = param(
         0.0,
@@ -271,7 +271,7 @@ class MagneticLabelParams:
     sizing: SizingParams = group(SizingParams)
     plate: PlateParams = group(PlateParams)
     border: BorderRimParams = group(BorderRimParams)
-    magnets: MagnetParams = group(MagnetParams)
+    magnets: MagnetPocketParams = group(MagnetPocketParams)
 
 
 @dataclass
@@ -321,7 +321,7 @@ def calculate_dimensions(params: MagneticLabelParams) -> Tuple[float, float, flo
 
     # Ensure base thickness is sufficient for magnet pocket + floor thickness
     pocket_depth = (
-        (params.magnets.thickness + params.magnets.pocket_depth_offset)
+        (params.magnets.magnet.thickness + params.magnets.pocket_depth_offset)
         if params.magnets.enabled
         else 0.0
     )
@@ -390,8 +390,8 @@ def build_magnetic_label(params: MagneticLabelParams) -> GeneratedLabel:
     width, height, thickness = calculate_dimensions(params)
     magnet_coords = calculate_magnet_positions(width, height, params)
 
-    pocket_radius = (mag.diameter + mag.clearance) / 2.0
-    pocket_depth = mag.thickness + mag.pocket_depth_offset
+    pocket_radius = (mag.magnet.diameter + mag.clearance) / 2.0
+    pocket_depth = mag.magnet.thickness + mag.pocket_depth_offset
 
     effective_corner_radius = min(plate.corner_radius, (height / 2.0) - 0.5)
 
@@ -507,14 +507,9 @@ def build_magnetic_label(params: MagneticLabelParams) -> GeneratedLabel:
         text_inlay_part = inlay_builder.part
 
     # 3. Magnet Solids (for visual preview and fit verification)
-    magnet_solids: List[Solid] = []
-    nominal_mag_radius = mag.diameter / 2.0
-    for mx, my in magnet_coords:
-        mag_solid = Solid.make_cylinder(
-            nominal_mag_radius,
-            mag.thickness,
-        ).locate(Location((mx, my, 0.0)))
-        magnet_solids.append(mag_solid)
+    magnet_solids: List[Solid] = [
+        create_magnet(mag.magnet).solid().locate(Location((mx, my, 0.0))) for mx, my in magnet_coords
+    ]
 
     return GeneratedLabel(
         base_part=base_builder.part,
@@ -536,6 +531,16 @@ def create_magnetic_label(params: MagneticLabelParams) -> Compound | Part | Soli
     if label.text_part is not None:
         return Compound(children=[label.base_part, label.text_part])
     return label.base_part
+
+
+def preview_magnetic_label(params: MagneticLabelParams) -> Compound | None:
+    """Show the magnets seated in their pockets, as reference geometry only."""
+    width, height, _ = calculate_dimensions(params)
+    coords = calculate_magnet_positions(width, height, params)
+    if not coords:
+        return None
+    magnet = create_magnet(params.magnets.magnet)
+    return Compound(children=[Pos(x, y) * magnet for x, y in coords])
 
 
 def export_filename(params: MagneticLabelParams) -> str:
@@ -740,8 +745,8 @@ def main():
     # Build the label model
     label = build_magnetic_label(params)
 
-    pocket_dia = params.magnets.diameter + params.magnets.clearance
-    pocket_depth = params.magnets.thickness + params.magnets.pocket_depth_offset
+    pocket_dia = params.magnets.magnet.diameter + params.magnets.clearance
+    pocket_depth = params.magnets.magnet.thickness + params.magnets.pocket_depth_offset
     floor_thick = label.actual_thickness - pocket_depth
 
     print(f" Plate Dimensions:  {label.actual_width:.2f} x {label.actual_height:.2f} x {label.actual_thickness:.2f} mm")
