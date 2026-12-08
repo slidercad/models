@@ -15,7 +15,7 @@ A fully parametric 3D printable magnetic label generator built with `build123d`.
   - `debossed`: Recessed letters engraved into the front face.
   - `flush`: Inlay text modeled as mating solid bodies for multi-color AMS 3D printing.
 - **Round Press-Fit Magnets**:
-  - The magnet size comes from the shared [Magnet spec](../specs/magnet/): pick 6×2, 6×3, 8×3, 10×2 (the default) or 1/4×1/8 in, or add your own measured size there once and pick it here and in every other model that uses magnets.
+  - The magnet size comes from the shared [Magnet spec](../specs/magnet/): pick any size from 2×1 to 15×2 mm (10×2 by default) or 1/4×1/8 in, or add your own measured size there once and pick it here and in every other model that uses magnets.
   - A preview shows the magnets seated in their pockets (reference only, never exported).
   - Configurable press-fit tolerance and sub-flush pocket depth allowance.
   - Symmetrical auto-spacing across the plate or manual magnet count/positions.

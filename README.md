@@ -50,7 +50,7 @@ Set `EXPORT_STL = True` or `EXPORT_STEP = True` at the top of any model script t
 
 A spec describes something real that a model has to fit: a part you bought, or the standard a rack is built to. Models read its values and pick one of its presets; they never print it. When the presets do not match what you have, measure it and add your own preset to the spec. Every model that uses the spec can then pick it, and correcting it later updates every model preset that names it.
 
-- [`specs/magnet`](specs/magnet/) — Disc magnet size: 4×2, 6×2, 6×3, 8×3, 10×2 mm and 1/4×1/8 in. Models keep their own fit clearance and recess.
+- [`specs/magnet`](specs/magnet/) — Disc magnet size: 2×1, 3×1, 4×2, 5×2, 6×2, 6×3, 8×3, 10×2, 12×3 and 15×2 mm, and 1/4×1/8 in. Models keep their own fit clearance and recess.
 - [`specs/rack`](specs/rack/) — Equipment rack mounting dimensions: 19-inch EIA-310 with M6 cage nuts or 10-32 / 12-24 threaded rails, and 10-inch. Panel width, hole spacing and heights, rail opening and screw size.
 
 ---
