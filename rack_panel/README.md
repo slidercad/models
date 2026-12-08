@@ -6,7 +6,7 @@ Blank and vented front panels for 19-inch EIA-310 and 10-inch racks, built with 
 
 ## Features
 
-- **Any Rack, From One Spec**: The rack comes from the shared [Rack spec](../specs/rack/), and every dimension that has to agree with it is read from there:
+- **Any Rack, From One Spec**: The rack comes from the shared [Equipment Rack spec](../specs/equipment_rack/), and every dimension that has to agree with it is read from there:
   - **Width**: the panel is the rack's full panel width (482.6 mm for 19-inch, 254 mm for 10-inch).
   - **Height**: whole rack units of the rack's unit height, less `core.height_clearance` so neighbouring panels never bind.
   - **Ear slots**: on the rack's rail holes, sized for its screws.
@@ -24,7 +24,7 @@ Blank and vented front panels for 19-inch EIA-310 and 10-inch racks, built with 
 
 - **1U Blank Panel** *(default)*: 1U blank panel with stiffening ribs, for a 19-inch rack with M6 cage nuts.
 - **2U Vented Panel** (`presets.json` → `2u_vented_panel`): 2U panel with vertical ventilation slots.
-- **10-inch 1U Vented Panel** (`presets.json` → `10_inch_1u_vented_panel`): picks the Rack spec's `ten_inch_m6_cage_nuts` preset by reference. The width, slot positions and rib length all come from it, and correcting that rack in the spec updates this preset too.
+- **10-inch 1U Vented Panel** (`presets.json` → `10_inch_1u_vented_panel`): picks the Equipment Rack spec's `ten_inch_m6_cage_nuts` preset by reference. The width, slot positions and rib length all come from it, and correcting that rack in the spec updates this preset too.
 
 ---
 
@@ -32,7 +32,7 @@ Blank and vented front panels for 19-inch EIA-310 and 10-inch racks, built with 
 
 | Group / Parameter | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
-| `rack` | Rack spec | 19-inch EIA-310, M6 cage nuts | The rack the panel fits, shown as a preset picker. Open the Rack spec to add a rack |
+| `rack` | Equipment Rack spec | 19-inch EIA-310, M6 cage nuts | The rack the panel fits, shown as a preset picker. Open the Equipment Rack spec to add a rack |
 | `core.units` | `int` | `1` | Panel height in rack units |
 | `core.thickness` | `float` | `3.0` | Front plate thickness in mm |
 | `core.height_clearance` | `float` | `0.8` | Total height taken off the panel in mm (EIA-310 panels are 0.79 mm short) |

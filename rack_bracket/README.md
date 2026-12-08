@@ -7,7 +7,7 @@ Parametric rackmount L-bracket model built with `build123d`, for 19-inch EIA-310
 ## Features
 
 - **Arbitrary Rack Units**: Fully parametric height supporting 1U, 2U, 3U, 4U, and arbitrary U heights with standard 1.2mm total stacking clearance (defaults to **2U Bracket - Hex Cutout**).
-- **Any Rack, From One Spec**: The rack comes from the shared [Rack spec](../specs/rack/): 19-inch EIA-310 with M6 cage nuts (default), 19-inch with 10-32 or 12-24 threaded rails, or 10-inch. Picking a rack sets the unit height, puts the front slots on its rail holes and sizes them for its screws. A rack that is not in the list can be measured and saved in the spec, and then every rack model can use it.
+- **Any Rack, From One Spec**: The rack comes from the shared [Equipment Rack spec](../specs/equipment_rack/): 19-inch EIA-310 with M6 cage nuts (default), 19-inch with 10-32 or 12-24 threaded rails, or 10-inch. Picking a rack sets the unit height, puts the front slots on its rail holes and sizes them for its screws. A rack that is not in the list can be measured and saved in the spec, and then every rack model can use it.
 - **Slots On The Rail Holes**: Dual mounting slots on the outermost rail holes (including 1U, spaced 31.75mm / 1.25in center-to-center) plus each intermediate unit's centre hole on 3U+. Slot height is the rack's screw diameter plus `rack_slots.clearance`.
 - **Customizable Length & Reinforcements**: Side plate length, wall thickness, and bend/corner fillets can be customized.
 - **Side Pilot Holes**: Repeating horizontal arrays of M4 thread-in pilot holes (3.3mm diameter for direct tapping into 3D prints) — centered vertically on 1U brackets and positioned within solid top/bottom margins on 2U+, with a master toggle (`side_holes.enabled`).
@@ -42,7 +42,7 @@ Parametric rackmount L-bracket model built with `build123d`, for 19-inch EIA-310
 
 - **2U Bracket - Hex Cutout** *(default)*: 2U rackmount L-bracket with honeycomb ventilation, dual side M4 hole rows, and dual front slots, for a 19-inch rack with M6 cage nuts.
 - **1U Bracket - Solid** (`presets.json` → `1u_bracket_solid`): 1U 19-inch rackmount L-bracket with solid side plate, centered M4 side holes, and dual front slots.
-- **2U Bracket - 10-32 Threaded Rails** (`presets.json` → `2u_bracket_10_32_rails`): the default bracket for a 19-inch rack tapped 10-32. It picks the Rack spec's `eia_19_threaded_10_32` preset by reference, so correcting that rack in the spec updates this preset too.
+- **2U Bracket - 10-32 Threaded Rails** (`presets.json` → `2u_bracket_10_32_rails`): the default bracket for a 19-inch rack tapped 10-32. It picks the Equipment Rack spec's `eia_19_threaded_10_32` preset by reference, so correcting that rack in the spec updates this preset too.
 
 ---
 
@@ -50,7 +50,7 @@ Parametric rackmount L-bracket model built with `build123d`, for 19-inch EIA-310
 
 | Group / Parameter | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
-| `rack` | Rack spec | 19-inch EIA-310, M6 cage nuts | The rack the bracket mounts in, shown as a preset picker. Open the Rack spec to add a rack |
+| `rack` | Equipment Rack spec | 19-inch EIA-310, M6 cage nuts | The rack the bracket mounts in, shown as a preset picker. Open the Equipment Rack spec to add a rack |
 | `core.u_count` | `int` | `2` | Number of Rack Units (`1` for 1U, `2` for 2U, `3` for 3U, etc.) |
 | `core.height_margin` | `float` | `1.2` | Subtracted height margin in mm for stacking clearance |
 | `core.bracket_length` | `float` | `150.0` | Side plate depth/length in mm |

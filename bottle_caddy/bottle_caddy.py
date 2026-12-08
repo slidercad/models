@@ -35,7 +35,7 @@ from components.gridfinity_base import (
     compute_gridfinity_footprint,
     create_gridfinity_base,
 )
-from specs.magnet import MagnetParams
+from specs.magnet_disc import MagnetDiscParams
 
 MODEL_NAME: str = "Bottle Caddy"
 
@@ -216,9 +216,9 @@ class TestFitParams:
 class CaseMagnetParams:
     """Top-face magnet pockets so two identical caddies close into a carrying case."""
 
-    magnet: MagnetParams = group(
-        MagnetParams,
-        desc="The magnets you are using: pick a size, or add your own measured size to the Magnet spec",
+    magnet: MagnetDiscParams = group(
+        MagnetDiscParams,
+        desc="The magnets you are using: pick a size, or add your own measured size to the Magnet Disc spec",
     )
     clearance: float = param(
         0.2,

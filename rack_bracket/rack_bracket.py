@@ -3,7 +3,7 @@ Rackmount L-bracket with mounting slots and optional ventilation.
 
 Supports arbitrary rack unit counts (1U, 2U, 3U, 4U, etc.), custom lengths,
 repeating M4 thread-in side hole arrays, and selectable ventilation styles
-('hex', 'window', 'none'). The rack itself comes from the shared Rack spec, so
+('hex', 'window', 'none'). The rack itself comes from the shared Equipment Rack spec, so
 the front slots land on the rail holes and fit the rail screws of whichever
 rack is picked: 19-inch EIA-310 with cage nuts or threaded rails, or 10-inch.
 """
@@ -16,7 +16,7 @@ from slidercad import default_preset, group, param, register_libraries
 
 register_libraries(__file__)
 
-from specs.rack import RackParams
+from specs.equipment_rack import EquipmentRackParams
 
 # ==============================================================================
 # Standardized Export Configuration
@@ -233,8 +233,8 @@ class RackSlotsParams:
 class RackBracketParams:
     """Parameters for a rackmount L-bracket."""
 
-    rack: RackParams = group(
-        RackParams,
+    rack: EquipmentRackParams = group(
+        EquipmentRackParams,
         desc="The rack this bracket mounts in: sets the unit height, the slot positions and the screw size",
     )
     core: CoreParams = group(CoreParams)

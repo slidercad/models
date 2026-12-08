@@ -15,7 +15,7 @@ A fully parametric 3D printable magnetic label generator built with `build123d`.
   - `debossed`: Recessed letters engraved into the front face.
   - `flush`: Inlay text modeled as mating solid bodies for multi-color AMS 3D printing.
 - **Round Press-Fit Magnets**:
-  - The magnet size comes from the shared [Magnet spec](../specs/magnet/): pick any size from 2×1 to 15×2 mm (10×2 by default) or 1/4×1/8 in, or add your own measured size there once and pick it here and in every other model that uses magnets.
+  - The magnet size comes from the shared [Magnet Disc spec](../specs/magnet_disc/): pick any size from 2×1 to 15×2 mm (10×2 by default) or 1/4×1/8 in, or add your own measured size there once and pick it here and in every other model that uses magnets.
   - A preview shows the magnets seated in their pockets (reference only, never exported).
   - Configurable press-fit tolerance and sub-flush pocket depth allowance.
   - Symmetrical auto-spacing across the plate or manual magnet count/positions.
@@ -29,7 +29,7 @@ A fully parametric 3D printable magnetic label generator built with `build123d`.
 ## Presets
 
 - **Default**: 100 × 16 mm plate, 12 mm bold embossed text, 10 × 2 mm magnets.
-- **Small Label - 6 × 2 mm Magnets** (`presets.json` → `small_label_6x2_magnets`): auto-sized plate with 8 mm text. It picks the Magnet spec's 6 × 2 mm size by reference, so if you correct that size in the spec, this preset follows.
+- **Small Label - 6 × 2 mm Magnets** (`presets.json` → `small_label_6x2_magnets`): auto-sized plate with 8 mm text. It picks the Magnet Disc spec's 6 × 2 mm size by reference, so if you correct that size in the spec, this preset follows.
 
 ---
 
@@ -71,11 +71,11 @@ Alternatively, import `batch_generate` into your own scripts:
 from magnetic_label import (
     MagneticLabelParams, MagnetPocketParams, TextParams, batch_generate,
 )
-from specs.magnet import MagnetParams
+from specs.magnet_disc import MagnetDiscParams
 
 params = MagneticLabelParams(
     text=TextParams(font_size=10.0),
-    magnets=MagnetPocketParams(magnet=MagnetParams(diameter=6.0, thickness=2.0)),
+    magnets=MagnetPocketParams(magnet=MagnetDiscParams(diameter=6.0, thickness=2.0)),
 )
 batch_generate(["RESISTORS", "CAPACITORS", "DIODES"], defaults=params, do_export_stl=True)
 ```

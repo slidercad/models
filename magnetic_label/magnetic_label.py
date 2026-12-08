@@ -34,7 +34,7 @@ from slidercad import group, param, register_libraries
 
 register_libraries(__file__)
 
-from specs.magnet import MagnetParams, create_magnet
+from specs.magnet_disc import MagnetDiscParams, create_magnet_disc
 
 
 def _get_viewer():
@@ -231,10 +231,10 @@ class MagnetPocketParams:
         True,
         desc="Cut rear press-fit magnet pockets",
     )
-    magnet: MagnetParams = group(
-        MagnetParams,
+    magnet: MagnetDiscParams = group(
+        MagnetDiscParams,
         preset="disc_10x2",
-        desc="The magnets you are using: pick a size, or add your own measured size to the Magnet spec",
+        desc="The magnets you are using: pick a size, or add your own measured size to the Magnet Disc spec",
         when={"enabled": True},
     )
     clearance: float = param(
@@ -508,7 +508,7 @@ def build_magnetic_label(params: MagneticLabelParams) -> GeneratedLabel:
 
     # 3. Magnet Solids (for visual preview and fit verification)
     magnet_solids: List[Solid] = [
-        create_magnet(mag.magnet).solid().locate(Location((mx, my, 0.0))) for mx, my in magnet_coords
+        create_magnet_disc(mag.magnet).solid().locate(Location((mx, my, 0.0))) for mx, my in magnet_coords
     ]
 
     return GeneratedLabel(
@@ -539,7 +539,7 @@ def preview_magnetic_label(params: MagneticLabelParams) -> Compound | None:
     coords = calculate_magnet_positions(width, height, params)
     if not coords:
         return None
-    magnet = create_magnet(params.magnets.magnet)
+    magnet = create_magnet_disc(params.magnets.magnet)
     return Compound(children=[Pos(x, y) * magnet for x, y in coords])
 
 

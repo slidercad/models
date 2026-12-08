@@ -33,7 +33,7 @@ EXPORT_STEP: bool = False     # Save .step to repo-root exports/ (default: False
     desc="The most common hobby magnet, and the size Gridfinity bases are designed around",
 )
 @dataclass
-class MagnetParams:
+class MagnetDiscParams:
     """Measured dimensions of a round disc magnet."""
 
     diameter: float = param(
@@ -48,7 +48,7 @@ class MagnetParams:
     )
 
 
-def create_magnet(params: MagnetParams) -> Part:
+def create_magnet_disc(params: MagnetDiscParams) -> Part:
     """Build the magnet itself, standing on z = 0, as reference geometry for model previews."""
     return Cylinder(
         radius=params.diameter / 2.0,
@@ -57,13 +57,13 @@ def create_magnet(params: MagnetParams) -> Part:
     )
 
 
-def export_filename(params: MagnetParams) -> str:
+def export_filename(params: MagnetDiscParams) -> str:
     """Return standardized lowercase filename stem (without extension) for exports."""
-    return f"magnet_{params.diameter:g}x{params.thickness:g}mm".replace(".", "_")
+    return f"magnet_disc_{params.diameter:g}x{params.thickness:g}mm".replace(".", "_")
 
 
 if __name__ == "__main__":
     from slidercad import run_model
 
-    params = MagnetParams()
-    run_model(create_magnet(params), export_filename(params), stl=EXPORT_STL, step=EXPORT_STEP)
+    params = MagnetDiscParams()
+    run_model(create_magnet_disc(params), export_filename(params), stl=EXPORT_STL, step=EXPORT_STEP)

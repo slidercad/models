@@ -10,7 +10,7 @@ The presets cover the common racks. Racks that do not follow the standard exactl
 plenty of 10-inch racks do not, can be measured and saved as your own preset. Every rack
 model that links this spec can then be switched to that rack.
 
-`create_rack` builds a short section of the two front rails as reference geometry, so a
+`create_equipment_rack` builds a short section of the two front rails as reference geometry, so a
 model can show where its ears and holes land.
 """
 
@@ -50,7 +50,7 @@ HOLES_PER_UNIT: int = 3
     desc="Standard 19-inch rack with square rail holes for M6 cage nuts",
 )
 @dataclass
-class RackParams:
+class EquipmentRackParams:
     """Mounting dimensions of an equipment rack."""
 
     panel_width: float = param(
@@ -110,8 +110,8 @@ class RackParams:
         ]
 
 
-def create_rack(
-    params: RackParams,
+def create_equipment_rack(
+    params: EquipmentRackParams,
     *,
     units: int = 2,
     rail_thickness: float = 2.0,
@@ -148,7 +148,7 @@ def create_rack(
     return rails.part
 
 
-def export_filename(params: RackParams) -> str:
+def export_filename(params: EquipmentRackParams) -> str:
     """Return standardized lowercase filename stem (without extension) for exports."""
     return f"rack_rails_{round(params.panel_width / 25.4)}in_{params.rail_holes}"
 
@@ -156,5 +156,5 @@ def export_filename(params: RackParams) -> str:
 if __name__ == "__main__":
     from slidercad import run_model
 
-    params = RackParams()
-    run_model(create_rack(params), export_filename(params), stl=EXPORT_STL, step=EXPORT_STEP)
+    params = EquipmentRackParams()
+    run_model(create_equipment_rack(params), export_filename(params), stl=EXPORT_STL, step=EXPORT_STEP)

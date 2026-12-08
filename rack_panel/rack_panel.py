@@ -1,8 +1,8 @@
 """
-Rack panel: a blank or vented front panel for any rack in the Rack spec.
+Rack panel: a blank or vented front panel for any rack in the Equipment Rack spec.
 
 Covers empty rack units, or vents them. Everything that has to agree with the rack
-comes from the shared Rack spec: the panel width, the unit height, where the mounting
+comes from the shared Equipment Rack spec: the panel width, the unit height, where the mounting
 holes sit, how big the screws are, and how much room there is between the rails for the
 stiffening ribs on the back. Switch the rack and the whole panel follows, so the same
 model makes a 1U blank for a 19-inch rack with cage nuts and a 2U vent for a 10-inch one.
@@ -23,7 +23,7 @@ from slidercad import default_preset, group, param, register_libraries
 
 register_libraries(__file__)
 
-from specs.rack import RackParams, create_rack
+from specs.equipment_rack import EquipmentRackParams, create_equipment_rack
 
 MODEL_NAME: str = "Rack Panel"
 
@@ -140,8 +140,8 @@ class VentParams:
 class RackPanelParams:
     """Parameters for a rack front panel."""
 
-    rack: RackParams = group(
-        RackParams,
+    rack: EquipmentRackParams = group(
+        EquipmentRackParams,
         desc="The rack this panel fits: sets its width, height, hole positions, screw size and rib length",
     )
     core: CoreParams = group(CoreParams)
@@ -268,7 +268,7 @@ def create_rack_panel(params: RackPanelParams) -> Part:
 
 def preview_rack_panel(params: RackPanelParams) -> Part:
     """Show the rack's front rails behind the panel, as reference geometry only."""
-    return create_rack(params.rack, units=params.core.units)
+    return create_equipment_rack(params.rack, units=params.core.units)
 
 
 def export_filename(params: RackPanelParams) -> str:

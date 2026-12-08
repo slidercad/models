@@ -16,7 +16,7 @@ Parametric, 100% support-free benchtop and Gridfinity storage caddy for cylindri
 
 Turn on **Case Magnets**, print the caddy twice, and flip one onto the other: the bottles reach into both halves and keep them lined up, and the magnets hold them shut. Set the wall height to at least half the bottle height so the case closes, and turn off the viewing windows if you want it fully enclosed.
 
-- **Magnet Size**: Picked from the shared [Magnet spec](../specs/magnet/), 6 × 2 mm by default. If your magnets measure differently, add their real size to the spec once and pick it here and in any other model that uses magnets. **Diametral Clearance** and **Recess** stay on the caddy, because how tightly a magnet sits is this part's decision, not the magnet's.
+- **Magnet Size**: Picked from the shared [Magnet Disc spec](../specs/magnet_disc/), 6 × 2 mm by default. If your magnets measure differently, add their real size to the spec once and pick it here and in any other model that uses magnets. **Diametral Clearance** and **Recess** stay on the caddy, because how tightly a magnet sits is this part's decision, not the magnet's.
 - **Placement**: The pockets go wherever there is room, in the web where wells meet or in the corners and edges of a rectangular block, with at least 0.8 mm of plastic around each one.
 - **Magnet Count**: Auto uses every spot that fits. Each pocket has to land on another pocket when the lid flips, so pockets come in mirror-image sets: on a layout that mirrors both ways, a pocket off both center lines brings three others with it, and one on a center line brings one. Only some counts are therefore possible, and any other count is an error that lists them. A set count takes the outermost combination.
 - **Polarity Style**:
