@@ -1,21 +1,27 @@
 """
-19-inch rackmount L-bracket with mounting slots and optional ventilation.
+Rackmount L-bracket with mounting slots and optional ventilation.
 
 Supports arbitrary rack unit counts (1U, 2U, 3U, 4U, etc.), custom lengths,
-repeating M4 thread-in side hole arrays, EIA-310 standard mounting slots,
-and selectable ventilation styles ('hex', 'window', 'none').
+repeating M4 thread-in side hole arrays, and selectable ventilation styles
+('hex', 'window', 'none'). The rack itself comes from the shared Rack spec, so
+the front slots land on the rail holes and fit the rail screws of whichever
+rack is picked: 19-inch EIA-310 with cage nuts or threaded rails, or 10-inch.
 """
 
 import math
 from dataclasses import dataclass
 from typing import List, Literal, Optional
 from build123d import *
-from slidercad import default_preset, group, param
+from slidercad import default_preset, group, param, register_libraries
+
+register_libraries(__file__)
+
+from specs.rack import RackParams
 
 # ==============================================================================
 # Standardized Export Configuration
 # ==============================================================================
-MODEL_NAME: str = "19\" Rack Bracket"
+MODEL_NAME: str = "Rack Bracket"
 EXPORT_STL: bool = False                # Save .stl to repo-root exports/ (default: False)
 EXPORT_STEP: bool = False               # Save .step to repo-root exports/ (default: False)
 
@@ -29,12 +35,6 @@ class CoreParams:
         label="Rack Units",
         desc="Number of rack units (1U, 2U, 3U, ...)",
         unit="U", min=1, max=6, step=1,
-    )
-    u_height_unit: float = param(
-        44.45,
-        label="1U Height",
-        desc="Nominal 1U pitch (1.75 in)",
-        unit="mm",
     )
     height_margin: float = param(
         1.2,
@@ -191,28 +191,24 @@ class CutoutParams:
 
 @dataclass
 class RackSlotsParams:
-    """Front EIA-310 rack mounting slots."""
+    """Front rack mounting slots, placed on the rail holes of the chosen rack."""
 
     width: float = param(
         9.5,
-        desc="Mounting slot width",
+        label="Slot Length",
+        desc="Overall slot length across the ear, which takes up rail spacing tolerance",
         unit="mm", min=5.0, max=15.0, step=0.5,
     )
-    height: float = param(
-        6.5,
-        desc="Mounting slot height",
-        unit="mm", min=4.0, max=10.0, step=0.5,
+    clearance: float = param(
+        0.5,
+        desc="Slot height over the rack screw diameter",
+        unit="mm", min=0.0, max=2.0, step=0.1,
     )
     x_center: float = param(
         10.0,
         label="Slot X Center",
         desc="Center position on front flange",
         unit="mm", min=5.0, max=25.0, step=0.5,
-    )
-    offset_end: float = param(
-        5.75,
-        desc="EIA-310 offset from outer edge to slot center",
-        unit="mm", min=3.0, max=12.0, step=0.25,
     )
     single_slot_1u: bool = param(
         False,
@@ -223,7 +219,7 @@ class RackSlotsParams:
     z_positions: Optional[List[float]] = param(
         None,
         label="Z Positions",
-        desc="Explicit Z heights for rack slots (Auto = EIA-310)",
+        desc="Explicit Z heights for rack slots (Auto = on the rail holes)",
         item_label="Slot Z",
         unit="mm", step=0.5,
     )
@@ -231,12 +227,16 @@ class RackSlotsParams:
 
 @default_preset(
     "2U Bracket - Hex Cutout",
-    desc="2U 19-inch rackmount L-bracket with honeycomb ventilation",
+    desc="2U rackmount L-bracket with honeycomb ventilation, for a 19-inch rack with M6 cage nuts",
 )
 @dataclass
 class RackBracketParams:
-    """Parameters for 19-inch rackmount L-bracket."""
+    """Parameters for a rackmount L-bracket."""
 
+    rack: RackParams = group(
+        RackParams,
+        desc="The rack this bracket mounts in: sets the unit height, the slot positions and the screw size",
+    )
     core: CoreParams = group(CoreParams)
     side_holes: SideHolesParams = group(SideHolesParams)
     cutout: CutoutParams = group(CutoutParams)
@@ -245,7 +245,7 @@ class RackBracketParams:
     @property
     def total_height(self) -> float:
         """Total bracket height including stacking margin deduction."""
-        return self.core.u_count * self.core.u_height_unit - self.core.height_margin
+        return self.core.u_count * self.rack.unit_height - self.core.height_margin
 
 
 def _clip_poly_axis(
@@ -513,25 +513,28 @@ def _build_l_profile_solid(
 
 
 def create_rack_bracket(params: RackBracketParams) -> Part:
-    """Build a 19-inch rackmount L-bracket solid body."""
+    """Build a rackmount L-bracket solid body."""
+    rack = params.rack
     core = params.core
     side = params.side_holes
     cutout = params.cutout
     slots = params.rack_slots
     total_height = params.total_height
 
-    # 1. Front Flange EIA-310 Mounting Slot Z Positions (Scales with u_count)
+    # 1. Front flange mounting slots, on the rail holes (scales with u_count). The bracket is
+    #    height_margin short of its units, split evenly top and bottom, so rail hole heights
+    #    shift down by half of it. The outermost holes carry the load; each unit in between
+    #    adds its centre hole.
+    rail_holes = [z - core.height_margin / 2.0 for z in rack.hole_heights(core.u_count)]
+    slot_height = rack.screw_diameter + slots.clearance
     if slots.z_positions:
         slot_z_positions = [float(z) for z in slots.z_positions]
-    elif core.u_count == 1:
-        if slots.single_slot_1u:
-            slot_z_positions = [total_height / 2.0]
-        else:
-            slot_z_positions = [slots.offset_end, total_height - slots.offset_end]
+    elif core.u_count == 1 and slots.single_slot_1u:
+        slot_z_positions = [rail_holes[1]]
     else:
-        slot_z_positions = [slots.offset_end, total_height - slots.offset_end]
+        slot_z_positions = [rail_holes[0], rail_holes[-1]]
         for u in range(1, core.u_count - 1):
-            slot_z_positions.append((u + 0.5) * core.u_height_unit - (core.height_margin / 2.0))
+            slot_z_positions.append(rail_holes[3 * u + 1])
 
     # 2. Center Window Cutout Wires (Honeycomb grill or open window on Y=0)
     rear_x = core.bracket_length - side.rear_offset
@@ -619,7 +622,7 @@ def create_rack_bracket(params: RackBracketParams) -> Part:
             # A solid plate has room for a row at each intermediate U centre.
             if cutout.style.lower() == "none":
                 for u in range(1, core.u_count - 1):
-                    u_center_z = (u + 0.5) * core.u_height_unit - (core.height_margin / 2.0)
+                    u_center_z = (u + 0.5) * rack.unit_height - (core.height_margin / 2.0)
                     z_positions.append(u_center_z)
 
         hole_radius = side.diameter / 2.0
@@ -680,7 +683,7 @@ def create_rack_bracket(params: RackBracketParams) -> Part:
         if slot_z_positions:
             with BuildSketch(Plane.YZ) as slots_sk:
                 with Locations([(slots.x_center, z_pos) for z_pos in slot_z_positions]):
-                    SlotOverall(slots.width, slots.height, rotation=0)
+                    SlotOverall(slots.width, slot_height, rotation=0)
             if len(slots_sk.faces()) > 0:
                 slot_cut = extrude(slots_sk.sketch, amount=core.thickness * 4, dir=(1, 0, 0))
                 front_solid = front_solid - slot_cut
@@ -710,7 +713,7 @@ def create_rack_bracket(params: RackBracketParams) -> Part:
     if slot_z_positions:
         with BuildSketch(Plane.YZ) as slots_sk:
             with Locations([(slots.x_center, z_pos) for z_pos in slot_z_positions]):
-                SlotOverall(slots.width, slots.height, rotation=0)
+                SlotOverall(slots.width, slot_height, rotation=0)
         if len(slots_sk.faces()) > 0:
             slot_cut = extrude(slots_sk.sketch, amount=core.thickness * 4, dir=(1, 0, 0))
             bracket_solid = bracket_solid - slot_cut

@@ -1,13 +1,14 @@
-# Parametric 19-Inch Rackmount L-Brackets
+# Parametric Rackmount L-Brackets
 
-Parametric 19-inch EIA-310 rackmount L-bracket model built with `build123d`.
+Parametric rackmount L-bracket model built with `build123d`, for 19-inch EIA-310 and 10-inch racks.
 
 ---
 
 ## Features
 
 - **Arbitrary Rack Units**: Fully parametric height supporting 1U, 2U, 3U, 4U, and arbitrary U heights with standard 1.2mm total stacking clearance (defaults to **2U Bracket - Hex Cutout**).
-- **Standard EIA-310 Compliance**: Automatically places dual EIA-310 mounting slots at top and bottom edges (including 1U, spaced 31.75mm / 1.25in center-to-center) plus intermediate rack unit centers on 3U+.
+- **Any Rack, From One Spec**: The rack comes from the shared [Rack spec](../specs/rack/): 19-inch EIA-310 with M6 cage nuts (default), 19-inch with 10-32 or 12-24 threaded rails, or 10-inch. Picking a rack sets the unit height, puts the front slots on its rail holes and sizes them for its screws. A rack that is not in the list can be measured and saved in the spec, and then every rack model can use it.
+- **Slots On The Rail Holes**: Dual mounting slots on the outermost rail holes (including 1U, spaced 31.75mm / 1.25in center-to-center) plus each intermediate unit's centre hole on 3U+. Slot height is the rack's screw diameter plus `rack_slots.clearance`.
 - **Customizable Length & Reinforcements**: Side plate length, wall thickness, and bend/corner fillets can be customized.
 - **Side Pilot Holes**: Repeating horizontal arrays of M4 thread-in pilot holes (3.3mm diameter for direct tapping into 3D prints) — centered vertically on 1U brackets and positioned within solid top/bottom margins on 2U+, with a master toggle (`side_holes.enabled`).
 - **Stated Window Size & Position**: `cutout.width` is the overall window width and
@@ -39,8 +40,9 @@ Parametric 19-inch EIA-310 rackmount L-bracket model built with `build123d`.
 
 ## Presets
 
-- **2U Bracket - Hex Cutout** *(default)*: 2U 19-inch rackmount L-bracket with honeycomb ventilation, dual side M4 hole rows, and dual EIA-310 front slots.
-- **1U Bracket - Solid** (`presets.json` → `1u_bracket_solid`): 1U 19-inch rackmount L-bracket with solid side plate, centered M4 side holes, and dual EIA-310 front slots.
+- **2U Bracket - Hex Cutout** *(default)*: 2U rackmount L-bracket with honeycomb ventilation, dual side M4 hole rows, and dual front slots, for a 19-inch rack with M6 cage nuts.
+- **1U Bracket - Solid** (`presets.json` → `1u_bracket_solid`): 1U 19-inch rackmount L-bracket with solid side plate, centered M4 side holes, and dual front slots.
+- **2U Bracket - 10-32 Threaded Rails** (`presets.json` → `2u_bracket_10_32_rails`): the default bracket for a 19-inch rack tapped 10-32. It picks the Rack spec's `eia_19_threaded_10_32` preset by reference, so correcting that rack in the spec updates this preset too.
 
 ---
 
@@ -48,8 +50,8 @@ Parametric 19-inch EIA-310 rackmount L-bracket model built with `build123d`.
 
 | Group / Parameter | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
+| `rack` | Rack spec | 19-inch EIA-310, M6 cage nuts | The rack the bracket mounts in, shown as a preset picker. Open the Rack spec to add a rack |
 | `core.u_count` | `int` | `2` | Number of Rack Units (`1` for 1U, `2` for 2U, `3` for 3U, etc.) |
-| `core.u_height_unit` | `float` | `44.45` | Nominal 1U rack height in mm ($1.75\text{ in}$) |
 | `core.height_margin` | `float` | `1.2` | Subtracted height margin in mm for stacking clearance |
 | `core.bracket_length` | `float` | `150.0` | Side plate depth/length in mm |
 | `core.front_flange_width` | `float` | `20.0` | Front mounting ear width in mm |
@@ -70,7 +72,9 @@ Parametric 19-inch EIA-310 rackmount L-bracket model built with `build123d`.
 | `cutout.hex_offset_x` | `float` | `0.0` | Shift the honeycomb lattice sideways from the window centre in mm |
 | `cutout.hex_offset_z` | `float` | `0.0` | Shift the honeycomb lattice vertically from the window centre in mm |
 | `cutout.hex_min_cell` | `float` | `0.25` | Discard edge cells below this fraction of a whole hex's area |
-| `rack_slots.single_slot_1u` | `bool` | `False` | For 1U brackets: `False` for 2 EIA-310 end slots, `True` for 1 centered slot |
+| `rack_slots.width` | `float` | `9.5` | Overall slot length across the ear in mm, which takes up rail spacing tolerance |
+| `rack_slots.clearance` | `float` | `0.5` | Slot height over the rack's screw diameter in mm |
+| `rack_slots.single_slot_1u` | `bool` | `False` | For 1U brackets: `False` for 2 end slots, `True` for 1 centered slot |
 
 ---
 

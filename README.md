@@ -34,7 +34,7 @@ Set `EXPORT_STL = True` or `EXPORT_STEP = True` at the top of any model script t
 | [`can_lid`](can_lid/) | Snap-fit reusable lid for beverage, soup, and food cans | [`pull_tab`](components/pull_tab/) |
 | [`gridfinity_bin`](gridfinity_bin/) | Parametric Gridfinity storage bin with dividers, scoop, and label lip | [`gridfinity_base`](components/gridfinity_base/), [`gridfinity_label_holder`](components/gridfinity_label_holder/), [`gridfinity_stacking_lip`](components/gridfinity_stacking_lip/) |
 | [`magnetic_label`](magnetic_label/) | Parametric magnetic label with recessed/embossed text | [`magnet`](specs/magnet/) |
-| [`rack_bracket`](rack_bracket/) | Parametric 19-inch EIA-310 rackmount L-bracket | — |
+| [`rack_bracket`](rack_bracket/) | Parametric rackmount L-bracket for 19-inch and 10-inch racks | [`rack`](specs/rack/) |
 | [`shaft_end_cap`](shaft_end_cap/) | Parametric slip-fit end cap for rods, shafts, and tubing | — |
 | [`spacer`](spacer/) | Parametric straight, L-corner, T-shape, and cross spacers for drawers and enclosures | — |
 
@@ -47,9 +47,10 @@ Set `EXPORT_STL = True` or `EXPORT_STEP = True` at the top of any model script t
 
 ### Shared Specs
 
-A spec describes something real that a model has to fit: a part you bought, or a standard it is built to. Models read its values and pick one of its presets; they never print it. When the presets do not match what you have, measure it and add your own preset to the spec. Every model that uses the spec can then pick it, and correcting it later updates every model preset that names it.
+A spec describes something real that a model has to fit: a part you bought, or the standard a rack is built to. Models read its values and pick one of its presets; they never print it. When the presets do not match what you have, measure it and add your own preset to the spec. Every model that uses the spec can then pick it, and correcting it later updates every model preset that names it.
 
 - [`specs/magnet`](specs/magnet/) — Disc magnet size: 4×2, 6×2, 6×3, 8×3, 10×2 mm and 1/4×1/8 in. Models keep their own fit clearance and recess.
+- [`specs/rack`](specs/rack/) — Equipment rack mounting dimensions: 19-inch EIA-310 with M6 cage nuts or 10-32 / 12-24 threaded rails, and 10-inch. Panel width, hole spacing and heights, rail opening and screw size.
 
 ---
 

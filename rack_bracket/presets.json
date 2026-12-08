@@ -16,6 +16,13 @@
           "style": "none"
         }
       }
+    },
+    "2u_bracket_10_32_rails": {
+      "label": "2U Bracket - 10-32 Threaded Rails",
+      "description": "2U hex-cutout bracket for a 19-inch rack whose rails are tapped 10-32, with slots sized for 10-32 screws",
+      "component_presets": {
+        "rack": "eia_19_threaded_10_32"
+      }
     }
   }
 }

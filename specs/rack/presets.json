@@ -1,0 +1,34 @@
+{
+  "default": {
+    "verification": {
+      "status": "unverified"
+    }
+  },
+  "presets": {
+    "eia_19_threaded_10_32": {
+      "label": "19-inch EIA-310 - 10-32 Threaded",
+      "description": "19-inch rack with round rail holes tapped 10-32, common on US audio and telecom racks",
+      "params": {
+        "rail_holes": "threaded",
+        "screw_diameter": 4.83
+      }
+    },
+    "eia_19_threaded_12_24": {
+      "label": "19-inch EIA-310 - 12-24 Threaded",
+      "description": "19-inch rack with round rail holes tapped 12-24, common on US network racks",
+      "params": {
+        "rail_holes": "threaded",
+        "screw_diameter": 5.49
+      }
+    },
+    "ten_inch_m6_cage_nuts": {
+      "label": "10-inch Rack - M6 Cage Nuts",
+      "description": "Half-width 10-inch rack for homelab and network gear, with square holes for M6 cage nuts. 10-inch racks vary more than 19-inch ones, so measure yours",
+      "params": {
+        "panel_width": 254.0,
+        "hole_spacing": 236.5,
+        "rail_opening": 222.3
+      }
+    }
+  }
+}
