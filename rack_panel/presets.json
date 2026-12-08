@@ -1,0 +1,33 @@
+{
+  "default": {
+    "verification": {
+      "status": "unverified"
+    }
+  },
+  "presets": {
+    "2u_vented_panel": {
+      "label": "2U Vented Panel",
+      "description": "2U panel with vertical ventilation slots between the ears, for a 19-inch rack with M6 cage nuts",
+      "params": {
+        "core": {
+          "units": 2
+        },
+        "vents": {
+          "style": "slots"
+        }
+      }
+    },
+    "10_inch_1u_vented_panel": {
+      "label": "10-inch 1U Vented Panel",
+      "description": "1U vented panel for a 10-inch rack with M6 cage nuts. Picks the Rack spec's 10-inch preset, so the width, holes and ribs all follow it",
+      "component_presets": {
+        "rack": "ten_inch_m6_cage_nuts"
+      },
+      "params": {
+        "vents": {
+          "style": "slots"
+        }
+      }
+    }
+  }
+}

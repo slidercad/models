@@ -35,6 +35,7 @@ Set `EXPORT_STL = True` or `EXPORT_STEP = True` at the top of any model script t
 | [`gridfinity_bin`](gridfinity_bin/) | Parametric Gridfinity storage bin with dividers, scoop, and label lip | [`gridfinity_base`](components/gridfinity_base/), [`gridfinity_label_holder`](components/gridfinity_label_holder/), [`gridfinity_stacking_lip`](components/gridfinity_stacking_lip/) |
 | [`magnetic_label`](magnetic_label/) | Parametric magnetic label with recessed/embossed text | [`magnet`](specs/magnet/) |
 | [`rack_bracket`](rack_bracket/) | Parametric rackmount L-bracket for 19-inch and 10-inch racks | [`rack`](specs/rack/) |
+| [`rack_panel`](rack_panel/) | Blank or vented rack front panel for 19-inch and 10-inch racks | [`rack`](specs/rack/) |
 | [`shaft_end_cap`](shaft_end_cap/) | Parametric slip-fit end cap for rods, shafts, and tubing | — |
 | [`spacer`](spacer/) | Parametric straight, L-corner, T-shape, and cross spacers for drawers and enclosures | — |
 
