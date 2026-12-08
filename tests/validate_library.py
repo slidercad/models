@@ -34,6 +34,7 @@ from __future__ import annotations
 
 import dataclasses
 import importlib.util
+import inspect
 import json
 import sys
 import traceback
@@ -107,10 +108,37 @@ def find_params_class(module: ModuleType, stem: str) -> type:
     raise ValidationError(f"no root parameter dataclass found (expected {expected})")
 
 
+def group_class(owner: type, key: str) -> type | None:
+    """Return the dataclass a group field holds, whether or not it is optional (``Group | None``)."""
+    hint = typing.get_type_hints(owner).get(key)
+    if dataclasses.is_dataclass(hint):
+        return hint
+    return next((arg for arg in typing.get_args(hint) if dataclasses.is_dataclass(arg)), None)
+
+
 def optional_group_class(instance: Any, key: str) -> type | None:
     """Return the dataclass an optional (``Group | None``) field holds once switched on."""
-    hint = typing.get_type_hints(type(instance)).get(key)
-    return next((arg for arg in typing.get_args(hint) if dataclasses.is_dataclass(arg)), None)
+    return group_class(type(instance), key)
+
+
+def resolve_group_path(root: type, path: str) -> type | None:
+    """Follow a dotted group path such as ``magnets.magnet`` through the parameter types.
+
+    SliderCAD links a group to a component or spec by the dataclass it holds, not by the
+    field's name, so this resolves the same way rather than guessing from folder names.
+    """
+    cls: type | None = root
+    for key in path.split("."):
+        if cls is None or not any(f.name == key for f in dataclasses.fields(cls)):
+            return None
+        cls = group_class(cls, key)
+    return cls
+
+
+def presets_of(cls: type) -> dict[str, Any]:
+    """Read the presets.json beside the file that defines ``cls``."""
+    source = inspect.getsourcefile(cls)
+    return read_presets(Path(source).parent) if source else {}
 
 
 def apply_params(instance: Any, params: dict[str, Any] | None, path: str = "") -> Any:
@@ -197,58 +225,52 @@ def discover() -> list[Path]:
     return scripts
 
 
-def component_preset_keys() -> dict[str, set[str]]:
-    """Map component directory name to the preset keys it actually defines."""
-    keys: dict[str, set[str]] = {}
-    for script in discover():
-        directory = script.parent
-        keys[directory.name] = set(read_presets(directory))
-    return keys
-
-
 def apply_component_presets(instance: Any, refs: dict[str, Any] | None) -> Any:
-    """Enable each referenced group from its component preset, as SliderCAD does."""
-    directories = {script.parent.name: script.parent for script in discover()}
-    for group, wanted in (refs or {}).items():
-        *parents, leaf = str(group).split(".")
-        directory = directories.get(leaf)
-        if directory is None:
-            continue  # reported by check_component_references
+    """Set each referenced group from its component or spec preset, as SliderCAD does.
+
+    A group on the way that is switched off by default is switched on from its defaults first.
+    """
+    for path, wanted in (refs or {}).items():
+        *parents, leaf = str(path).split(".")
         target = instance
         for name in parents:
-            target = getattr(target, name)
-        module = load_module(directory / f"{directory.name}.py")
-        component = find_params_class(module, directory.name)()
-        entry = read_presets(directory).get(str(wanted)) or {}
-        setattr(target, leaf, apply_params(component, entry.get("params"), f"{group}."))
+            child = getattr(target, name)
+            if child is None:
+                child = optional_group_class(target, name)()
+                setattr(target, name, child)
+            target = child
+        cls = group_class(type(target), leaf)
+        entry = presets_of(cls).get(str(wanted)) or {}
+        setattr(target, leaf, apply_params(cls(), entry.get("params"), f"{path}."))
     return instance
 
 
 def check_component_references(
-    directory: Path, presets: dict[str, Any], available: dict[str, set[str]]
+    label: str, params_cls: type, presets: dict[str, Any]
 ) -> list[str]:
-    """Verify every component_presets reference points at a preset that exists."""
+    """Verify every component_presets path names a linked group and a preset that exists."""
     failures: list[str] = []
     for preset_key, entry in presets.items():
         refs = (entry or {}).get("component_presets") or {}
         if not isinstance(refs, dict):
-            failures.append(f"{directory.name}:{preset_key}: component_presets must be an object")
+            failures.append(f"{label}:{preset_key}: component_presets must be an object")
             continue
-        for group, wanted in refs.items():
-            component = str(group).split(".")[-1]
-            if component not in available:
+        for path, wanted in refs.items():
+            cls = resolve_group_path(params_cls, str(path))
+            if cls is None:
                 failures.append(
-                    f"{directory.name}:{preset_key}: component_presets references unknown "
-                    f"component {component!r}"
+                    f"{label}:{preset_key}: component_presets path {path!r} is not a group of "
+                    f"{params_cls.__name__}"
                 )
                 continue
             if str(wanted) == NO_COMPONENT_PRESET:
                 continue
-            if str(wanted) not in available[component]:
-                have = ", ".join(sorted(available[component])) or "none"
+            available = presets_of(cls)
+            if str(wanted) not in available:
+                have = ", ".join(sorted(available)) or "none"
                 failures.append(
-                    f"{directory.name}:{preset_key}: component {component!r} has no preset "
-                    f"{wanted!r} (defines: {have})"
+                    f"{label}:{preset_key}: {cls.__name__} has no preset {wanted!r} "
+                    f"(defines: {have})"
                 )
     return failures
 
@@ -260,7 +282,6 @@ def main() -> int:
         print(f"ERROR no models or components found under {ROOT}", file=sys.stderr)
         return 1
 
-    available = component_preset_keys()
     failures: list[str] = []
     built = 0
 
@@ -282,7 +303,7 @@ def main() -> int:
             traceback.print_exc(limit=4)
             continue
 
-        failures.extend(check_component_references(directory, presets, available))
+        failures.extend(check_component_references(label, params_cls, presets))
 
         cases: list[tuple[str, dict[str, Any]]] = [("defaults", {})]
         for preset_key, entry in presets.items():
