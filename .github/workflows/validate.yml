@@ -27,5 +27,11 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install "build123d>=0.12,<1.0" "slidercad>=0.1,<1.0"
 
+      - name: Check formatting and lint (Ruff)
+        run: |
+          python -m pip install ruff==0.17.6
+          ruff format --check .
+          ruff check .
+
       - name: Build every model, component and preset
         run: python tests/validate_library.py

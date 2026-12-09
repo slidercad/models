@@ -1,0 +1,23 @@
+# Formatting and lint for every model, component, spec and the validator, matching SliderCAD's
+# own settings. CI pins the version, because formatting can change between Ruff releases.
+
+target-version = "py310"
+line-length = 120
+
+[lint]
+# The defaults, plus import sorting and modern syntax for Python 3.10.
+extend-select = ["I", "UP"]
+ignore = [
+    # A validator or worker that must keep going and report each failure catches broadly on purpose.
+    "BLE001",
+    "S110",
+    "S112",
+    # Separate branches name separate cases; one merged condition reads worse.
+    "SIM114",
+    # Nested `with` blocks mirror the build123d builder hierarchy, the way its docs write them.
+    "SIM117",
+]
+
+[lint.flake8-bugbear]
+# The SDK's helpers return dataclasses.field(), so they are dataclass defaults by design.
+extend-immutable-calls = ["slidercad.param", "slidercad.param_list", "slidercad.group"]

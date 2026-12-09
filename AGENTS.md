@@ -43,12 +43,15 @@ Before finishing any change to a model, component or `presets.json`, run the lib
 the repository root:
 
 ```bash
+ruff format . && ruff check --fix .
 python tests/validate_library.py
 ```
 
-It builds every model, every component and every preset, and fails if the geometry is degenerate, a
-preset sets a parameter that no longer exists, or a `component_presets` key does not resolve. CI runs
-exactly this command and nothing else.
+Ruff formats and lints the Python with the settings in `ruff.toml`, which match SliderCAD's own
+(4-space indents, 120 columns). Install the version CI pins with `python -m pip install ruff==0.17.6`.
+The validator builds every model, every component and every preset, and fails if the geometry is
+degenerate, a preset sets a parameter that no longer exists, or a `component_presets` key does not
+resolve. CI runs `ruff format --check .`, `ruff check .` and the validator.
 
 ## Commits
 
