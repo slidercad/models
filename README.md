@@ -32,7 +32,7 @@ Set `EXPORT_STL = True` or `EXPORT_STEP = True` at the top of any model script t
 | [`bottle_caddy`](bottle_caddy/) | Parametric multi-bottle carrier / caddy with optional Gridfinity base and case magnets | [`gridfinity_base`](components/gridfinity_base/), [`magnet_disc`](specs/magnet_disc/) |
 | [`c_clip`](c_clip/) | Snap-on mechanical retaining clip for shafts, rods, and filament spools | — |
 | [`can_lid`](can_lid/) | Snap-fit reusable lid for beverage, soup, and food cans | [`pull_tab`](components/pull_tab/) |
-| [`gridfinity_bin`](gridfinity_bin/) | Parametric Gridfinity storage bin with dividers, scoop, and label lip | [`gridfinity_base`](components/gridfinity_base/), [`gridfinity_label_holder`](components/gridfinity_label_holder/), [`gridfinity_stacking_lip`](components/gridfinity_stacking_lip/) |
+| [`gridfinity_bin`](gridfinity_bin/) | Parametric Gridfinity storage bin with dividers, scoop, and label lip | [`gridfinity_base`](components/gridfinity_base/), [`gridfinity_label_holder`](components/gridfinity_label_holder/), [`gridfinity_stacking_lip`](components/gridfinity_stacking_lip/), [`magnet_disc`](specs/magnet_disc/) |
 | [`magnetic_label`](magnetic_label/) | Parametric magnetic label with recessed/embossed text | [`magnet_disc`](specs/magnet_disc/) |
 | [`rack_bracket`](rack_bracket/) | Parametric rackmount L-bracket for 19-inch and 10-inch racks | [`equipment_rack`](specs/equipment_rack/) |
 | [`rack_panel`](rack_panel/) | Blank or vented rack front panel for 19-inch and 10-inch racks | [`equipment_rack`](specs/equipment_rack/) |
@@ -41,7 +41,7 @@ Set `EXPORT_STL = True` or `EXPORT_STEP = True` at the top of any model script t
 
 ### Shared Components
 
-- [`components/gridfinity_base`](components/gridfinity_base/) — Standard 42 mm-pitch Gridfinity base feet with optional magnet pockets and screw holes.
+- [`components/gridfinity_base`](components/gridfinity_base/) — Standard 42 mm-pitch Gridfinity base feet with optional screw holes and magnet pockets sized from [`magnet_disc`](specs/magnet_disc/).
 - [`components/gridfinity_label_holder`](components/gridfinity_label_holder/) — Pred-compatible printable label holder shelf with recessed socket, undercut side-tab slots, and support fins.
 - [`components/gridfinity_stacking_lip`](components/gridfinity_stacking_lip/) — Continuous concentric Gridfinity top stacking rim.
 - [`components/pull_tab`](components/pull_tab/) — Flared lift/pull tab with optional hanging hole.
