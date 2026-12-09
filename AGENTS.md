@@ -2,9 +2,14 @@
 
 This repository contains parametric [`build123d`](https://build123d.readthedocs.io/) 3D CAD models designed for [**SliderCAD**](https://github.com/slidercad/slidercad) and standalone Python execution.
 
+> **Designing a part for a SliderCAD user? Do not put it here.** SliderCAD downloads this library
+> as a read-only copy, and an update replaces it. Read its models as examples, and create the new
+> model in the user's own library ("My Models", or whichever library they name). The rules below
+> are for changing this library itself.
+
 ## Model Contract & Conventions
 
-The general authoring rules (model contract, components, presets, modeling idioms, `build123d` reference) live in the [`slidercad-modeling` skill](https://github.com/slidercad/slidercad/tree/main/.agents/skills/slidercad-modeling) in the SliderCAD repository. Use that skill when writing or editing models. If it is not installed, read `SKILL.md` and `references/model_contract.md` (plus `references/components.md` for components) from that URL before writing code.
+The general authoring rules (model contract, components, presets, modeling idioms, `build123d` reference) live in the [`slidercad-modeling` skill](https://github.com/slidercad/slidercad/tree/main/skills/slidercad-modeling) in the SliderCAD repository. Use that skill when writing or editing models. If it is not installed, read `SKILL.md` and `references/model_contract.md` (plus `references/components.md` for components) from that URL before writing code.
 
 The rules below are specific to this repository.
 
