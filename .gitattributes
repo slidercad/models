@@ -11,3 +11,10 @@
 *.step binary
 *.stp binary
 *.3mf binary
+
+# Left out of GitHub's downloadable archive, which is what SliderCAD downloads. A clone keeps them.
+.github export-ignore
+.editorconfig export-ignore
+.gitattributes export-ignore
+.gitignore export-ignore
+tests export-ignore
