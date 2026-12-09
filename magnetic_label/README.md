@@ -69,7 +69,10 @@ Alternatively, import `batch_generate` into your own scripts:
 
 ```python
 from magnetic_label import (
-    MagneticLabelParams, MagnetPocketParams, TextParams, batch_generate,
+    MagneticLabelParams,
+    MagnetPocketParams,
+    TextParams,
+    batch_generate,
 )
 from specs.magnet_disc import MagnetDiscParams
 

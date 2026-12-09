@@ -50,8 +50,16 @@ ROOT = Path(__file__).resolve().parent.parent
 # or environments rather than anything hand-authored.
 SKIP_DIRS = frozenset(
     {
-        ".git", ".venv", "venv", "__pycache__", "node_modules",
-        ".mypy_cache", ".pytest_cache", ".ruff_cache", "build", "dist",
+        ".git",
+        ".venv",
+        "venv",
+        "__pycache__",
+        "node_modules",
+        ".mypy_cache",
+        ".pytest_cache",
+        ".ruff_cache",
+        "build",
+        "dist",
     }
 )
 SKIP_ROOT_DIRS = frozenset({"exports", "tests", "test"})
@@ -150,9 +158,7 @@ def apply_params(instance: Any, params: dict[str, Any] | None, path: str = "") -
     for key, value in (params or {}).items():
         here = f"{path}{key}"
         if not any(f.name == key for f in dataclasses.fields(instance)):
-            raise ValidationError(
-                f"preset sets {here!r}, which is not a field of {type(instance).__name__}"
-            )
+            raise ValidationError(f"preset sets {here!r}, which is not a field of {type(instance).__name__}")
         current = getattr(instance, key)
         if current is None and isinstance(value, dict):
             group = optional_group_class(instance, key)
@@ -245,9 +251,7 @@ def apply_component_presets(instance: Any, refs: dict[str, Any] | None) -> Any:
     return instance
 
 
-def check_component_references(
-    label: str, params_cls: type, presets: dict[str, Any]
-) -> list[str]:
+def check_component_references(label: str, params_cls: type, presets: dict[str, Any]) -> list[str]:
     """Verify every component_presets path names a linked group and a preset that exists."""
     failures: list[str] = []
     for preset_key, entry in presets.items():
@@ -259,8 +263,7 @@ def check_component_references(
             cls = resolve_group_path(params_cls, str(path))
             if cls is None:
                 failures.append(
-                    f"{label}:{preset_key}: component_presets path {path!r} is not a group of "
-                    f"{params_cls.__name__}"
+                    f"{label}:{preset_key}: component_presets path {path!r} is not a group of {params_cls.__name__}"
                 )
                 continue
             if str(wanted) == NO_COMPONENT_PRESET:
@@ -268,10 +271,7 @@ def check_component_references(
             available = presets_of(cls)
             if str(wanted) not in available:
                 have = ", ".join(sorted(available)) or "none"
-                failures.append(
-                    f"{label}:{preset_key}: {cls.__name__} has no preset {wanted!r} "
-                    f"(defines: {have})"
-                )
+                failures.append(f"{label}:{preset_key}: {cls.__name__} has no preset {wanted!r} (defines: {have})")
     return failures
 
 

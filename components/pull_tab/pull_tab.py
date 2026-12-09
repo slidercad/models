@@ -19,7 +19,6 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
-from typing import Optional
 
 from build123d import *
 from slidercad import default_preset, param
@@ -32,8 +31,8 @@ __role__ = "component"
 # ==============================================================================
 # Standardized Export Configuration
 # ==============================================================================
-EXPORT_STL: bool = False      # Save .stl to repo-root exports/ (default: False)
-EXPORT_STEP: bool = False     # Save .step to repo-root exports/ (default: False)
+EXPORT_STL: bool = False  # Save .stl to repo-root exports/ (default: False)
+EXPORT_STEP: bool = False  # Save .step to repo-root exports/ (default: False)
 
 
 @default_preset(
@@ -47,22 +46,34 @@ class PullTabParams:
     length: float = param(
         6.0,
         desc="Protrusion length beyond outer skirt",
-        unit="mm", min=3.0, max=25.0, step=0.5,
+        unit="mm",
+        min=3.0,
+        max=25.0,
+        step=0.5,
     )
     width: float = param(
         16.0,
         desc="Tab width",
-        unit="mm", min=8.0, max=50.0, step=1.0,
+        unit="mm",
+        min=8.0,
+        max=50.0,
+        step=1.0,
     )
     root_fillet: float = param(
         4.0,
         desc="Concave flare radius blending tab sides into the lid rim (0 = straight)",
-        unit="mm", min=0.0, max=15.0, step=0.5,
+        unit="mm",
+        min=0.0,
+        max=15.0,
+        step=0.5,
     )
     gusset_depth: float = param(
         2.0,
         desc="Under-tab structural gusset depth",
-        unit="mm", min=0.0, max=8.0, step=0.5,
+        unit="mm",
+        min=0.0,
+        max=8.0,
+        step=0.5,
     )
     grip_ribs: bool = param(
         True,
@@ -75,7 +86,11 @@ class PullTabParams:
     hole_diameter: float = param(
         3.5,
         desc="Hanging hole diameter",
-        unit="mm", min=2.0, max=10.0, step=0.5, when={"hanging_hole": True},
+        unit="mm",
+        min=2.0,
+        max=10.0,
+        step=0.5,
+        when={"hanging_hole": True},
     )
 
 
@@ -85,7 +100,7 @@ def _flared_tab_sketch(
     length: float,
     width: float,
     root_fillet: float,
-    rim_radius: Optional[float],
+    rim_radius: float | None,
     inward_offset: float = 0.0,
 ) -> Face:
     """Build a 2D flared pull-tab face protruding along +X from `x_attach`.
@@ -115,7 +130,7 @@ def _flared_tab_sketch(
             r_f = root_fillet
             y_c = half_w + r_f
             if half_w < r_rim - 0.5:
-                x_c = math.sqrt((r_rim + r_f) ** 2 - y_c ** 2)
+                x_c = math.sqrt((r_rim + r_f) ** 2 - y_c**2)
                 if x_c < x_tip - tip_r - 0.1:
                     r_rim_eff = r_rim - b
                     r_f_eff = r_f + b
@@ -180,7 +195,7 @@ def _flared_tab_sketch(
 
 
 def pull_tab_angular_clearance(
-    tab: Optional[PullTabParams],
+    tab: PullTabParams | None,
     r_outer: float,
     margin: float = 3.0,
 ) -> float:
@@ -194,15 +209,15 @@ def pull_tab_angular_clearance(
 def create_pull_tab(
     params: PullTabParams,
     *,
-    x_attach: Optional[float] = None,
+    x_attach: float | None = None,
     top_thickness: float = 2.0,
-    max_gusset_depth: Optional[float] = None,
+    max_gusset_depth: float | None = None,
     outer_bevel: float = 0.8,
-    rim_radius: Optional[float] = None,
-    trim_solid: Optional[Solid] = None,
-    trim_radius: Optional[float] = None,
+    rim_radius: float | None = None,
+    trim_solid: Solid | None = None,
+    trim_radius: float | None = None,
     print_orientation: bool = True,
-    location: Optional[Location] = None,
+    location: Location | None = None,
 ) -> Part | Compound:
     """Generate a flared pull tab with gusset, grip ribs, and optional hanging hole.
 
@@ -248,7 +263,7 @@ def create_pull_tab(
         params.length * 0.4,
     )
 
-    ref_part: Optional[Part] = None
+    ref_part: Part | None = None
     if standalone:
         # Separate translucent reference rim stub so root flares, bevel, and gusset are clearly visible
         with BuildPart(mode=Mode.PRIVATE) as ref_builder:
@@ -259,7 +274,6 @@ def create_pull_tab(
         ref_part = ref_builder.part
 
     with BuildPart(mode=Mode.PRIVATE) as tab_part:
-
         tab_face = _flared_tab_sketch(
             x_attach=eff_x_attach,
             length=params.length,

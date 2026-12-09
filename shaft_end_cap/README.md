@@ -61,16 +61,20 @@ python3 shaft_end_cap.py
 Toggle export flags at the top of `shaft_end_cap.py` to generate STEP and STL files into the gitignored repo-root `exports/` folder:
 
 ```python
-EXPORT_STL: bool = False                # Save .stl to repo-root exports/ (default: False)
-EXPORT_STEP: bool = False               # Save .step to repo-root exports/ (default: False)
+EXPORT_STL: bool = False  # Save .stl to repo-root exports/ (default: False)
+EXPORT_STEP: bool = False  # Save .step to repo-root exports/ (default: False)
 ```
 
 ### Python API Example
 
 ```python
 from shaft_end_cap import (
-    CapTipParams, CoreParams, FlangeParams, GripGroovesParams,
-    ShaftEndCapParams, create_shaft_end_cap,
+    CapTipParams,
+    CoreParams,
+    FlangeParams,
+    GripGroovesParams,
+    ShaftEndCapParams,
+    create_shaft_end_cap,
 )
 
 # 1/2" rod filament shelf cap with a bump-safe dome and grip grooves

@@ -18,7 +18,7 @@ Features:
 """
 
 from dataclasses import dataclass
-from typing import Literal, Optional
+from typing import Literal
 
 from build123d import *
 from slidercad import default_preset, group, param
@@ -26,8 +26,8 @@ from slidercad import default_preset, group, param
 # ==============================================================================
 # Standardized Export Configuration
 # ==============================================================================
-EXPORT_STL: bool = False                # Save .stl to repo-root exports/ (default: False)
-EXPORT_STEP: bool = False               # Save .step to repo-root exports/ (default: False)
+EXPORT_STL: bool = False  # Save .stl to repo-root exports/ (default: False)
+EXPORT_STEP: bool = False  # Save .step to repo-root exports/ (default: False)
 
 
 @dataclass
@@ -37,27 +37,42 @@ class CoreParams:
     shaft_diameter: float = param(
         12.0,
         desc="Nominal shaft/rod diameter (12.7 mm = 1/2 in)",
-        unit="mm", min=4.0, max=60.0, step=0.1,
+        unit="mm",
+        min=4.0,
+        max=60.0,
+        step=0.1,
     )
     fit_clearance: float = param(
         0.2,
         desc="Diametral press-fit clearance added to bore",
-        unit="mm", min=-0.5, max=1.0, step=0.05,
+        unit="mm",
+        min=-0.5,
+        max=1.0,
+        step=0.05,
     )
     collar_length: float = param(
         18.0,
         desc="Sleeve length pressing onto shaft",
-        unit="mm", min=5.0, max=60.0, step=1.0,
+        unit="mm",
+        min=5.0,
+        max=60.0,
+        step=1.0,
     )
     collar_wall_thickness: float = param(
         2.4,
         desc="Collar cylinder wall thickness",
-        unit="mm", min=1.2, max=8.0, step=0.2,
+        unit="mm",
+        min=1.2,
+        max=8.0,
+        step=0.2,
     )
     lead_in_chamfer: float = param(
         1.0,
         desc="Internal mouth bevel for easy push-on",
-        unit="mm", min=0.0, max=3.0, step=0.1,
+        unit="mm",
+        min=0.0,
+        max=3.0,
+        step=0.1,
     )
 
 
@@ -68,27 +83,43 @@ class FlangeParams:
     diameter: float = param(
         40.0,
         desc="Outer diameter of retaining flange",
-        unit="mm", min=12.0, max=100.0, step=1.0,
+        unit="mm",
+        min=12.0,
+        max=100.0,
+        step=1.0,
     )
     thickness: float = param(
         4.0,
         desc="Axial thickness of flange disc",
-        unit="mm", min=1.5, max=12.0, step=0.5,
+        unit="mm",
+        min=1.5,
+        max=12.0,
+        step=0.5,
     )
     fillet: float = param(
         2.0,
         desc="Stress-relief fillet between collar and flange",
-        unit="mm", min=0.0, max=8.0, step=0.2,
+        unit="mm",
+        min=0.0,
+        max=8.0,
+        step=0.2,
     )
     front_radius: float = param(
         2.0,
         desc="Front outer rim fillet (0 = crisp edge)",
-        unit="mm", min=0.0, max=8.0, step=0.2, when={"cap.style": "round"},
+        unit="mm",
+        min=0.0,
+        max=8.0,
+        step=0.2,
+        when={"cap.style": "round"},
     )
     rear_radius: float = param(
         2.0,
         desc="Rear outer rim fillet (0 = crisp edge)",
-        unit="mm", min=0.0, max=8.0, step=0.2,
+        unit="mm",
+        min=0.0,
+        max=8.0,
+        step=0.2,
     )
 
 
@@ -100,15 +131,23 @@ class CapTipParams:
         "round",
         desc="End cap tip profile",
     )
-    dome_height: Optional[float] = param(
+    dome_height: float | None = param(
         0.0,
         desc="Height above flange (0 / Auto = full hemisphere)",
-        unit="mm", min=0.0, max=40.0, step=0.5, when={"style": "dome"},
+        unit="mm",
+        min=0.0,
+        max=40.0,
+        step=0.5,
+        when={"style": "dome"},
     )
     chamfer_length: float = param(
         2.5,
         desc="Axial length of 45° bevel",
-        unit="mm", min=0.5, max=15.0, step=0.5, when={"style": "chamfer"},
+        unit="mm",
+        min=0.5,
+        max=15.0,
+        step=0.5,
+        when={"style": "chamfer"},
     )
 
 
@@ -123,7 +162,10 @@ class VentHoleParams:
     diameter: float = param(
         2.0,
         desc="Air-relief vent hole diameter",
-        unit="mm", min=1.0, max=10.0, step=0.2,
+        unit="mm",
+        min=1.0,
+        max=10.0,
+        step=0.2,
     )
 
 
@@ -138,12 +180,18 @@ class VentChannelParams:
     width: float = param(
         1.0,
         desc="Channel width along collar bore",
-        unit="mm", min=0.4, max=4.0, step=0.1,
+        unit="mm",
+        min=0.4,
+        max=4.0,
+        step=0.1,
     )
     depth: float = param(
         0.6,
         desc="Radial depth into collar wall",
-        unit="mm", min=0.2, max=2.0, step=0.1,
+        unit="mm",
+        min=0.2,
+        max=2.0,
+        step=0.1,
     )
 
 
@@ -158,12 +206,17 @@ class GripGroovesParams:
     count: int = param(
         12,
         desc="Number of grip grooves around perimeter",
-        min=4, max=36, step=1,
+        min=4,
+        max=36,
+        step=1,
     )
     radius: float = param(
         1.2,
         desc="Scalloped groove cutter radius",
-        unit="mm", min=0.5, max=5.0, step=0.1,
+        unit="mm",
+        min=0.5,
+        max=5.0,
+        step=0.1,
     )
 
 
@@ -248,9 +301,11 @@ def create_shaft_end_cap(params: ShaftEndCapParams) -> Part:
         # 3. Structural Fillet between collar outer diameter and flange underside
         if flange.fillet > 0 and (r_flange - r_collar) > flange.fillet:
             collar_flange_edges = cap.edges().filter_by(
-                lambda e: e.geom_type == GeomType.CIRCLE
-                and abs(e.center().Z - l_collar) < 1e-2
-                and abs(e.radius - r_collar) < 1e-2
+                lambda e: (
+                    e.geom_type == GeomType.CIRCLE
+                    and abs(e.center().Z - l_collar) < 1e-2
+                    and abs(e.radius - r_collar) < 1e-2
+                )
             )
             if collar_flange_edges:
                 fillet(collar_flange_edges, radius=flange.fillet)
@@ -292,25 +347,26 @@ def create_shaft_end_cap(params: ShaftEndCapParams) -> Part:
         elif style == "round":
             if flange.front_radius > 0:
                 front_rim_edges = cap.edges().filter_by(
-                    lambda e: e.geom_type == GeomType.CIRCLE
-                    and abs(e.center().Z - z_flange_front) < 1e-2
-                    and abs(e.radius - r_flange) < 1e-2
+                    lambda e: (
+                        e.geom_type == GeomType.CIRCLE
+                        and abs(e.center().Z - z_flange_front) < 1e-2
+                        and abs(e.radius - r_flange) < 1e-2
+                    )
                 )
                 r_front = min(flange.front_radius, t_flange - 0.2)
                 if front_rim_edges and r_front > 0:
                     fillet(front_rim_edges, radius=r_front)
         else:
-            raise ValueError(
-                f"Unknown cap.style: '{tip.style}'. Supported styles are: "
-                f"'dome', 'chamfer', 'round'"
-            )
+            raise ValueError(f"Unknown cap.style: '{tip.style}'. Supported styles are: 'dome', 'chamfer', 'round'")
 
         # 5. Flange Rear Rim Edge Fillet (Collar / Spool side) - applied across all styles
         if flange.rear_radius > 0:
             under_rim_edges = cap.edges().filter_by(
-                lambda e: e.geom_type == GeomType.CIRCLE
-                and abs(e.center().Z - l_collar) < 1e-2
-                and abs(e.radius - r_flange) < 1e-2
+                lambda e: (
+                    e.geom_type == GeomType.CIRCLE
+                    and abs(e.center().Z - l_collar) < 1e-2
+                    and abs(e.radius - r_flange) < 1e-2
+                )
             )
             front_r = flange.front_radius if style == "round" else 0.0
             max_rear_r = min(t_flange - front_r - 0.1, r_flange - r_collar - flange.fillet - 0.1)
@@ -320,8 +376,9 @@ def create_shaft_end_cap(params: ShaftEndCapParams) -> Part:
 
         # 6. Optional Scalloped Grip Grooves around Flange Perimeter
         if params.grip_grooves.enabled and params.grip_grooves.count > 0 and params.grip_grooves.radius > 0:
-            with Locations((0, 0, l_collar + t_flange / 2.0)), PolarLocations(
-                radius=r_flange, count=params.grip_grooves.count
+            with (
+                Locations((0, 0, l_collar + t_flange / 2.0)),
+                PolarLocations(radius=r_flange, count=params.grip_grooves.count),
             ):
                 Cylinder(
                     radius=params.grip_grooves.radius,
@@ -342,9 +399,7 @@ def create_shaft_end_cap(params: ShaftEndCapParams) -> Part:
         # 8. Lead-In Chamfer at Collar Bore Mouth (Z = 0)
         if core.lead_in_chamfer > 0 and core.lead_in_chamfer < core.collar_wall_thickness:
             mouth_edges = cap.edges().filter_by(
-                lambda e: e.geom_type == GeomType.CIRCLE
-                and abs(e.center().Z) < 1e-2
-                and abs(e.radius - r_bore) < 1e-2
+                lambda e: e.geom_type == GeomType.CIRCLE and abs(e.center().Z) < 1e-2 and abs(e.radius - r_bore) < 1e-2
             )
             if mouth_edges:
                 chamfer(mouth_edges, length=core.lead_in_chamfer)

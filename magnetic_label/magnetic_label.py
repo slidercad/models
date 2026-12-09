@@ -17,13 +17,12 @@ Features:
 
 from __future__ import annotations
 
-import math
 import os
 import sys
 from dataclasses import dataclass, replace
 from enum import Enum
 from pathlib import Path
-from typing import List, Literal, Optional, Tuple, Union
+from typing import Literal
 
 # Handle local repo folder shadowing the installed build123d site-package
 if os.path.isdir("build123d") and sys.path and sys.path[0] in ("", "."):
@@ -41,10 +40,12 @@ def _get_viewer():
     """Lazily import ocp_viewer or ocp_vscode only when interactive preview is requested."""
     try:
         from ocp_viewer import Camera, set_defaults, show
+
         return Camera, set_defaults, show
     except ImportError:
         try:
             from ocp_vscode import Camera, set_defaults, show
+
             return Camera, set_defaults, show
         except ImportError:
             return None
@@ -54,8 +55,8 @@ def _get_viewer():
 # Standardized Export Configuration
 # ==============================================================================
 MODEL_NAME: str = "Magnetic Label"
-EXPORT_STL: bool = False              # Save .stl files to repo-root exports/ (default: False)
-EXPORT_STEP: bool = False             # Save .step files to repo-root exports/ (default: False)
+EXPORT_STL: bool = False  # Save .stl files to repo-root exports/ (default: False)
+EXPORT_STEP: bool = False  # Save .step files to repo-root exports/ (default: False)
 
 # Optional batch generation list:
 # Leave empty to generate/preview a single label defined by MagneticLabelParams defaults.
@@ -66,6 +67,7 @@ BATCH_LABELS: list[str | tuple[str, dict]] = []
 # ==============================================================================
 # PARAMETER DATA STRUCTURES & ENUMS
 # ==============================================================================
+
 
 class TextMode(str, Enum):
     EMBOSSED = "embossed"
@@ -81,7 +83,7 @@ class TextMode(str, Enum):
         raise ValueError(f"Unknown TextMode: '{val}'. Expected one of: {[m.value for m in cls]}")
 
 
-def _resolve_font_style(style_input: Union[str, FontStyle]) -> FontStyle:
+def _resolve_font_style(style_input: str | FontStyle) -> FontStyle:
     """Converts string name or FontStyle enum into build123d FontStyle."""
     if isinstance(style_input, FontStyle):
         return style_input
@@ -109,7 +111,10 @@ class TextParams:
     font_size: float = param(
         12.0,
         desc="Font em size (capitals are about 3/4 of this)",
-        unit="mm", min=4.0, max=36.0, step=0.5,
+        unit="mm",
+        min=4.0,
+        max=36.0,
+        step=0.5,
     )
     font: str = param(
         "Arial",
@@ -127,7 +132,10 @@ class TextParams:
         0.0,
         label="Vertical Offset",
         desc="Fine vertical centering adjustment",
-        unit="mm", min=-10.0, max=10.0, step=0.2,
+        unit="mm",
+        min=-10.0,
+        max=10.0,
+        step=0.2,
     )
     mode: Literal["embossed", "debossed", "flush"] = param(
         "embossed",
@@ -136,7 +144,10 @@ class TextParams:
     depth: float = param(
         1.2,
         desc="Raised letter height or engraving depth",
-        unit="mm", min=0.4, max=4.0, step=0.1,
+        unit="mm",
+        min=0.4,
+        max=4.0,
+        step=0.1,
     )
 
 
@@ -151,34 +162,58 @@ class SizingParams:
     width: float = param(
         100.0,
         desc="Fixed plate width",
-        unit="mm", min=20.0, max=250.0, step=1.0, when={"auto_size": False},
+        unit="mm",
+        min=20.0,
+        max=250.0,
+        step=1.0,
+        when={"auto_size": False},
     )
     height: float = param(
         16.0,
         desc="Fixed plate height",
-        unit="mm", min=10.0, max=80.0, step=1.0, when={"auto_size": False},
+        unit="mm",
+        min=10.0,
+        max=80.0,
+        step=1.0,
+        when={"auto_size": False},
     )
     padding_x: float = param(
         4.0,
         label="Horizontal Padding",
         desc="Left/right margin around text",
-        unit="mm", min=1.0, max=25.0, step=0.5, when={"auto_size": True},
+        unit="mm",
+        min=1.0,
+        max=25.0,
+        step=0.5,
+        when={"auto_size": True},
     )
     padding_y: float = param(
         4.0,
         label="Vertical Padding",
         desc="Top/bottom margin around text",
-        unit="mm", min=1.0, max=25.0, step=0.5, when={"auto_size": True},
+        unit="mm",
+        min=1.0,
+        max=25.0,
+        step=0.5,
+        when={"auto_size": True},
     )
     min_width: float = param(
         30.0,
         desc="Minimum auto-sized plate width",
-        unit="mm", min=15.0, max=150.0, step=1.0, when={"auto_size": True},
+        unit="mm",
+        min=15.0,
+        max=150.0,
+        step=1.0,
+        when={"auto_size": True},
     )
     min_height: float = param(
         16.0,
         desc="Minimum auto-sized plate height",
-        unit="mm", min=10.0, max=60.0, step=1.0, when={"auto_size": True},
+        unit="mm",
+        min=10.0,
+        max=60.0,
+        step=1.0,
+        when={"auto_size": True},
     )
 
 
@@ -189,22 +224,34 @@ class PlateParams:
     base_thickness: float = param(
         3.0,
         desc="Overall plate thickness",
-        unit="mm", min=1.5, max=8.0, step=0.2,
+        unit="mm",
+        min=1.5,
+        max=8.0,
+        step=0.2,
     )
     corner_radius: float = param(
         3.0,
         desc="Corner fillet radius (0 = square)",
-        unit="mm", min=0.0, max=15.0, step=0.5,
+        unit="mm",
+        min=0.0,
+        max=15.0,
+        step=0.5,
     )
     top_chamfer: float = param(
         0.6,
         desc="45° front perimeter bevel (0 = none)",
-        unit="mm", min=0.0, max=2.0, step=0.1,
+        unit="mm",
+        min=0.0,
+        max=2.0,
+        step=0.1,
     )
     min_floor_thickness: float = param(
         0.8,
         desc="Minimum solid plastic behind magnets",
-        unit="mm", min=0.4, max=3.0, step=0.1,
+        unit="mm",
+        min=0.4,
+        max=3.0,
+        step=0.1,
     )
 
 
@@ -219,7 +266,10 @@ class BorderRimParams:
     width: float = param(
         1.2,
         desc="Raised border frame width",
-        unit="mm", min=0.6, max=4.0, step=0.2,
+        unit="mm",
+        min=0.6,
+        max=4.0,
+        step=0.2,
     )
 
 
@@ -240,24 +290,35 @@ class MagnetPocketParams:
     clearance: float = param(
         0.0,
         desc="Press-fit diameter tolerance",
-        unit="mm", min=-0.2, max=0.5, step=0.05,
+        unit="mm",
+        min=-0.2,
+        max=0.5,
+        step=0.05,
     )
     pocket_depth_offset: float = param(
         0.2,
         desc="Extra depth to keep magnets sub-flush",
-        unit="mm", min=0.0, max=1.0, step=0.05,
+        unit="mm",
+        min=0.0,
+        max=1.0,
+        step=0.05,
     )
-    count: Optional[int] = param(
+    count: int | None = param(
         None,
         desc="Fixed magnet count (Auto = spaced by length)",
-        min=1, max=10, step=1,
+        min=1,
+        max=10,
+        step=1,
     )
     edge_margin: float = param(
         8.0,
         desc="Distance from plate ends to outer magnets",
-        unit="mm", min=4.0, max=30.0, step=0.5,
+        unit="mm",
+        min=4.0,
+        max=30.0,
+        step=0.5,
     )
-    positions: Optional[List[Tuple[float, float]]] = param(
+    positions: list[tuple[float, float]] | None = param(
         None,
         desc="Explicit (x, y) magnet centers (Auto = calculated)",
     )
@@ -277,13 +338,14 @@ class MagneticLabelParams:
 @dataclass
 class GeneratedLabel:
     """Holds the generated solid geometry and metadata."""
+
     base_part: Compound | Solid
-    text_part: Optional[Compound | Solid]
-    magnet_solids: List[Solid]
+    text_part: Compound | Solid | None
+    magnet_solids: list[Solid]
     actual_width: float
     actual_height: float
     actual_thickness: float
-    magnet_positions: List[Tuple[float, float]]
+    magnet_positions: list[tuple[float, float]]
     params: MagneticLabelParams
 
 
@@ -291,7 +353,8 @@ class GeneratedLabel:
 # GEOMETRY GENERATOR
 # ==============================================================================
 
-def calculate_dimensions(params: MagneticLabelParams) -> Tuple[float, float, float]:
+
+def calculate_dimensions(params: MagneticLabelParams) -> tuple[float, float, float]:
     """
     Computes effective width, height, and thickness of the label plate.
     Automatically factors in text bounding box (if auto_size is enabled)
@@ -321,9 +384,7 @@ def calculate_dimensions(params: MagneticLabelParams) -> Tuple[float, float, flo
 
     # Ensure base thickness is sufficient for magnet pocket + floor thickness
     pocket_depth = (
-        (params.magnets.magnet.thickness + params.magnets.pocket_depth_offset)
-        if params.magnets.enabled
-        else 0.0
+        (params.magnets.magnet.thickness + params.magnets.pocket_depth_offset) if params.magnets.enabled else 0.0
     )
     mode = TextMode.from_str(params.text.mode) if isinstance(params.text.mode, str) else params.text.mode
 
@@ -339,7 +400,7 @@ def calculate_magnet_positions(
     plate_width: float,
     plate_height: float,
     params: MagneticLabelParams,
-) -> List[Tuple[float, float]]:
+) -> list[tuple[float, float]]:
     """
     Calculates symmetrical press-fit magnet center coordinates (X, Y).
     Supports custom positions, explicit count, or automatic aspect-ratio spacing.
@@ -491,7 +552,7 @@ def build_magnetic_label(params: MagneticLabelParams) -> GeneratedLabel:
             extrude(amount=-txt.depth, mode=Mode.SUBTRACT)
 
     # 2. Text Inlay Body (for Flush / Multi-Color 3D Printing)
-    text_inlay_part: Optional[Compound | Solid] = None
+    text_inlay_part: Compound | Solid | None = None
     if mode == TextMode.FLUSH:
         with BuildPart() as inlay_builder:
             with BuildSketch(Plane.XY.offset(thickness - txt.depth)):
@@ -507,7 +568,7 @@ def build_magnetic_label(params: MagneticLabelParams) -> GeneratedLabel:
         text_inlay_part = inlay_builder.part
 
     # 3. Magnet Solids (for visual preview and fit verification)
-    magnet_solids: List[Solid] = [
+    magnet_solids: list[Solid] = [
         create_magnet_disc(mag.magnet).solid().locate(Location((mx, my, 0.0))) for mx, my in magnet_coords
     ]
 
@@ -555,14 +616,15 @@ def export_filename(params: MagneticLabelParams) -> str:
 # EXPORT HELPERS
 # ==============================================================================
 
+
 def export_label_files(
     label: GeneratedLabel,
-    output_dir: Optional[Union[str, Path]] = None,
+    output_dir: str | Path | None = None,
     prefix: str = "magnetic_label",
     do_export_stl: bool = False,
     do_export_step: bool = False,
     stl_tolerance: float = 0.001,
-) -> List[str]:
+) -> list[str]:
     """
     Exports generated label parts to STL and/or STEP formats.
     Defaults to the gitignored repository-root ``exports/`` directory.
@@ -571,7 +633,7 @@ def export_label_files(
 
     out_path = get_exports_dir(output_dir)
     out_path.mkdir(parents=True, exist_ok=True)
-    saved_files: List[str] = []
+    saved_files: list[str] = []
 
     safe_text = "".join(c if c.isalnum() else "_" for c in label.params.text.content).strip("_").lower()
     dim_str = f"{label.actual_width:.0f}x{label.actual_height:.0f}mm"
@@ -612,15 +674,16 @@ def export_label_files(
 # BATCH GENERATION HELPERS
 # ==============================================================================
 
+
 def batch_generate(
-    labels: list[Union[str, Tuple[str, dict]]],
-    defaults: Optional[MagneticLabelParams] = None,
-    output_dir: Optional[Union[str, Path]] = None,
+    labels: list[str | tuple[str, dict]],
+    defaults: MagneticLabelParams | None = None,
+    output_dir: str | Path | None = None,
     do_export_stl: bool = False,
     do_export_step: bool = False,
     preview_grid: bool = True,
     grid_gap: float = 6.0,
-) -> List[GeneratedLabel]:
+) -> list[GeneratedLabel]:
     """
     Generates multiple magnetic labels from a list of text strings using shared defaults.
 
@@ -640,7 +703,7 @@ def batch_generate(
     if defaults is None:
         defaults = MagneticLabelParams()
 
-    results: List[GeneratedLabel] = []
+    results: list[GeneratedLabel] = []
 
     print("=" * 65)
     print(f" BATCH GENERATING {len(labels)} MAGNETIC LABELS")
@@ -662,9 +725,11 @@ def batch_generate(
         label = build_magnetic_label(item_params)
         results.append(label)
 
-        print(f" [{idx:02d}/{len(labels):02d}] '{label.params.text.content}': "
-              f"{label.actual_width:.1f} x {label.actual_height:.1f} x {label.actual_thickness:.1f} mm "
-              f"({len(label.magnet_positions)} magnets)")
+        print(
+            f" [{idx:02d}/{len(labels):02d}] '{label.params.text.content}': "
+            f"{label.actual_width:.1f} x {label.actual_height:.1f} x {label.actual_thickness:.1f} mm "
+            f"({len(label.magnet_positions)} magnets)"
+        )
 
         if do_export_stl or do_export_step:
             files = export_label_files(
@@ -692,14 +757,14 @@ def batch_generate(
             offset_base = gen.base_part.locate(loc)
 
             color_base = (240, 240, 245) if gen.params.text.mode == "flush" else (65, 70, 75)
-            display_items.append((offset_base, f"Label {i+1}: {gen.params.text.content}", color_base))
+            display_items.append((offset_base, f"Label {i + 1}: {gen.params.text.content}", color_base))
 
             if gen.text_part is not None:
                 offset_text = gen.text_part.locate(loc)
-                display_items.append((offset_text, f"Text {i+1}: {gen.params.text.content}", (230, 80, 20)))
+                display_items.append((offset_text, f"Text {i + 1}: {gen.params.text.content}", (230, 80, 20)))
 
             for j, mag in enumerate(gen.magnet_solids):
-                display_items.append((mag.locate(loc), f"Mag_{i+1}_{j+1}", (190, 195, 200)))
+                display_items.append((mag.locate(loc), f"Mag_{i + 1}_{j + 1}", (190, 195, 200)))
 
             current_y += gen.actual_height + grid_gap
 
@@ -718,6 +783,7 @@ def batch_generate(
 # ==============================================================================
 # MAIN PREVIEW & EXECUTION
 # ==============================================================================
+
 
 def main():
     """Generates the label based on MagneticLabelParams defaults and previews it."""
@@ -774,7 +840,7 @@ def main():
         print("\nSending 3D model to viewer...")
 
         display_items = []
-        
+
         # Color styling
         if params.text.mode == "flush" and label.text_part is not None:
             # Multi-color contrast for flush inlay
@@ -787,7 +853,7 @@ def main():
 
         # Magnets shown inside pockets in metallic silver
         for i, mag in enumerate(label.magnet_solids):
-            display_items.append((mag, f"Magnet {i+1} (Press-fit)", (190, 195, 200)))
+            display_items.append((mag, f"Magnet {i + 1} (Press-fit)", (190, 195, 200)))
 
         # Show in viewer
         show(

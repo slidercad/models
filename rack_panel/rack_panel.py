@@ -30,8 +30,8 @@ MODEL_NAME: str = "Rack Panel"
 # ==============================================================================
 # Standardized Export Configuration
 # ==============================================================================
-EXPORT_STL: bool = False      # Save .stl to repo-root exports/ (default: False)
-EXPORT_STEP: bool = False     # Save .step to repo-root exports/ (default: False)
+EXPORT_STL: bool = False  # Save .stl to repo-root exports/ (default: False)
+EXPORT_STEP: bool = False  # Save .step to repo-root exports/ (default: False)
 
 
 @dataclass
@@ -42,22 +42,34 @@ class CoreParams:
         1,
         label="Rack Units",
         desc="Panel height in rack units",
-        unit="U", min=1, max=6, step=1,
+        unit="U",
+        min=1,
+        max=6,
+        step=1,
     )
     thickness: float = param(
         3.0,
         desc="Front plate thickness",
-        unit="mm", min=2.0, max=8.0, step=0.2,
+        unit="mm",
+        min=2.0,
+        max=8.0,
+        step=0.2,
     )
     height_clearance: float = param(
         0.8,
         desc="Total height taken off the panel so neighbouring panels never bind (EIA-310 panels are 0.79 mm short)",
-        unit="mm", min=0.0, max=3.0, step=0.1,
+        unit="mm",
+        min=0.0,
+        max=3.0,
+        step=0.1,
     )
     corner_radius: float = param(
         1.0,
         desc="Rounding on the panel's four corners",
-        unit="mm", min=0.0, max=5.0, step=0.5,
+        unit="mm",
+        min=0.0,
+        max=5.0,
+        step=0.5,
     )
 
 
@@ -73,12 +85,18 @@ class MountingParams:
     clearance: float = param(
         0.5,
         desc="Slot height over the rack screw diameter",
-        unit="mm", min=0.0, max=2.0, step=0.1,
+        unit="mm",
+        min=0.0,
+        max=2.0,
+        step=0.1,
     )
     travel: float = param(
         3.0,
         desc="Extra slot length across the ear, which takes up rail spacing tolerance",
-        unit="mm", min=0.0, max=8.0, step=0.5,
+        unit="mm",
+        min=0.0,
+        max=8.0,
+        step=0.5,
     )
 
 
@@ -93,17 +111,29 @@ class StiffenerParams:
     depth: float = param(
         8.0,
         desc="How far the ribs stand off the back face",
-        unit="mm", min=2.0, max=30.0, step=0.5, when={"enabled": True},
+        unit="mm",
+        min=2.0,
+        max=30.0,
+        step=0.5,
+        when={"enabled": True},
     )
     thickness: float = param(
         2.4,
         desc="Rib thickness",
-        unit="mm", min=1.2, max=6.0, step=0.2, when={"enabled": True},
+        unit="mm",
+        min=1.2,
+        max=6.0,
+        step=0.2,
+        when={"enabled": True},
     )
     rail_clearance: float = param(
         1.0,
         desc="Gap between each end of a rib and the rail opening",
-        unit="mm", min=0.0, max=10.0, step=0.5, when={"enabled": True},
+        unit="mm",
+        min=0.0,
+        max=10.0,
+        step=0.5,
+        when={"enabled": True},
     )
 
 
@@ -118,17 +148,29 @@ class VentParams:
     slot_width: float = param(
         3.0,
         desc="Width of each ventilation slot",
-        unit="mm", min=1.5, max=10.0, step=0.5, when={"style": "slots"},
+        unit="mm",
+        min=1.5,
+        max=10.0,
+        step=0.5,
+        when={"style": "slots"},
     )
     web: float = param(
         3.0,
         desc="Plastic left between neighbouring slots",
-        unit="mm", min=1.2, max=10.0, step=0.2, when={"style": "slots"},
+        unit="mm",
+        min=1.2,
+        max=10.0,
+        step=0.2,
+        when={"style": "slots"},
     )
     margin: float = param(
         4.0,
         desc="Solid border kept around the slots, inside the ribs and the rail opening",
-        unit="mm", min=1.0, max=20.0, step=0.5, when={"style": "slots"},
+        unit="mm",
+        min=1.0,
+        max=20.0,
+        step=0.5,
+        when={"style": "slots"},
     )
 
 
@@ -207,9 +249,7 @@ def _layout(params: RackPanelParams) -> _Layout:
         pitch = vents.slot_width + vents.web
         count = math.floor((2.0 * field_half + vents.web) / pitch + 1e-9)
         if vent_height <= vents.slot_width or count < 1:
-            raise ValueError(
-                "No room for ventilation slots: add a rack unit, or reduce Margin or the rib thickness."
-            )
+            raise ValueError("No room for ventilation slots: add a rack unit, or reduce Margin or the rib thickness.")
         vent_sites = [(i - (count - 1) / 2.0) * pitch for i in range(count)]
 
     return _Layout(

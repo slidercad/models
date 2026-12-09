@@ -19,6 +19,7 @@ Features:
 
 from __future__ import annotations
 
+import itertools
 import math
 from dataclasses import dataclass
 from typing import Literal
@@ -42,8 +43,8 @@ MODEL_NAME: str = "Bottle Caddy"
 # ==============================================================================
 # Standardized Export Configuration
 # ==============================================================================
-EXPORT_STL: bool = False      # Save .stl to repo-root exports/ (default: False)
-EXPORT_STEP: bool = False     # Save .step to repo-root exports/ (default: False)
+EXPORT_STL: bool = False  # Save .stl to repo-root exports/ (default: False)
+EXPORT_STEP: bool = False  # Save .step to repo-root exports/ (default: False)
 
 
 @dataclass(frozen=True)
@@ -63,18 +64,27 @@ class BottleParams:
     diameter: float = param(
         35.0,
         desc="Nominal bottle outer diameter (TLR 2 oz shock oil is ~35–35.5 mm)",
-        unit="mm", min=10.0, max=120.0, step=0.1,
+        unit="mm",
+        min=10.0,
+        max=120.0,
+        step=0.1,
     )
     clearance: float = param(
         1.0,
         label="Diametral Fit Clearance",
         desc="Total extra diameter added to each well for smooth bottle insertion",
-        unit="mm", min=0.0, max=4.0, step=0.1,
+        unit="mm",
+        min=0.0,
+        max=4.0,
+        step=0.1,
     )
     wall_height: float = param(
         42.0,
         desc="Interior well wall height above the floor",
-        unit="mm", min=10.0, max=120.0, step=0.5,
+        unit="mm",
+        min=10.0,
+        max=120.0,
+        step=0.5,
     )
 
 
@@ -89,12 +99,16 @@ class LayoutParams:
     columns: int = param(
         3,
         desc="Number of bottle wells per row (along X)",
-        min=1, max=12, step=1,
+        min=1,
+        max=12,
+        step=1,
     )
     rows: int = param(
         2,
         desc="Number of rows (along Y)",
-        min=1, max=8, step=1,
+        min=1,
+        max=8,
+        step=1,
     )
     stagger_row_ends: Literal["offset", "trim", "extend"] = param(
         "offset",
@@ -122,34 +136,52 @@ class StructureParams:
     outer_wall_thickness: float = param(
         2.6,
         desc="Minimum exterior perimeter wall thickness",
-        unit="mm", min=1.6, max=8.0, step=0.1,
+        unit="mm",
+        min=1.6,
+        max=8.0,
+        step=0.1,
     )
     divider_thickness: float = param(
         2.4,
         desc="Minimum interior wall thickness between adjacent bottle wells",
-        unit="mm", min=1.2, max=8.0, step=0.1,
+        unit="mm",
+        min=1.2,
+        max=8.0,
+        step=0.1,
     )
     floor_thickness: float = param(
         3.0,
         desc="Solid floor thickness beneath the bottle wells",
-        unit="mm", min=1.2, max=8.0, step=0.1,
+        unit="mm",
+        min=1.2,
+        max=8.0,
+        step=0.1,
     )
     outer_corner_radius: float = param(
         5.0,
         desc="Outer vertical corner radius for rectangular flat-base caddies",
-        unit="mm", min=0.0, max=20.0, step=0.1,
+        unit="mm",
+        min=0.0,
+        max=20.0,
+        step=0.1,
         when={"gridfinity_base": None, "layout.contour": "rectangular"},
     )
     top_lead_in_chamfer: float = param(
         1.2,
         label="Top Lead-In Chamfer",
         desc="Conical top bevel around each well opening for one-handed bottle drop-in",
-        unit="mm", min=0.0, max=3.0, step=0.1,
+        unit="mm",
+        min=0.0,
+        max=3.0,
+        step=0.1,
     )
     bottom_chamfer: float = param(
         0.8,
         desc="Outer bottom perimeter bevel to reduce elephant's foot (flat base)",
-        unit="mm", min=0.0, max=3.0, step=0.1,
+        unit="mm",
+        min=0.0,
+        max=3.0,
+        step=0.1,
         when={"gridfinity_base": None},
     )
 
@@ -167,14 +199,18 @@ class FeaturesParams:
         0.7,
         label="Window Width Ratio",
         desc="Viewing window width as a fraction of well diameter",
-        min=0.25, max=0.75, step=0.05,
+        min=0.25,
+        max=0.75,
+        step=0.05,
         when={"viewing_windows": True},
     )
     window_depth_ratio: float = param(
         0.7,
         label="Window Depth Ratio",
         desc="Viewing window depth as a fraction of wall height from the top rim",
-        min=0.20, max=0.75, step=0.05,
+        min=0.20,
+        max=0.75,
+        step=0.05,
         when={"viewing_windows": True},
     )
     drain_holes: bool = param(
@@ -187,7 +223,9 @@ class FeaturesParams:
         0.45,
         label="Drain Hole Ratio",
         desc="Bottom drain hole diameter as a fraction of well diameter",
-        min=0.20, max=0.75, step=0.05,
+        min=0.20,
+        max=0.75,
+        step=0.05,
         when={"gridfinity_base": None, "drain_holes": True},
     )
 
@@ -204,7 +242,10 @@ class TestFitParams:
         15.0,
         label="Test Collar Height",
         desc="Reduced wall height for a fast fit-check print",
-        unit="mm", min=6.0, max=50.0, step=0.5,
+        unit="mm",
+        min=6.0,
+        max=50.0,
+        step=0.5,
     )
     open_bottom: bool = param(
         True,
@@ -224,12 +265,18 @@ class CaseMagnetParams:
         0.2,
         label="Diametral Clearance",
         desc="Extra pocket diameter over the magnet (lower for a press fit, higher for glue)",
-        unit="mm", min=-0.2, max=0.6, step=0.05,
+        unit="mm",
+        min=-0.2,
+        max=0.6,
+        step=0.05,
     )
     recess: float = param(
         0.2,
         desc="Extra pocket depth so magnets sit just below the top face",
-        unit="mm", min=0.0, max=1.0, step=0.05,
+        unit="mm",
+        min=0.0,
+        max=1.0,
+        step=0.05,
     )
     polarity: Literal["matched_pair", "interchangeable"] = param(
         "matched_pair",
@@ -248,7 +295,9 @@ class CaseMagnetParams:
             "Magnets per half (Auto = every spot that fits). Pockets come in mirror-image "
             "sets, so only some counts are possible; any other count is an error that lists them"
         ),
-        min=1, max=40, step=1,
+        min=1,
+        max=40,
+        step=1,
     )
 
 
@@ -434,10 +483,7 @@ _MAGNET_MARKER_DEPTH = 0.8
 
 def _is_mirror_image(wells: list[_Well], sx: float, sy: float) -> bool:
     """True if scaling every well center by (sx, sy) lands on another well center."""
-    return all(
-        any(abs(w.cx * sx - o.cx) < 1e-6 and abs(w.cy * sy - o.cy) < 1e-6 for o in wells)
-        for w in wells
-    )
+    return all(any(abs(w.cx * sx - o.cx) < 1e-6 and abs(w.cy * sy - o.cy) < 1e-6 for o in wells) for w in wells)
 
 
 def _magnet_sites(
@@ -491,9 +537,7 @@ def _magnet_sites(
                 if k <= j or k not in near[i]:
                     continue
                 b, c = wells[j], wells[k]
-                den = 2.0 * (
-                    a.cx * (b.cy - c.cy) + b.cx * (c.cy - a.cy) + c.cx * (a.cy - b.cy)
-                )
+                den = 2.0 * (a.cx * (b.cy - c.cy) + b.cx * (c.cy - a.cy) + c.cx * (a.cy - b.cy))
                 if abs(den) < 1e-9:
                     continue  # Collinear wells have no web between them.
                 a2 = a.cx**2 + a.cy**2
@@ -509,9 +553,9 @@ def _magnet_sites(
         ey = outer_y / 2.0 - inset
         xs = sorted({round(w.cx, 6) for w in wells})
         ys = sorted({round(w.cy, 6) for w in wells})
-        for x0, x1 in zip(xs, xs[1:]):
+        for x0, x1 in itertools.pairwise(xs):
             candidates += [((x0 + x1) / 2.0, ey), ((x0 + x1) / 2.0, -ey)]
-        for y0, y1 in zip(ys, ys[1:]):
+        for y0, y1 in itertools.pairwise(ys):
             candidates += [(ex, (y0 + y1) / 2.0), (-ex, (y0 + y1) / 2.0)]
         if corner_r > inset:
             # Sit the pocket `inset` in from the rounded corner, not from its square corner.
@@ -556,9 +600,7 @@ def _magnet_sites(
     spacing = 2.0 * pocket_r + _MAGNET_WALL
 
     def clashes(members: list[tuple[float, float]], chosen: list[tuple[float, float]]) -> bool:
-        return any(
-            math.hypot(px - qx, py - qy) < spacing for px, py in members for qx, qy in chosen
-        )
+        return any(math.hypot(px - qx, py - qy) < spacing for px, py in members for qx, qy in chosen)
 
     def pick(sets: list[list[tuple[float, float]]], target: int | None) -> list[tuple[float, float]] | None:
         """Take every set that fits, or the outermost combination of exactly `target` magnets."""
@@ -618,10 +660,7 @@ def _magnet_sites(
                 f"Possible counts: {', '.join(str(n) for n in possible)}.{hint}"
             )
         flip = polarity == "interchangeable"
-        return [
-            (x, y, flip and ((use_lr and x < 0.0) != (use_fb and y < 0.0)))
-            for x, y in chosen
-        ]
+        return [(x, y, flip and ((use_lr and x < 0.0) != (use_fb and y < 0.0))) for x, y in chosen]
     raise ValueError(
         f"No room for {2.0 * pocket_r:g} mm magnet pockets with {_MAGNET_WALL:g} mm of wall "
         "around them: thicken the dividers, use smaller magnets, or use a rectangular "
@@ -689,9 +728,7 @@ def create_bottle_caddy(params: BottleCaddyParams) -> Part:
     if mag is not None:
         pocket_r = (mag.magnet.diameter + mag.clearance) / 2.0
         # Plastic left at the rim: the outline less the chamfer-widened wells and windows.
-        material = outline - (
-            Sketch() + [Pos(w.cx, w.cy) * Circle(well_r + lead_in + 0.05) for w in wells]
-        )
+        material = outline - (Sketch() + [Pos(w.cx, w.cy) * Circle(well_r + lead_in + 0.05) for w in wells])
         if window is not None:
             reach = outer_y
             material -= Sketch() + [
@@ -759,7 +796,11 @@ def create_bottle_caddy(params: BottleCaddyParams) -> Part:
             for w in wells:
                 for side in _window_sides(w, lay.rows):
                     # Cut from well center outward past the exterior wall
-                    y_span = (outer_y / 2.0 - side * w.cy) + 2.0 if not use_scalloped else (well_r + s.outer_wall_thickness + 2.0)
+                    y_span = (
+                        (outer_y / 2.0 - side * w.cy) + 2.0
+                        if not use_scalloped
+                        else (well_r + s.outer_wall_thickness + 2.0)
+                    )
                     y_span = max(y_span, well_r + s.outer_wall_thickness + 2.0)
                     plane = Plane(
                         origin=(w.cx, w.cy, top_z),

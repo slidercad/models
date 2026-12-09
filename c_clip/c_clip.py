@@ -17,7 +17,6 @@ Features:
 
 import math
 from dataclasses import dataclass, replace
-from typing import Optional
 
 from build123d import *
 from slidercad import default_preset, group, param
@@ -27,8 +26,8 @@ MODEL_NAME: str = "C-Clip"
 # ==============================================================================
 # Standardized Export Configuration
 # ==============================================================================
-EXPORT_STL: bool = False     # Save .stl to repo-root exports/ (default: False)
-EXPORT_STEP: bool = False     # Save .step to repo-root exports/ (default: False)
+EXPORT_STL: bool = False  # Save .stl to repo-root exports/ (default: False)
+EXPORT_STEP: bool = False  # Save .step to repo-root exports/ (default: False)
 
 
 @dataclass
@@ -38,22 +37,34 @@ class CoreParams:
     thickness: float = param(
         12.0,
         desc="Axial thickness along shaft",
-        unit="mm", min=2.0, max=60.0, step=0.1,
+        unit="mm",
+        min=2.0,
+        max=60.0,
+        step=0.1,
     )
     inside_diameter: float = param(
         44.0,
         desc="Nominal rod/shaft diameter",
-        unit="mm", min=6.0, max=120.0, step=0.1,
+        unit="mm",
+        min=6.0,
+        max=120.0,
+        step=0.1,
     )
-    outside_diameter: Optional[float] = param(
+    outside_diameter: float | None = param(
         None,
         desc="Outer clip diameter (Auto = scaled to shaft)",
-        unit="mm", min=12.0, max=180.0, step=0.1,
+        unit="mm",
+        min=12.0,
+        max=180.0,
+        step=0.1,
     )
     fit_clearance: float = param(
         0.2,
         desc="Added to inside diameter for bore fit",
-        unit="mm", min=-0.5, max=1.0, step=0.01,
+        unit="mm",
+        min=-0.5,
+        max=1.0,
+        step=0.01,
     )
 
 
@@ -64,27 +75,42 @@ class JawParams:
     opening_angle: float = param(
         120.0,
         desc="Inner C-opening angle (< 180° for retention)",
-        unit="°", min=20.0, max=165.0, step=1.0,
+        unit="°",
+        min=20.0,
+        max=165.0,
+        step=1.0,
     )
     jaw_flare_angle: float = param(
         8.0,
         desc="Jaw cut angle (0° = parallel slot)",
-        unit="°", min=-20.0, max=45.0, step=1.0,
+        unit="°",
+        min=-20.0,
+        max=45.0,
+        step=1.0,
     )
     jaw_curve_depth: float = param(
         1.2,
         desc="Concave bow depth along jaw face (0 = straight)",
-        unit="mm", min=0.0, max=6.0, step=0.1,
+        unit="mm",
+        min=0.0,
+        max=6.0,
+        step=0.1,
     )
     inner_tip_fillet: float = param(
         4.0,
         desc="Rounding where jaw meets inner bore (0 = crisp)",
-        unit="mm", min=0.0, max=10.0, step=0.2,
+        unit="mm",
+        min=0.0,
+        max=10.0,
+        step=0.2,
     )
     outer_tip_fillet: float = param(
         2.4,
         desc="Outer jaw tip rounding radius (0 = crisp)",
-        unit="mm", min=0.0, max=10.0, step=0.2,
+        unit="mm",
+        min=0.0,
+        max=10.0,
+        step=0.2,
     )
 
 
@@ -96,36 +122,51 @@ class RemovalNotchParams:
         True,
         desc="Add inside-edge grab/pry cutout",
     )
-    width: Optional[float] = param(
+    width: float | None = param(
         None,
         desc="Tangential width of cutout (Auto = scaled to shaft)",
-        unit="mm", min=4.0, max=60.0, step=1.0,
+        unit="mm",
+        min=4.0,
+        max=60.0,
+        step=1.0,
     )
-    depth: Optional[float] = param(
+    depth: float | None = param(
         None,
         desc="Radial depth outward from bore (Auto = scaled to wall)",
-        unit="mm", min=1.0, max=35.0, step=0.5,
+        unit="mm",
+        min=1.0,
+        max=35.0,
+        step=0.5,
     )
     angle: float = param(
         180.0,
         desc="Angular position (180° = opposite opening)",
-        unit="°", min=0.0, max=360.0, step=5.0,
+        unit="°",
+        min=0.0,
+        max=360.0,
+        step=5.0,
     )
     fillet: float = param(
         0.6,
         desc="Transition fillet at inner bore (0 = crisp)",
-        unit="mm", min=0.0, max=5.0, step=0.1,
+        unit="mm",
+        min=0.0,
+        max=5.0,
+        step=0.1,
     )
     reinforce_outer: bool = param(
         False,
         label="Reinforce Outer Wall",
         desc="Smoothly expand outer profile behind cutout to preserve spine wall thickness",
     )
-    spine_wall: Optional[float] = param(
+    spine_wall: float | None = param(
         None,
         label="Spine Wall",
         desc="Minimum outer wall thickness behind cutout (Auto = match ring wall)",
-        unit="mm", min=1.5, max=30.0, step=0.5,
+        unit="mm",
+        min=1.5,
+        max=30.0,
+        step=0.5,
         when={"reinforce_outer": True},
     )
 
@@ -141,7 +182,10 @@ class EdgeChamferParams:
     size: float = param(
         0.3,
         desc="Top and bottom edge chamfer size",
-        unit="mm", min=0.0, max=3.0, step=0.1,
+        unit="mm",
+        min=0.0,
+        max=3.0,
+        step=0.1,
     )
 
 
@@ -313,9 +357,7 @@ def _solve_nose_and_jaw_arc(
     for _ in range(30):
         mid_d = 0.5 * (lo_d + hi_d)
         cand = _eval_delta(mid_d)
-        if cand is None or cand["sag"] > min(
-            target_sag, cand["chord"] * 0.25, wall_thickness * 0.45
-        ):
+        if cand is None or cand["sag"] > min(target_sag, cand["chord"] * 0.25, wall_thickness * 0.45):
             hi_d = mid_d
         else:
             best = cand
@@ -425,15 +467,13 @@ def _solve_reinforced_lobe(
     ratio = r_prime / r_in
     if ratio <= -1.0 + 1e-6 or ratio >= 1.0 - 1e-6:
         raise ValueError(
-            f"removal_notch.spine_wall ({spine_wall}mm) is too large to blend "
-            f"into outside_diameter ({2.0 * r_out:g}mm)"
+            f"removal_notch.spine_wall ({spine_wall}mm) is too large to blend into outside_diameter ({2.0 * r_out:g}mm)"
         )
     alpha = math.atan2(b, x_e)
     phi = alpha + math.acos(ratio)
     if phi >= math.pi - 1e-3:
         raise ValueError(
-            f"removal_notch.spine_wall ({spine_wall}mm) causes the reinforced lobe "
-            f"to engulf the outer perimeter"
+            f"removal_notch.spine_wall ({spine_wall}mm) causes the reinforced lobe to engulf the outer perimeter"
         )
 
     u, v = math.cos(phi), math.sin(phi)
@@ -520,14 +560,10 @@ def create_c_clip(params: CClipParams) -> Part:
         )
     if not (0.0 < jaw.opening_angle < 180.0):
         raise ValueError(
-            f"opening_angle must be strictly between 0 and 180 degrees for shaft retention, "
-            f"got {jaw.opening_angle}"
+            f"opening_angle must be strictly between 0 and 180 degrees for shaft retention, got {jaw.opening_angle}"
         )
     if not (-45.0 < jaw.jaw_flare_angle < 90.0):
-        raise ValueError(
-            f"jaw_flare_angle must be strictly between -45 and 90 degrees, "
-            f"got {jaw.jaw_flare_angle}"
-        )
+        raise ValueError(f"jaw_flare_angle must be strictly between -45 and 90 degrees, got {jaw.jaw_flare_angle}")
     if jaw.jaw_curve_depth < 0:
         raise ValueError(f"jaw_curve_depth must be non-negative, got {jaw.jaw_curve_depth}")
     if jaw.inner_tip_fillet < 0:
@@ -578,12 +614,8 @@ def create_c_clip(params: CClipParams) -> Part:
             )
         if notch.reinforce_outer:
             if notch.spine_wall is not None and notch.spine_wall <= 0:
-                raise ValueError(
-                    f"removal_notch.spine_wall must be positive, got {notch.spine_wall}"
-                )
-            target_spine_wall = (
-                wall_thickness if notch.spine_wall is None else notch.spine_wall
-            )
+                raise ValueError(f"removal_notch.spine_wall must be positive, got {notch.spine_wall}")
+            target_spine_wall = wall_thickness if notch.spine_wall is None else notch.spine_wall
         elif notch.depth >= wall_thickness * 0.85:
             raise ValueError(
                 f"removal_notch.depth ({notch.depth}mm) must be less than "
@@ -629,23 +661,15 @@ def create_c_clip(params: CClipParams) -> Part:
         x_mid = 0.5 * (x_in + x_out)
         y_mid = 0.5 * (y_in + y_out)
         eff_jaw_curve = (
-            min(jaw.jaw_curve_depth, jaw_length * 0.22, wall_thickness * 0.45)
-            if jaw.jaw_curve_depth > 0
-            else 0.0
+            min(jaw.jaw_curve_depth, jaw_length * 0.22, wall_thickness * 0.45) if jaw.jaw_curve_depth > 0 else 0.0
         )
         while (
-            eff_jaw_curve > 1e-3
-            and math.hypot(x_mid - eff_jaw_curve * dy, y_mid + eff_jaw_curve * dx)
-            >= r_out * 0.96
+            eff_jaw_curve > 1e-3 and math.hypot(x_mid - eff_jaw_curve * dy, y_mid + eff_jaw_curve * dx) >= r_out * 0.96
         ):
             eff_jaw_curve *= 0.8
         x_mid_arc = x_mid - eff_jaw_curve * dy
         y_mid_arc = y_mid + eff_jaw_curve * dx
-        alpha_arc = (
-            2.0 * math.atan2(2.0 * eff_jaw_curve, jaw_length)
-            if eff_jaw_curve > 1e-4
-            else 0.0
-        )
+        alpha_arc = 2.0 * math.atan2(2.0 * eff_jaw_curve, jaw_length) if eff_jaw_curve > 1e-4 else 0.0
         jaw_chord_len = jaw_length
         dx_in_jaw = math.cos(flare_rad + alpha_arc)
         dy_in_jaw = math.sin(flare_rad + alpha_arc)
@@ -669,10 +693,7 @@ def create_c_clip(params: CClipParams) -> Part:
             phi_deg = float(lobe_sol["phi_deg"])
             lobe_start_deg = notch_angle_norm - phi_deg
             lobe_end_deg = notch_angle_norm + phi_deg
-            if (
-                lobe_start_deg <= outer_arc_start_deg + 0.5
-                or lobe_end_deg >= outer_arc_end_deg - 0.5
-            ):
+            if lobe_start_deg <= outer_arc_start_deg + 0.5 or lobe_end_deg >= outer_arc_end_deg - 0.5:
                 raise ValueError(
                     f"Reinforced outer lobe ([{lobe_start_deg:.1f}°, {lobe_end_deg:.1f}°]) "
                     f"extends into the C-opening jaws ([{outer_arc_start_deg:.1f}°, "
@@ -687,9 +708,7 @@ def create_c_clip(params: CClipParams) -> Part:
         else:
             remaining_spine = wall_thickness - notch.depth
 
-    cos_gamma_in = max(
-        -0.999, min(0.999, t_in_arc_x * dx_in_jaw + t_in_arc_y * dy_in_jaw)
-    )
+    cos_gamma_in = max(-0.999, min(0.999, t_in_arc_x * dx_in_jaw + t_in_arc_y * dy_in_jaw))
     k_in = 1.0 / math.tan(math.acos(cos_gamma_in) / 2.0)
     max_inner_by_jaw = (jaw_chord_len * 0.45) / max(k_in, 1e-6)
     eff_inner_fillet = (
@@ -800,10 +819,7 @@ def create_c_clip(params: CClipParams) -> Part:
                         expected_entry_pts.append((gx, gy))
 
                     notch_verts = profile.vertices().filter_by(
-                        lambda v: any(
-                            math.hypot(v.X - px, v.Y - py) < 0.05
-                            for px, py in expected_entry_pts
-                        )
+                        lambda v: any(math.hypot(v.X - px, v.Y - py) < 0.05 for px, py in expected_entry_pts)
                     )
                     if len(notch_verts) > 0:
                         fillet(notch_verts, radius=eff_notch_fillet)
@@ -811,10 +827,7 @@ def create_c_clip(params: CClipParams) -> Part:
             # 4. Round C-opening inner jaw transitions (outer tips already have exact tangent nose arcs)
             if eff_inner_fillet > 1e-3:
                 inner_verts = profile.vertices().filter_by(
-                    lambda v: any(
-                        math.hypot(v.X - px, v.Y - py) < 0.05
-                        for px, py in ((x_in, -y_in), (x_in, y_in))
-                    )
+                    lambda v: any(math.hypot(v.X - px, v.Y - py) < 0.05 for px, py in ((x_in, -y_in), (x_in, y_in)))
                 )
                 if len(inner_verts) > 0:
                     fillet(inner_verts, radius=eff_inner_fillet)
@@ -852,10 +865,7 @@ def export_filename(params: CClipParams) -> str:
         variant = "reinforced"
     else:
         variant = "notch"
-    return (
-        f"c_clip_{core.inside_diameter:g}x"
-        f"{core.outside_diameter:g}x{core.thickness:g}mm_{variant}"
-    )
+    return f"c_clip_{core.inside_diameter:g}x{core.outside_diameter:g}x{core.thickness:g}mm_{variant}"
 
 
 if __name__ == "__main__":

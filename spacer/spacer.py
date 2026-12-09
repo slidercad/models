@@ -16,15 +16,16 @@ Unified Leg Architecture:
 """
 
 from dataclasses import dataclass
-from typing import List, Literal, Optional
+from typing import Literal
+
 from build123d import *
 from slidercad import default_preset, group, param, param_list
 
 # ==============================================================================
 # Standardized Export Configuration
 # ==============================================================================
-EXPORT_STL: bool = False     # Save .stl to repo-root exports/ (default: False)
-EXPORT_STEP: bool = False    # Save .step to repo-root exports/ (default: False)
+EXPORT_STL: bool = False  # Save .stl to repo-root exports/ (default: False)
+EXPORT_STEP: bool = False  # Save .step to repo-root exports/ (default: False)
 
 
 @dataclass
@@ -42,7 +43,8 @@ class SpacerCutout:
     offset: float = param(
         0.0,
         desc="Distance inward from start/end, or +/- shift from center",
-        unit="mm", step=1.0,
+        unit="mm",
+        step=1.0,
     )
     v_align: Literal["top", "center", "bottom"] = param(
         "top",
@@ -53,17 +55,24 @@ class SpacerCutout:
         0.0,
         label="Vertical Offset",
         desc="Distance inward from top/bottom (0 = edge notch; > 0 = closed hole), or +/- shift from center",
-        unit="mm", step=1.0,
+        unit="mm",
+        step=1.0,
     )
     length: float = param(
         50.0,
         desc="Length of the cutout along the leg",
-        unit="mm", min=1.0, max=300.0, step=1.0,
+        unit="mm",
+        min=1.0,
+        max=300.0,
+        step=1.0,
     )
     height: float = param(
         20.0,
         desc="Vertical height of the cutout",
-        unit="mm", min=1.0, max=150.0, step=1.0,
+        unit="mm",
+        min=1.0,
+        max=150.0,
+        step=1.0,
     )
     shape: Literal["rectangle", "circle", "chamfer"] = param(
         "rectangle",
@@ -72,21 +81,30 @@ class SpacerCutout:
     radius: float = param(
         0.0,
         desc="Inside corner fillet (rectangle), circle radius (circle; 0 = auto), or ramp width (chamfer; 0 = 45°)",
-        unit="mm", min=0.0, max=50.0, step=0.5,
+        unit="mm",
+        min=0.0,
+        max=50.0,
+        step=0.5,
     )
     entry_radius: float = param(
         0.0,
         desc="Rounds/bevels the 90° corners where an edge cutout meets the top or bottom border",
-        unit="mm", min=0.0, max=20.0, step=0.5,
+        unit="mm",
+        min=0.0,
+        max=20.0,
+        step=0.5,
     )
     entry_treatment: Literal["fillet", "chamfer"] = param(
         "fillet",
         desc="Profile applied to entry radius corners",
     )
-    depth: Optional[float] = param(
+    depth: float | None = param(
         None,
         desc="Cut depth through spacer thickness (Auto = full through-cut)",
-        unit="mm", min=0.5, max=80.0, step=0.5,
+        unit="mm",
+        min=0.5,
+        max=80.0,
+        step=0.5,
     )
     side: Literal["outer", "inner"] = param(
         "outer",
@@ -101,27 +119,42 @@ class CoreParams:
     height: float = param(
         56.0,
         desc="Spacer height (Z dimension)",
-        unit="mm", min=2.0, max=150.0, step=1.0,
+        unit="mm",
+        min=2.0,
+        max=150.0,
+        step=1.0,
     )
     leg_x_length: float = param(
         0.0,
         desc="Length along X wall (0 = omit leg)",
-        unit="mm", min=0.0, max=350.0, step=1.0,
+        unit="mm",
+        min=0.0,
+        max=350.0,
+        step=1.0,
     )
     leg_x_width: float = param(
         15.0,
         desc="Thickness of X leg",
-        unit="mm", min=3.0, max=80.0, step=0.5,
+        unit="mm",
+        min=3.0,
+        max=80.0,
+        step=0.5,
     )
     leg_y_length: float = param(
         238.0,
         desc="Length along Y wall (0 = omit leg)",
-        unit="mm", min=0.0, max=350.0, step=1.0,
+        unit="mm",
+        min=0.0,
+        max=350.0,
+        step=1.0,
     )
     leg_y_width: float = param(
         15.0,
         desc="Thickness of Y leg",
-        unit="mm", min=3.0, max=80.0, step=0.5,
+        unit="mm",
+        min=3.0,
+        max=80.0,
+        step=0.5,
     )
 
 
@@ -164,27 +197,42 @@ class EdgeTreatmentParams:
     corner_radius: float = param(
         2.0,
         desc="General vertical corner radius",
-        unit="mm", min=0.0, max=20.0, step=0.5,
+        unit="mm",
+        min=0.0,
+        max=20.0,
+        step=0.5,
     )
-    outer_corner_radius: Optional[float] = param(
+    outer_corner_radius: float | None = param(
         None,
         desc="Outer junction corner radius (Auto = corner radius)",
-        unit="mm", min=0.0, max=20.0, step=0.5,
+        unit="mm",
+        min=0.0,
+        max=20.0,
+        step=0.5,
     )
-    inner_corner_radius: Optional[float] = param(
+    inner_corner_radius: float | None = param(
         4.0,
         desc="Inside junction corner radius (Auto = corner radius)",
-        unit="mm", min=0.0, max=20.0, step=0.5,
+        unit="mm",
+        min=0.0,
+        max=20.0,
+        step=0.5,
     )
     end_corner_radius: float = param(
         0.0,
         desc="Mating arm end corner radius (0 = flush butt-joint)",
-        unit="mm", min=0.0, max=10.0, step=0.5,
+        unit="mm",
+        min=0.0,
+        max=10.0,
+        step=0.5,
     )
     edge_radius: float = param(
         1.0,
         desc="Top perimeter edge fillet/chamfer size",
-        unit="mm", min=0.0, max=8.0, step=0.2,
+        unit="mm",
+        min=0.0,
+        max=8.0,
+        step=0.2,
     )
     edge_treatment: Literal["fillet", "chamfer"] = param(
         "fillet",
@@ -203,12 +251,18 @@ class HollowParams:
     wall_thickness: float = param(
         2.0,
         desc="Side wall thickness when hollowed",
-        unit="mm", min=1.0, max=8.0, step=0.2,
+        unit="mm",
+        min=1.0,
+        max=8.0,
+        step=0.2,
     )
     top_thickness: float = param(
         2.0,
         desc="Top solid roof thickness when hollowed",
-        unit="mm", min=1.0, max=8.0, step=0.2,
+        unit="mm",
+        min=1.0,
+        max=8.0,
+        step=0.2,
     )
 
 
@@ -223,12 +277,18 @@ class FingerNotchParams:
     radius: float = param(
         12.0,
         desc="Spherical scoop cutter radius",
-        unit="mm", min=4.0, max=30.0, step=0.5,
+        unit="mm",
+        min=4.0,
+        max=30.0,
+        step=0.5,
     )
     depth: float = param(
         2.5,
         desc="Scoop recess depth from top surface",
-        unit="mm", min=0.5, max=10.0, step=0.2,
+        unit="mm",
+        min=0.5,
+        max=10.0,
+        step=0.2,
     )
 
 
@@ -240,7 +300,7 @@ class CutoutsParams:
         False,
         desc="Apply configured leg notches and cutouts",
     )
-    items: List[SpacerCutout] = param_list(
+    items: list[SpacerCutout] = param_list(
         lambda: [
             SpacerCutout(
                 leg="x",
@@ -305,10 +365,7 @@ def _apply_cutout(
 
     shape = cutout.shape.strip().lower()
     if shape not in ("rectangle", "rect", "square", "circle", "round", "arc", "chamfer", "trapezoid", "ramp"):
-        raise ValueError(
-            f"Invalid cutout shape '{cutout.shape}'. "
-            "Expected 'rectangle', 'circle', or 'chamfer'."
-        )
+        raise ValueError(f"Invalid cutout shape '{cutout.shape}'. Expected 'rectangle', 'circle', or 'chamfer'.")
 
     side = cutout.side.strip().lower()
     if side not in ("outer", "inner"):
@@ -372,8 +429,8 @@ def _apply_cutout(
         sketch_plane = Plane(origin=(d_start, 0.0, 0.0), x_dir=(0, 1, 0), z_dir=(1, 0, 0))
 
     z_pad = max(2.0, cutout.radius + 1.0, cutout.entry_radius + 1.0)
-    mouth_u0: Optional[float] = None
-    mouth_u1: Optional[float] = None
+    mouth_u0: float | None = None
+    mouth_u1: float | None = None
     avail_entry_h = 0.0
 
     with BuildSketch(sketch_plane) as sk_cut:
@@ -394,9 +451,7 @@ def _apply_cutout(
                 avail_entry_h = max(0.0, (h - z_bot) - eff_r - 0.05)
             elif open_bottom:
                 eff_r = (
-                    max(0.0, min(cutout.radius, cutout.length / 2.0 - 0.05, z_top - 0.05))
-                    if cutout.radius > 0
-                    else 0.0
+                    max(0.0, min(cutout.radius, cutout.length / 2.0 - 0.05, z_top - 0.05)) if cutout.radius > 0 else 0.0
                 )
                 rect_h = z_top + z_pad
                 v_center = z_top - rect_h / 2.0
@@ -595,13 +650,11 @@ def create_spacer(params: SpacerParams) -> Solid:
     h = core.height
 
     if lx <= 0 and ly <= 0:
-        raise ValueError(
-            "At least one of leg_x_length or leg_y_length must be strictly greater than 0."
-        )
+        raise ValueError("At least one of leg_x_length or leg_y_length must be strictly greater than 0.")
     if h <= 0:
         raise ValueError(f"Height must be positive: got height={h}")
 
-    is_junction = (lx > 0 and ly > 0)
+    is_junction = lx > 0 and ly > 0
     x0 = 0.0
     y0 = 0.0
 
@@ -635,13 +688,17 @@ def create_spacer(params: SpacerParams) -> Solid:
                 with Locations((x0, 0.0)):
                     Rectangle(wy, ly, align=(Align.MIN, Align.MIN))
             elif lx > 0:
-                eff_cr = max(0.0, min(edges.corner_radius, min(lx, wx) / 2.0 - 0.05)) if edges.corner_radius > 0 else 0.0
+                eff_cr = (
+                    max(0.0, min(edges.corner_radius, min(lx, wx) / 2.0 - 0.05)) if edges.corner_radius > 0 else 0.0
+                )
                 if eff_cr > 0.05:
                     RectangleRounded(lx, wx, radius=eff_cr, align=(Align.MIN, Align.MIN))
                 else:
                     Rectangle(lx, wx, align=(Align.MIN, Align.MIN))
             else:
-                eff_cr = max(0.0, min(edges.corner_radius, min(ly, wy) / 2.0 - 0.05)) if edges.corner_radius > 0 else 0.0
+                eff_cr = (
+                    max(0.0, min(edges.corner_radius, min(ly, wy) / 2.0 - 0.05)) if edges.corner_radius > 0 else 0.0
+                )
                 if eff_cr > 0.05:
                     RectangleRounded(wy, ly, radius=eff_cr, align=(Align.MIN, Align.MIN))
                 else:
@@ -704,7 +761,8 @@ def create_spacer(params: SpacerParams) -> Solid:
             if eff_rend > 0.05:
                 skip_pts = outer_pts + inner_pts
                 end_edges = [
-                    e for e in builder.edges().filter_by(Axis.Z)
+                    e
+                    for e in builder.edges().filter_by(Axis.Z)
                     if not _edge_matches(e, skip_pts)
                     and (
                         abs(e.center().X) < 1e-2
@@ -772,15 +830,11 @@ def create_spacer(params: SpacerParams) -> Solid:
 def export_filename(params: SpacerParams) -> str:
     """Return standardized lowercase filename stem (without extension) for exports."""
     c, j = params.core, params.junction
-    is_junction = (c.leg_x_length > 0 and c.leg_y_length > 0)
+    is_junction = c.leg_x_length > 0 and c.leg_y_length > 0
     if is_junction:
         dim_str = f"{int(c.leg_x_length)}x{int(c.leg_y_length)}x{int(c.height)}mm"
-        x0 = _resolve_leg_position(
-            j.leg_y_align, j.leg_y_offset, c.leg_x_length, c.leg_y_width, "leg_y"
-        )
-        y0 = _resolve_leg_position(
-            j.leg_x_align, j.leg_x_offset, c.leg_y_length, c.leg_x_width, "leg_x"
-        )
+        x0 = _resolve_leg_position(j.leg_y_align, j.leg_y_offset, c.leg_x_length, c.leg_y_width, "leg_y")
+        y0 = _resolve_leg_position(j.leg_x_align, j.leg_x_offset, c.leg_y_length, c.leg_x_width, "leg_x")
         mid_x = 1e-3 < x0 < (c.leg_x_length - c.leg_y_width - 1e-3)
         mid_y = 1e-3 < y0 < (c.leg_y_length - c.leg_x_width - 1e-3)
         if mid_x and mid_y:

@@ -10,7 +10,8 @@ rack is picked: 19-inch EIA-310 with cage nuts or threaded rails, or 10-inch.
 
 import math
 from dataclasses import dataclass
-from typing import List, Literal, Optional
+from typing import Literal
+
 from build123d import *
 from slidercad import default_preset, group, param, register_libraries
 
@@ -22,8 +23,8 @@ from specs.equipment_rack import EquipmentRackParams
 # Standardized Export Configuration
 # ==============================================================================
 MODEL_NAME: str = "Rack Bracket"
-EXPORT_STL: bool = False                # Save .stl to repo-root exports/ (default: False)
-EXPORT_STEP: bool = False               # Save .step to repo-root exports/ (default: False)
+EXPORT_STL: bool = False  # Save .stl to repo-root exports/ (default: False)
+EXPORT_STEP: bool = False  # Save .step to repo-root exports/ (default: False)
 
 
 @dataclass
@@ -34,37 +35,58 @@ class CoreParams:
         2,
         label="Rack Units",
         desc="Number of rack units (1U, 2U, 3U, ...)",
-        unit="U", min=1, max=6, step=1,
+        unit="U",
+        min=1,
+        max=6,
+        step=1,
     )
     height_margin: float = param(
         1.2,
         desc="Subtracted clearance for clean rack stacking",
-        unit="mm", min=0.0, max=4.0, step=0.1,
+        unit="mm",
+        min=0.0,
+        max=4.0,
+        step=0.1,
     )
     bracket_length: float = param(
         150.0,
         desc="Side plate depth along rack",
-        unit="mm", min=40.0, max=300.0, step=5.0,
+        unit="mm",
+        min=40.0,
+        max=300.0,
+        step=5.0,
     )
     front_flange_width: float = param(
         20.0,
         desc="Front mounting ear width",
-        unit="mm", min=15.0, max=40.0, step=1.0,
+        unit="mm",
+        min=15.0,
+        max=40.0,
+        step=1.0,
     )
     thickness: float = param(
         3.0,
         desc="Bracket wall thickness",
-        unit="mm", min=1.5, max=8.0, step=0.5,
+        unit="mm",
+        min=1.5,
+        max=8.0,
+        step=0.5,
     )
     inner_bend_radius: float = param(
         1.5,
         desc="Inside L-corner fillet radius",
-        unit="mm", min=0.0, max=5.0, step=0.5,
+        unit="mm",
+        min=0.0,
+        max=5.0,
+        step=0.5,
     )
     outer_corner_radius: float = param(
         1.5,
         desc="Rounding on the front ear and rear end corners (limited by wall thickness)",
-        unit="mm", min=0.0, max=5.0, step=0.5,
+        unit="mm",
+        min=0.0,
+        max=5.0,
+        step=0.5,
     )
 
 
@@ -79,34 +101,50 @@ class SideHolesParams:
     diameter: float = param(
         3.3,
         desc="M4 thread-in pilot hole diameter",
-        unit="mm", min=2.0, max=6.0, step=0.1,
+        unit="mm",
+        min=2.0,
+        max=6.0,
+        step=0.1,
     )
     spacing_x: float = param(
         25.0,
         label="Column Spacing (X)",
         desc="Horizontal spacing between hole columns",
-        unit="mm", min=10.0, max=60.0, step=1.0,
+        unit="mm",
+        min=10.0,
+        max=60.0,
+        step=1.0,
     )
     rear_offset: float = param(
         15.0,
         desc="Offset from rear edge to first column",
-        unit="mm", min=5.0, max=40.0, step=1.0,
+        unit="mm",
+        min=5.0,
+        max=40.0,
+        step=1.0,
     )
     min_front_clearance: float = param(
         10.0,
         desc="Minimum clearance before front bend",
-        unit="mm", min=5.0, max=30.0, step=1.0,
+        unit="mm",
+        min=5.0,
+        max=30.0,
+        step=1.0,
     )
     edge_offset: float = param(
         9.7,
         desc="Offset from top/bottom edges to outer rows",
-        unit="mm", min=5.0, max=20.0, step=0.5,
+        unit="mm",
+        min=5.0,
+        max=20.0,
+        step=0.5,
     )
-    rows: Optional[List[float]] = param(
+    rows: list[float] | None = param(
         None,
         desc="Explicit Z heights for side hole rows (Auto = calculated)",
         item_label="Row",
-        unit="mm", step=0.5,
+        unit="mm",
+        step=0.5,
     )
 
 
@@ -124,28 +162,44 @@ class CutoutParams:
         desc="Centre the window on the side hole columns instead of the free plate span",
         when={"style": ["hex", "window"], "side_holes.enabled": True},
     )
-    width: Optional[float] = param(
+    width: float | None = param(
         None,
         label="Window Width",
         desc="Overall window width (Auto = outer edge to outer edge of the end screw holes)",
-        unit="mm", min=10.0, max=400.0, step=0.5, when={"style": ["hex", "window"]},
+        unit="mm",
+        min=10.0,
+        max=400.0,
+        step=0.5,
+        when={"style": ["hex", "window"]},
     )
     offset_x: float = param(
         0.0,
         label="Window X Offset",
         desc="Shift the window along the bracket from its anchor",
-        unit="mm", min=-150.0, max=150.0, step=0.5, when={"style": ["hex", "window"]},
+        unit="mm",
+        min=-150.0,
+        max=150.0,
+        step=0.5,
+        when={"style": ["hex", "window"]},
     )
     margin_z: float = param(
         15.0,
         label="Z Margin",
         desc="Solid margin reserved at top & bottom",
-        unit="mm", min=6.0, max=30.0, step=0.5, when={"style": ["hex", "window"]},
+        unit="mm",
+        min=6.0,
+        max=30.0,
+        step=0.5,
+        when={"style": ["hex", "window"]},
     )
     corner_radius: float = param(
         1.0,
         desc="Corner radius of cutout window",
-        unit="mm", min=0.0, max=10.0, step=0.5, when={"style": ["hex", "window"]},
+        unit="mm",
+        min=0.0,
+        max=10.0,
+        step=0.5,
+        when={"style": ["hex", "window"]},
     )
     snap_to_cells: bool = param(
         True,
@@ -156,12 +210,20 @@ class CutoutParams:
     hex_radius: float = param(
         4.5,
         desc="Circumradius of hex cutouts",
-        unit="mm", min=2.0, max=12.0, step=0.5, when={"style": "hex"},
+        unit="mm",
+        min=2.0,
+        max=12.0,
+        step=0.5,
+        when={"style": "hex"},
     )
     hex_wall_thickness: float = param(
         1.5,
         desc="Wall thickness between hex flats",
-        unit="mm", min=0.8, max=5.0, step=0.1, when={"style": "hex"},
+        unit="mm",
+        min=0.8,
+        max=5.0,
+        step=0.1,
+        when={"style": "hex"},
     )
     hex_stagger_z: bool = param(
         False,
@@ -173,19 +235,30 @@ class CutoutParams:
         0.0,
         label="Hex Offset X",
         desc="Shift the honeycomb lattice sideways from the window centre",
-        unit="mm", min=-20.0, max=20.0, step=0.25, when={"style": "hex"},
+        unit="mm",
+        min=-20.0,
+        max=20.0,
+        step=0.25,
+        when={"style": "hex"},
     )
     hex_offset_z: float = param(
         0.0,
         label="Hex Offset Z",
         desc="Shift the honeycomb lattice vertically from the window centre",
-        unit="mm", min=-20.0, max=20.0, step=0.25, when={"style": "hex"},
+        unit="mm",
+        min=-20.0,
+        max=20.0,
+        step=0.25,
+        when={"style": "hex"},
     )
     hex_min_cell: float = param(
         0.25,
         label="Min Cell Fraction",
         desc="Discard edge cells smaller than this fraction of a whole hex",
-        min=0.0, max=1.0, step=0.05, when={"style": "hex"},
+        min=0.0,
+        max=1.0,
+        step=0.05,
+        when={"style": "hex"},
     )
 
 
@@ -197,18 +270,27 @@ class RackSlotsParams:
         9.5,
         label="Slot Length",
         desc="Overall slot length across the ear, which takes up rail spacing tolerance",
-        unit="mm", min=5.0, max=15.0, step=0.5,
+        unit="mm",
+        min=5.0,
+        max=15.0,
+        step=0.5,
     )
     clearance: float = param(
         0.5,
         desc="Slot height over the rack screw diameter",
-        unit="mm", min=0.0, max=2.0, step=0.1,
+        unit="mm",
+        min=0.0,
+        max=2.0,
+        step=0.1,
     )
     x_center: float = param(
         10.0,
         label="Slot X Center",
         desc="Center position on front flange",
-        unit="mm", min=5.0, max=25.0, step=0.5,
+        unit="mm",
+        min=5.0,
+        max=25.0,
+        step=0.5,
     )
     single_slot_1u: bool = param(
         False,
@@ -216,12 +298,13 @@ class RackSlotsParams:
         desc="Center 1 slot for 1U instead of 2 EIA-310 end slots",
         when={"core.u_count": 1},
     )
-    z_positions: Optional[List[float]] = param(
+    z_positions: list[float] | None = param(
         None,
         label="Z Positions",
         desc="Explicit Z heights for rack slots (Auto = on the rail holes)",
         item_label="Slot Z",
-        unit="mm", step=0.5,
+        unit="mm",
+        step=0.5,
     )
 
 
@@ -364,8 +447,8 @@ def _build_hex_wires(
 
     # Lattice phase: a row (or, staggered, a gap) on the window centreline, then nudged.
     base_z = offset_z + (pitch_z / 2.0 if stagger_z else 0.0)
-    rows = int(math.ceil((half_h + hex_half_z + abs(base_z)) / pitch_z))
-    cols = int(math.ceil((half_w + hex_half_x + abs(offset_x) + pitch_x) / pitch_x))
+    rows = math.ceil((half_h + hex_half_z + abs(base_z)) / pitch_z)
+    cols = math.ceil((half_w + hex_half_x + abs(offset_x) + pitch_x) / pitch_x)
 
     wires: list[Wire] = []
     corner_hex_2d: list[list[tuple[float, float]]] = []
@@ -503,8 +586,10 @@ def _build_l_profile_solid(
 
         # Selected after the bend fillet, which rebuilds the face and its vertices.
         outer_verts = profile.vertices().filter_by(
-            lambda v: (abs(v.X - core.bracket_length) < 0.01 and abs(v.Y) < 0.01)
-            or (abs(v.X) < 0.01 and abs(v.Y - core.front_flange_width) < 0.01)
+            lambda v: (
+                (abs(v.X - core.bracket_length) < 0.01 and abs(v.Y) < 0.01)
+                or (abs(v.X) < 0.01 and abs(v.Y - core.front_flange_width) < 0.01)
+            )
         )
         if _corner_radius(core) > 0 and len(outer_verts) > 0:
             fillet(outer_verts, radius=_corner_radius(core))
@@ -699,9 +784,10 @@ def create_rack_bracket(params: RackBracketParams) -> Part:
         slab_face = Face(slab_outer, inner_wires=all_inner_wires)
         slab_solid = extrude(slab_face, amount=core.thickness, dir=(0, 1, 0))
         if _corner_radius(core) > 0:
-            rear_edge = slab_solid.edges().filter_by(Axis.Z).filter_by(
-                lambda e: abs(e.center().X - core.bracket_length) < 0.01
-                and abs(e.center().Y) < 0.01
+            rear_edge = (
+                slab_solid.edges()
+                .filter_by(Axis.Z)
+                .filter_by(lambda e: abs(e.center().X - core.bracket_length) < 0.01 and abs(e.center().Y) < 0.01)
             )
             slab_solid = slab_solid.fillet(_corner_radius(core), rear_edge)
 

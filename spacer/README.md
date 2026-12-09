@@ -74,8 +74,8 @@ When enabled, `.stl` and `.step` files are saved to the gitignored repo-root `ex
 At the top of `spacer.py`, exports can be toggled using standard configuration variables:
 
 ```python
-EXPORT_STL: bool = False     # Save .stl to repo-root exports/ (default: False)
-EXPORT_STEP: bool = False    # Save .step to repo-root exports/ (default: False)
+EXPORT_STL: bool = False  # Save .stl to repo-root exports/ (default: False)
+EXPORT_STEP: bool = False  # Save .step to repo-root exports/ (default: False)
 ```
 
 ---
@@ -86,31 +86,42 @@ Run from the repository root.
 
 ```python
 from spacer.spacer import (
-    CoreParams, CutoutsParams, JunctionParams, SpacerCutout, SpacerParams,
+    CoreParams,
+    CutoutsParams,
+    JunctionParams,
+    SpacerCutout,
+    SpacerParams,
     create_spacer,
 )
 
 # 1. Mirrored corner piece with a lock clearance notch
-corner_spacer = create_spacer(SpacerParams(
-    core=CoreParams(leg_x_length=180.0, leg_y_length=238.0),
-    junction=JunctionParams(mirror_x=True),
-    cutouts=CutoutsParams(
-        enabled=True,
-        items=[SpacerCutout(leg="x", align="end", offset=15.0, length=50.0,
-                            height=16.0, radius=3.0, entry_radius=3.0)],
-    ),
-))
+corner_spacer = create_spacer(
+    SpacerParams(
+        core=CoreParams(leg_x_length=180.0, leg_y_length=238.0),
+        junction=JunctionParams(mirror_x=True),
+        cutouts=CutoutsParams(
+            enabled=True,
+            items=[
+                SpacerCutout(leg="x", align="end", offset=15.0, length=50.0, height=16.0, radius=3.0, entry_radius=3.0)
+            ],
+        ),
+    )
+)
 
 # 2. Centered T-shape spacer
-t_spacer = create_spacer(SpacerParams(
-    core=CoreParams(height=40.0, leg_x_length=180.0, leg_y_length=120.0),
-    junction=JunctionParams(leg_y_align="center"),
-))
+t_spacer = create_spacer(
+    SpacerParams(
+        core=CoreParams(height=40.0, leg_x_length=180.0, leg_y_length=120.0),
+        junction=JunctionParams(leg_y_align="center"),
+    )
+)
 
 # 3. Straight spacer (leg_y_length = 0 omits Leg Y)
-straight_spacer = create_spacer(SpacerParams(
-    core=CoreParams(height=12.0, leg_x_length=150.0, leg_x_width=15.5, leg_y_length=0.0),
-))
+straight_spacer = create_spacer(
+    SpacerParams(
+        core=CoreParams(height=12.0, leg_x_length=150.0, leg_x_width=15.5, leg_y_length=0.0),
+    )
+)
 ```
 
 ---

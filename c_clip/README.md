@@ -54,8 +54,8 @@ python3 c_clip.py
 Toggle export flags at the top of `c_clip.py` to generate STEP and STL files into the gitignored repo-root `exports/` folder:
 
 ```python
-EXPORT_STL: bool = False      # Save .stl to repo-root exports/ (default: False)
-EXPORT_STEP: bool = False     # Save .step to repo-root exports/ (default: False)
+EXPORT_STL: bool = False  # Save .stl to repo-root exports/ (default: False)
+EXPORT_STEP: bool = False  # Save .step to repo-root exports/ (default: False)
 ```
 
 ### Python API Example

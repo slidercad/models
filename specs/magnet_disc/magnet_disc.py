@@ -24,8 +24,8 @@ from slidercad import default_preset, param
 # ==============================================================================
 # Standardized Export Configuration
 # ==============================================================================
-EXPORT_STL: bool = False      # Save .stl to repo-root exports/ (default: False)
-EXPORT_STEP: bool = False     # Save .step to repo-root exports/ (default: False)
+EXPORT_STL: bool = False  # Save .stl to repo-root exports/ (default: False)
+EXPORT_STEP: bool = False  # Save .step to repo-root exports/ (default: False)
 
 
 @default_preset(
@@ -39,12 +39,18 @@ class MagnetDiscParams:
     diameter: float = param(
         6.0,
         desc="Magnet diameter, as measured",
-        unit="mm", min=2.0, max=30.0, step=0.01,
+        unit="mm",
+        min=2.0,
+        max=30.0,
+        step=0.01,
     )
     thickness: float = param(
         2.0,
         desc="Magnet thickness, as measured",
-        unit="mm", min=0.5, max=10.0, step=0.01,
+        unit="mm",
+        min=0.5,
+        max=10.0,
+        step=0.01,
     )
 
 

@@ -39,8 +39,8 @@ from slidercad import default_preset, param
 # ==============================================================================
 # Standardized Export Configuration
 # ==============================================================================
-EXPORT_STL: bool = False      # Save .stl to repo-root exports/ (default: False)
-EXPORT_STEP: bool = False     # Save .step to repo-root exports/ (default: False)
+EXPORT_STL: bool = False  # Save .stl to repo-root exports/ (default: False)
+EXPORT_STEP: bool = False  # Save .step to repo-root exports/ (default: False)
 
 HOLES_PER_UNIT: int = 3
 
@@ -56,39 +56,60 @@ class EquipmentRackParams:
     panel_width: float = param(
         482.6,
         desc="Overall front panel width, ear tip to ear tip (19 in = 482.6, 10 in = 254.0)",
-        unit="mm", min=150.0, max=600.0, step=0.1,
+        unit="mm",
+        min=150.0,
+        max=600.0,
+        step=0.1,
     )
     hole_spacing: float = param(
         465.1,
         desc="Centre-to-centre distance between the left and right mounting holes (19 in = 465.1, 10 in = 236.5)",
-        unit="mm", min=120.0, max=580.0, step=0.1,
+        unit="mm",
+        min=120.0,
+        max=580.0,
+        step=0.1,
     )
     rail_opening: float = param(
         450.0,
         desc="Clear width between the rails: the most anything behind a panel can be (19 in = 450, 10 in = 222.3)",
-        unit="mm", min=100.0, max=560.0, step=0.1,
+        unit="mm",
+        min=100.0,
+        max=560.0,
+        step=0.1,
     )
     unit_height: float = param(
         44.45,
         label="1U Height",
         desc="Height of one rack unit (1.75 in)",
-        unit="mm", min=40.0, max=50.0, step=0.01,
+        unit="mm",
+        min=40.0,
+        max=50.0,
+        step=0.01,
     )
     hole_offset: float = param(
         6.35,
         label="First Hole Height",
         desc="Height of a unit's lowest hole above the unit's bottom edge (1/4 in)",
-        unit="mm", min=2.0, max=12.0, step=0.01,
+        unit="mm",
+        min=2.0,
+        max=12.0,
+        step=0.01,
     )
     hole_pitch: float = param(
         15.875,
         desc="Distance between the three holes within one unit (5/8 in)",
-        unit="mm", min=10.0, max=20.0, step=0.005,
+        unit="mm",
+        min=10.0,
+        max=20.0,
+        step=0.005,
     )
     screw_diameter: float = param(
         6.0,
         desc="Major diameter of the rack screws (M6 = 6.0, M5 = 5.0, 12-24 = 5.49, 10-32 = 4.83)",
-        unit="mm", min=3.0, max=8.0, step=0.01,
+        unit="mm",
+        min=3.0,
+        max=8.0,
+        step=0.01,
     )
     rail_holes: Literal["square", "threaded"] = param(
         "square",
@@ -97,7 +118,10 @@ class EquipmentRackParams:
     square_hole_size: float = param(
         9.5,
         desc="Side of a square cage-nut hole",
-        unit="mm", min=6.0, max=12.0, step=0.05,
+        unit="mm",
+        min=6.0,
+        max=12.0,
+        step=0.05,
         when={"rail_holes": "square"},
     )
 
@@ -127,11 +151,7 @@ def create_equipment_rack(
     outer = max(params.panel_width / 2.0, params.hole_spacing / 2.0 + params.square_hole_size)
     rail_width = outer - inner
     rail_x = inner + rail_width / 2.0
-    hole_sites = [
-        (side * params.hole_spacing / 2.0, z)
-        for side in (-1.0, 1.0)
-        for z in params.hole_heights(units)
-    ]
+    hole_sites = [(side * params.hole_spacing / 2.0, z) for side in (-1.0, 1.0) for z in params.hole_heights(units)]
 
     with BuildPart() as rails:
         with Locations((-rail_x, 0.0, 0.0), (rail_x, 0.0, 0.0)):
