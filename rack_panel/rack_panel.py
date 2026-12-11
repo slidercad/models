@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from build123d import *
-from slidercad import default_preset, group, param, register_libraries
+from slidercad import base_preset, group, param, register_libraries
 
 register_libraries(__file__)
 
@@ -174,7 +174,7 @@ class VentParams:
     )
 
 
-@default_preset(
+@base_preset(
     "1U Blank Panel",
     desc="1U blank panel with stiffening ribs, for a 19-inch rack with M6 cage nuts",
 )

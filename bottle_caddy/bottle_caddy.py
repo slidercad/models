@@ -25,7 +25,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from build123d import *
-from slidercad import default_preset, group, param, register_libraries
+from slidercad import base_preset, group, param, register_libraries
 
 register_libraries(__file__)
 
@@ -301,7 +301,7 @@ class CaseMagnetParams:
     )
 
 
-@default_preset(
+@base_preset(
     "2oz Bottle 6-Pack - Flat Base",
     desc="Flat-base pit caddy sized for 6 TLR brand 2oz shock oil bottles (~35 mm OD) with label-viewing windows",
 )

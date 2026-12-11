@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from build123d import *
-from slidercad import default_preset, group, param, param_list
+from slidercad import base_preset, group, param, param_list
 
 # ==============================================================================
 # Standardized Export Configuration
@@ -318,7 +318,7 @@ class CutoutsParams:
     )
 
 
-@default_preset("Penn Elcom Straight", desc="238 x 15 x 56 mm straight drawer side spacer")
+@base_preset("Penn Elcom Straight", desc="238 x 15 x 56 mm straight drawer side spacer")
 @dataclass
 class SpacerParams:
     """Single source of truth parameters for parametric spacers."""

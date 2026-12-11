@@ -21,7 +21,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from build123d import *
-from slidercad import default_preset, group, param
+from slidercad import base_preset, group, param
 
 # ==============================================================================
 # Standardized Export Configuration
@@ -220,7 +220,7 @@ class GripGroovesParams:
     )
 
 
-@default_preset("12 mm Rod Cap", desc="12 mm metric shaft end cap with rounded flange")
+@base_preset("12 mm Rod Cap", desc="12 mm metric shaft end cap with rounded flange")
 @dataclass
 class ShaftEndCapParams:
     """Parameters for the parametric shaft end cap."""

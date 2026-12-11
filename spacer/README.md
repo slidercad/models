@@ -128,7 +128,7 @@ straight_spacer = create_spacer(
 
 ## Parameter Reference (`SpacerParams`)
 
-The default preset is a straight 238 × 15 × 56 mm Leg Y spacer.
+The base preset is a straight 238 × 15 × 56 mm Leg Y spacer.
 
 | Parameter | Default | Description |
 | :--- | :--- | :--- |

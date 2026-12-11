@@ -1,5 +1,5 @@
 {
-  "default": {
+  "base": {
     "verification": {
       "status": "verified"
     }
@@ -40,7 +40,7 @@
         "status": "verified"
       },
       "component_presets": {
-        "gridfinity_base": "default"
+        "gridfinity_base": "base"
       }
     },
     "2oz_bottle_7_pack_honeycomb": {

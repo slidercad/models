@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from build123d import *
-from slidercad import default_preset, group, param, register_libraries
+from slidercad import base_preset, group, param, register_libraries
 
 register_libraries(__file__)
 
@@ -308,7 +308,7 @@ class RackSlotsParams:
     )
 
 
-@default_preset(
+@base_preset(
     "2U Bracket - Hex Cutout",
     desc="2U rackmount L-bracket with honeycomb ventilation, for a 19-inch rack with M6 cage nuts",
 )

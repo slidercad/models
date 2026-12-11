@@ -34,7 +34,7 @@ from build123d import (
     Rectangle,
     extrude,
 )
-from slidercad import default_preset, param
+from slidercad import base_preset, param
 
 # ==============================================================================
 # Standardized Export Configuration
@@ -45,7 +45,7 @@ EXPORT_STEP: bool = False  # Save .step to repo-root exports/ (default: False)
 HOLES_PER_UNIT: int = 3
 
 
-@default_preset(
+@base_preset(
     "19-inch EIA-310 - M6 Cage Nuts",
     desc="Standard 19-inch rack with square rail holes for M6 cage nuts",
 )

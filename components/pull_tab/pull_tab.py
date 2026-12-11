@@ -21,7 +21,7 @@ import math
 from dataclasses import dataclass
 
 from build123d import *
-from slidercad import default_preset, param
+from slidercad import base_preset, param
 
 # ==============================================================================
 # SliderCAD Discovery
@@ -35,7 +35,7 @@ EXPORT_STL: bool = False  # Save .stl to repo-root exports/ (default: False)
 EXPORT_STEP: bool = False  # Save .step to repo-root exports/ (default: False)
 
 
-@default_preset(
+@base_preset(
     "Standard Flared (6 × 16 mm)",
     desc="Compact flared pull tab with grip ribs and 2 mm structural gusset",
 )

@@ -64,9 +64,9 @@ SKIP_DIRS = frozenset(
 )
 SKIP_ROOT_DIRS = frozenset({"exports", "tests", "test"})
 
-# A component_presets value of "default" means "no component preset", matching
+# A component_presets value of "base" means "no component preset", matching
 # SliderCAD's own resolution, so it is always valid.
-NO_COMPONENT_PRESET = "default"
+NO_COMPONENT_PRESET = "base"
 
 
 class ValidationError(Exception):

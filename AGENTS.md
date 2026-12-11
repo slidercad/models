@@ -29,7 +29,7 @@ The rules below are specific to this repository.
    - Moving a model renames it, since its ID is its path. Moving a file that something imports
      means updating the importers.
 2. **Use the `slidercad` Package:**
-   - Define parameters with `param(...)`, `param_list(...)`, `group(...)`, and `@default_preset(...)` from `slidercad` (`pip install slidercad`; bundled automatically by the SliderCAD app).
+   - Define parameters with `param(...)`, `param_list(...)`, `group(...)`, and `@base_preset(...)` from `slidercad` (`pip install slidercad`; bundled automatically by the SliderCAD app).
    - When a model imports local `components.*`, call `register_libraries(__file__)` before those imports so standalone `python <model>/<model>.py` runs cleanly (it is a no-op inside SliderCAD's worker).
    - In `__main__`, preview and export through `run_model(...)` (or `get_exports_dir(...)`) from `slidercad`.
 3. **Insert, Not Add:**

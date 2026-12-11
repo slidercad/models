@@ -19,7 +19,7 @@ import math
 from dataclasses import dataclass, replace
 
 from build123d import *
-from slidercad import default_preset, group, param
+from slidercad import base_preset, group, param
 
 MODEL_NAME: str = "C-Clip"
 
@@ -189,7 +189,7 @@ class EdgeChamferParams:
     )
 
 
-@default_preset(
+@base_preset(
     "Prusa Core One Spool Clip",
     desc="Retaining clip to prevent larger diameter filament spools from falling off the Prusa Core One/Core One L spool holder.",
 )

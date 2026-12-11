@@ -19,7 +19,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from build123d import *
-from slidercad import default_preset, group, param, register_libraries
+from slidercad import base_preset, group, param, register_libraries
 
 register_libraries(__file__)
 
@@ -248,7 +248,7 @@ class StackingRimParams:
     )
 
 
-@default_preset(
+@base_preset(
     "Beverage Can 12/16 oz (202 End)",
     desc="54 mm rim standard soda, beer, and sparkling water cans (TPU stretch-fit)",
 )
