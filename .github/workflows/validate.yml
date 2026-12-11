@@ -22,10 +22,14 @@ jobs:
         with:
           python-version: "3.12"
 
+      # The library tracks slidercad's main branch, not the PyPI release, so a change that needs a
+      # new SDK feature can land as soon as the app does. The CAD package range is the one the app
+      # installs and tests.
       - name: Install build123d and slidercad
         run: |
           python -m pip install --upgrade pip
-          python -m pip install "build123d>=0.12,<1.0" "slidercad>=0.1,<1.0"
+          python -m pip install -r https://raw.githubusercontent.com/slidercad/slidercad/main/internal/setup/cad-requirements.txt
+          python -m pip install "slidercad @ git+https://github.com/slidercad/slidercad@main#subdirectory=python"
 
       - name: Check formatting and lint (Ruff)
         run: |
