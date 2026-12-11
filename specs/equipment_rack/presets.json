@@ -1,24 +1,52 @@
 {
-  "base": {
-    "verification": {
-      "status": "unverified"
-    }
-  },
+  "preferred": "rack_19in_m6",
   "presets": {
+    "rack_19in_m6": {
+      "label": "19-inch EIA-310 - M6 Cage Nuts",
+      "description": "Standard 19-inch rack with square rail holes for M6 cage nuts",
+      "verification": {
+        "status": "unverified"
+      },
+      "params": {
+        "panel_width": 482.6,
+        "hole_spacing": 465.1,
+        "rail_opening": 450.0,
+        "unit_height": 44.45,
+        "hole_offset": 6.35,
+        "hole_pitch": 15.875,
+        "screw_diameter": 6.0,
+        "rail_holes": "square",
+        "square_hole_size": 9.5
+      }
+    },
     "eia_19_threaded_10_32": {
       "label": "19-inch EIA-310 - 10-32 Threaded",
       "description": "19-inch rack with round rail holes tapped 10-32, common on US audio and telecom racks",
       "params": {
+        "panel_width": 482.6,
+        "hole_spacing": 465.1,
+        "rail_opening": 450.0,
+        "unit_height": 44.45,
+        "hole_offset": 6.35,
+        "hole_pitch": 15.875,
+        "screw_diameter": 4.83,
         "rail_holes": "threaded",
-        "screw_diameter": 4.83
+        "square_hole_size": 9.5
       }
     },
     "eia_19_threaded_12_24": {
       "label": "19-inch EIA-310 - 12-24 Threaded",
       "description": "19-inch rack with round rail holes tapped 12-24, common on US network racks",
       "params": {
+        "panel_width": 482.6,
+        "hole_spacing": 465.1,
+        "rail_opening": 450.0,
+        "unit_height": 44.45,
+        "hole_offset": 6.35,
+        "hole_pitch": 15.875,
+        "screw_diameter": 5.49,
         "rail_holes": "threaded",
-        "screw_diameter": 5.49
+        "square_hole_size": 9.5
       }
     },
     "ten_inch_m6_cage_nuts": {
@@ -27,7 +55,13 @@
       "params": {
         "panel_width": 254.0,
         "hole_spacing": 236.5,
-        "rail_opening": 222.3
+        "rail_opening": 222.3,
+        "unit_height": 44.45,
+        "hole_offset": 6.35,
+        "hole_pitch": 15.875,
+        "screw_diameter": 6.0,
+        "rail_holes": "square",
+        "square_hole_size": 9.5
       }
     }
   }

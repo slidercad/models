@@ -33,7 +33,8 @@ from slidercad import group, param, register_libraries
 
 register_libraries(__file__)
 
-from specs.magnet_disc import MagnetDiscParams, create_magnet_disc
+from components.magnet import MagnetParams, create_magnet
+from specs.magnet_disc import MagnetDiscParams
 
 
 def _get_viewer():
@@ -569,7 +570,8 @@ def build_magnetic_label(params: MagneticLabelParams) -> GeneratedLabel:
 
     # 3. Magnet Solids (for visual preview and fit verification)
     magnet_solids: list[Solid] = [
-        create_magnet_disc(mag.magnet).solid().locate(Location((mx, my, 0.0))) for mx, my in magnet_coords
+        create_magnet(MagnetParams(magnet=mag.magnet)).solid().locate(Location((mx, my, 0.0)))
+        for mx, my in magnet_coords
     ]
 
     return GeneratedLabel(
@@ -600,7 +602,7 @@ def preview_magnetic_label(params: MagneticLabelParams) -> Compound | None:
     coords = calculate_magnet_positions(width, height, params)
     if not coords:
         return None
-    magnet = create_magnet_disc(params.magnets.magnet)
+    magnet = create_magnet(MagnetParams(magnet=params.magnets.magnet))
     return Compound(children=[Pos(x, y) * magnet for x, y in coords])
 
 

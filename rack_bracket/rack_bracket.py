@@ -318,6 +318,7 @@ class RackBracketParams:
 
     rack: EquipmentRackParams = group(
         EquipmentRackParams,
+        preset="rack_19in_m6",
         desc="The rack this bracket mounts in: sets the unit height, the slot positions and the screw size",
     )
     core: CoreParams = group(CoreParams)

@@ -23,6 +23,9 @@ What it checks, and why each one earns its place:
   preset key to "no overrides" and renders component defaults without warning,
   so a typo here is invisible at runtime.
 * **Every preset has a label.** It is what the UI puts in the preset list.
+* **A spec holds complete presets and no geometry.** It has no defaults and no Base, so
+  every preset must set every field, ``preferred`` must name one of its presets, and
+  nothing is built: its values are checked by constructing the dataclass from each preset.
 
 Deliberately not checked: the shape of ``presets.json`` beyond the keys used
 above, and the names of models, parameters or entrypoints. Those are layout, not
@@ -42,6 +45,8 @@ import typing
 from pathlib import Path
 from types import ModuleType
 from typing import Any
+
+from slidercad.params import is_spec
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -65,7 +70,7 @@ SKIP_DIRS = frozenset(
 SKIP_ROOT_DIRS = frozenset({"exports", "tests", "test"})
 
 # A component_presets value of "base" means "no component preset", matching
-# SliderCAD's own resolution, so it is always valid.
+# SliderCAD's own resolution, so it is always valid. A spec has no Base, so it is not valid there.
 NO_COMPONENT_PRESET = "base"
 
 
@@ -247,7 +252,11 @@ def apply_component_presets(instance: Any, refs: dict[str, Any] | None) -> Any:
             target = child
         cls = group_class(type(target), leaf)
         entry = presets_of(cls).get(str(wanted)) or {}
-        setattr(target, leaf, apply_params(cls(), entry.get("params"), f"{path}."))
+        if is_spec(cls):
+            # A spec has no defaults to start from: its preset is the whole value.
+            setattr(target, leaf, cls(**(entry.get("params") or {})))
+        else:
+            setattr(target, leaf, apply_params(cls(), entry.get("params"), f"{path}."))
     return instance
 
 
@@ -266,12 +275,30 @@ def check_component_references(label: str, params_cls: type, presets: dict[str, 
                     f"{label}:{preset_key}: component_presets path {path!r} is not a group of {params_cls.__name__}"
                 )
                 continue
-            if str(wanted) == NO_COMPONENT_PRESET:
+            if str(wanted) == NO_COMPONENT_PRESET and not is_spec(cls):
                 continue
             available = presets_of(cls)
             if str(wanted) not in available:
                 have = ", ".join(sorted(available)) or "none"
                 failures.append(f"{label}:{preset_key}: {cls.__name__} has no preset {wanted!r} (defines: {have})")
+    return failures
+
+
+def check_spec(label: str, directory: Path, params_cls: type, presets: dict[str, Any]) -> list[str]:
+    """Verify a spec has presets, each complete and labelled, and a preferred one that exists."""
+    failures: list[str] = []
+    if not presets:
+        return [f"{label}: a spec needs at least one preset, since it has no defaults"]
+    preferred = str(json.loads((directory / "presets.json").read_text(encoding="utf-8-sig")).get("preferred") or "")
+    if preferred not in presets:
+        failures.append(f"{label}: preferred {preferred!r} is not one of its presets")
+    for key, entry in presets.items():
+        if not str((entry or {}).get("label") or "").strip():
+            failures.append(f"{label}:{key}: preset has no label for the UI")
+        try:
+            params_cls(**((entry or {}).get("params") or {}))
+        except TypeError as exc:
+            failures.append(f"{label}:{key}: not a complete preset: {exc}")
     return failures
 
 
@@ -291,8 +318,13 @@ def main() -> int:
         try:
             presets = read_presets(directory)
             module = load_module(script)
-            entrypoint = find_entrypoint(module, directory.name)
             params_cls = find_params_class(module, directory.name)
+            if is_spec(params_cls):
+                spec_failures = check_spec(label, directory, params_cls, presets)
+                failures.extend(spec_failures)
+                print(f"{'FAIL' if spec_failures else 'ok  '} {label} [spec, {len(presets)} presets]")
+                continue
+            entrypoint = find_entrypoint(module, directory.name)
         except ValidationError as exc:
             failures.append(f"{label}: {exc}")
             print(f"FAIL {label}: {exc}")

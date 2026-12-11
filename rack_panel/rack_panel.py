@@ -23,7 +23,8 @@ from slidercad import base_preset, group, param, register_libraries
 
 register_libraries(__file__)
 
-from specs.equipment_rack import EquipmentRackParams, create_equipment_rack
+from components.rack_rails import RackRailsParams, create_rack_rails
+from specs.equipment_rack import EquipmentRackParams
 
 MODEL_NAME: str = "Rack Panel"
 
@@ -184,6 +185,7 @@ class RackPanelParams:
 
     rack: EquipmentRackParams = group(
         EquipmentRackParams,
+        preset="rack_19in_m6",
         desc="The rack this panel fits: sets its width, height, hole positions, screw size and rib length",
     )
     core: CoreParams = group(CoreParams)
@@ -308,7 +310,7 @@ def create_rack_panel(params: RackPanelParams) -> Part:
 
 def preview_rack_panel(params: RackPanelParams) -> Part:
     """Show the rack's front rails behind the panel, as reference geometry only."""
-    return create_equipment_rack(params.rack, units=params.core.units)
+    return create_rack_rails(RackRailsParams(rack=params.rack, units=params.core.units))
 
 
 def export_filename(params: RackPanelParams) -> str:
