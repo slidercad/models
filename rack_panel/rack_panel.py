@@ -28,12 +28,6 @@ from specs.equipment_rack import EquipmentRackParams
 
 MODEL_NAME: str = "Rack Panel"
 
-# ==============================================================================
-# Standardized Export Configuration
-# ==============================================================================
-EXPORT_STL: bool = False  # Save .stl to repo-root exports/ (default: False)
-EXPORT_STEP: bool = False  # Save .step to repo-root exports/ (default: False)
-
 
 @dataclass
 class CoreParams:
@@ -324,4 +318,4 @@ if __name__ == "__main__":
     from slidercad import run_model
 
     params = RackPanelParams()
-    run_model(create_rack_panel(params), export_filename(params), stl=EXPORT_STL, step=EXPORT_STEP)
+    run_model(create_rack_panel(params), export_filename(params))

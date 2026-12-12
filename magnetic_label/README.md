@@ -59,11 +59,9 @@ BATCH_LABELS = [
     # Per-label overrides are also supported:
     # ("SPECIAL ITEM", {"font_size": 10.0, "mode": "flush"}),
 ]
-
-EXPORT_STL = True
 ```
 
-Running `python3 magnetic_label.py` will generate all labels, export `.stl` files to the gitignored repo-root `exports/` directory, and arrange them stacked in the 3D viewer.
+Then change the last line of the file to `main(stl=True)`. Running `python3 magnetic_label.py` will generate all labels, export `.stl` files to the gitignored repo-root `exports/` directory, and arrange them stacked in the 3D viewer.
 
 Alternatively, import `batch_generate` into your own scripts:
 
@@ -94,7 +92,7 @@ batch_generate(["RESISTORS", "CAPACITORS", "DIODES"], defaults=params, do_export
 * The printer switches filament and prints the raised letters and outer rim in the accent color with zero purged waste.
 
 ### Method 2: Multi-Color Flush Printing (Bambu AMS / Prusa MMU)
-* Set `text.mode` to `flush` and `EXPORT_STEP = True`.
+* Set `text.mode` to `flush` and run the file with `main(step=True)` as its last line.
 * The generator exports a single unified `..._multibody_assembly.step` file.
 * Drag the `.step` file into Bambu Studio / OrcaSlicer and select **"Load as single object with multiple parts"**.
 * Assign Filament 1 to the Base and Filament 2 to the Text Inlay.

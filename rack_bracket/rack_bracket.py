@@ -19,12 +19,7 @@ register_libraries(__file__)
 
 from specs.equipment_rack import EquipmentRackParams
 
-# ==============================================================================
-# Standardized Export Configuration
-# ==============================================================================
 MODEL_NAME: str = "Rack Bracket"
-EXPORT_STL: bool = False  # Save .stl to repo-root exports/ (default: False)
-EXPORT_STEP: bool = False  # Save .step to repo-root exports/ (default: False)
 
 
 @dataclass
@@ -827,4 +822,4 @@ if __name__ == "__main__":
 
     params = RackBracketParams()
     bracket = create_rack_bracket(params)
-    run_model(bracket, export_filename(params), stl=EXPORT_STL, step=EXPORT_STEP)
+    run_model(bracket, export_filename(params))

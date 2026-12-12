@@ -23,12 +23,6 @@ from slidercad import base_preset, group, param
 
 MODEL_NAME: str = "C-Clip"
 
-# ==============================================================================
-# Standardized Export Configuration
-# ==============================================================================
-EXPORT_STL: bool = False  # Save .stl to repo-root exports/ (default: False)
-EXPORT_STEP: bool = False  # Save .step to repo-root exports/ (default: False)
-
 
 @dataclass
 class CoreParams:
@@ -874,4 +868,4 @@ if __name__ == "__main__":
     # Single source of truth: dataclass defaults take effect directly
     params = CClipParams()
     clip_part = create_c_clip(params)
-    run_model(clip_part, export_filename(params), stl=EXPORT_STL, step=EXPORT_STEP)
+    run_model(clip_part, export_filename(params))

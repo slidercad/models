@@ -90,12 +90,7 @@ Generated `.step` and `.stl` files are saved to the gitignored repo-root `export
 
 ### Export Settings
 
-At the top of `rack_bracket.py`, you can toggle exports using standard repo settings:
-
-```python
-EXPORT_STL: bool = False  # Save .stl to repo-root exports/ (default: False)
-EXPORT_STEP: bool = False  # Save .step to repo-root exports/ (default: False)
-```
+To export from a script, pass `stl=True` or `step=True` to `run_model(...)` in the `__main__` block of `rack_bracket.py`. Files go to the gitignored repo-root `exports/` folder.
 
 ### Python / Scripting API
 

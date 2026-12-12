@@ -28,12 +28,6 @@ from slidercad import base_preset, param
 # ==============================================================================
 __role__ = "component"
 
-# ==============================================================================
-# Standardized Export Configuration
-# ==============================================================================
-EXPORT_STL: bool = False  # Save .stl to repo-root exports/ (default: False)
-EXPORT_STEP: bool = False  # Save .step to repo-root exports/ (default: False)
-
 
 @base_preset(
     "Standard Flared (6 × 16 mm)",
@@ -410,4 +404,4 @@ if __name__ == "__main__":
 
     params = PullTabParams()
     part = create_pull_tab(params)
-    run_model(part, export_filename(params), stl=EXPORT_STL, step=EXPORT_STEP)
+    run_model(part, export_filename(params))

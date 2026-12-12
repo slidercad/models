@@ -23,12 +23,6 @@ from typing import Literal
 from build123d import *
 from slidercad import base_preset, group, param
 
-# ==============================================================================
-# Standardized Export Configuration
-# ==============================================================================
-EXPORT_STL: bool = False  # Save .stl to repo-root exports/ (default: False)
-EXPORT_STEP: bool = False  # Save .step to repo-root exports/ (default: False)
-
 
 @dataclass
 class CoreParams:
@@ -442,4 +436,4 @@ if __name__ == "__main__":
     # Generates model using the parameters configured in ShaftEndCapParams
     params = ShaftEndCapParams()
     cap_part = create_shaft_end_cap(params)
-    run_model(cap_part, export_filename(params), stl=EXPORT_STL, step=EXPORT_STEP)
+    run_model(cap_part, export_filename(params))

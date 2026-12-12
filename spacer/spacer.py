@@ -21,12 +21,6 @@ from typing import Literal
 from build123d import *
 from slidercad import base_preset, group, param, param_list
 
-# ==============================================================================
-# Standardized Export Configuration
-# ==============================================================================
-EXPORT_STL: bool = False  # Save .stl to repo-root exports/ (default: False)
-EXPORT_STEP: bool = False  # Save .step to repo-root exports/ (default: False)
-
 
 @dataclass
 class SpacerCutout:
@@ -862,4 +856,4 @@ if __name__ == "__main__":
     # Single source of truth: dataclass defaults take effect directly
     params = SpacerParams()
     spacer = create_spacer(params)
-    run_model(spacer, export_filename(params), stl=EXPORT_STL, step=EXPORT_STEP)
+    run_model(spacer, export_filename(params))

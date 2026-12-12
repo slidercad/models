@@ -71,12 +71,7 @@ When enabled, `.stl` and `.step` files are saved to the gitignored repo-root `ex
 
 ### Export Configuration
 
-At the top of `spacer.py`, exports can be toggled using standard configuration variables:
-
-```python
-EXPORT_STL: bool = False  # Save .stl to repo-root exports/ (default: False)
-EXPORT_STEP: bool = False  # Save .step to repo-root exports/ (default: False)
-```
+To export from a script, pass `stl=True` or `step=True` to `run_model(...)` in the `__main__` block of `spacer.py`. Files go to the gitignored repo-root `exports/` folder.
 
 ---
 

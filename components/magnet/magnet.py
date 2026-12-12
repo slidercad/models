@@ -21,12 +21,6 @@ from slidercad import group
 
 from specs.magnet_disc import MagnetDiscParams
 
-# ==============================================================================
-# Standardized Export Configuration
-# ==============================================================================
-EXPORT_STL: bool = False  # Save .stl to repo-root exports/ (default: False)
-EXPORT_STEP: bool = False  # Save .step to repo-root exports/ (default: False)
-
 
 @dataclass
 class MagnetParams:
@@ -57,4 +51,4 @@ if __name__ == "__main__":
     from slidercad import run_model
 
     params = MagnetParams()
-    run_model(create_magnet(params), export_filename(params), stl=EXPORT_STL, step=EXPORT_STEP)
+    run_model(create_magnet(params), export_filename(params))

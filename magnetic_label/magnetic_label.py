@@ -52,12 +52,7 @@ def _get_viewer():
             return None
 
 
-# ==============================================================================
-# Standardized Export Configuration
-# ==============================================================================
 MODEL_NAME: str = "Magnetic Label"
-EXPORT_STL: bool = False  # Save .stl files to repo-root exports/ (default: False)
-EXPORT_STEP: bool = False  # Save .step files to repo-root exports/ (default: False)
 
 # Optional batch generation list:
 # Leave empty to generate/preview a single label defined by MagneticLabelParams defaults.
@@ -787,8 +782,11 @@ def batch_generate(
 # ==============================================================================
 
 
-def main():
-    """Generates the label based on MagneticLabelParams defaults and previews it."""
+def main(*, stl: bool = False, step: bool = False) -> None:
+    """Generates the label based on MagneticLabelParams defaults and previews it.
+
+    Pass ``stl=True`` or ``step=True`` to also export into the repo-root ``exports/`` folder.
+    """
     params = MagneticLabelParams()
 
     # If BATCH_LABELS has items, run in batch mode!
@@ -796,8 +794,8 @@ def main():
         batch_generate(
             labels=BATCH_LABELS,
             defaults=params,
-            do_export_stl=EXPORT_STL,
-            do_export_step=EXPORT_STEP,
+            do_export_stl=stl,
+            do_export_step=step,
             preview_grid=True,
         )
         return
@@ -826,11 +824,11 @@ def main():
         print(f" Text Inlay Volume: {label.text_part.volume:.2f} mm³")
 
     # Export if requested
-    if EXPORT_STL or EXPORT_STEP:
+    if stl or step:
         files = export_label_files(
             label,
-            do_export_stl=EXPORT_STL,
-            do_export_step=EXPORT_STEP,
+            do_export_stl=stl,
+            do_export_step=step,
         )
         print(f" Exported files:    {files}")
 
