@@ -1,5 +1,7 @@
 {
   "base": {
+    "label": "Penn Elcom Straight",
+    "description": "238 x 15 x 56 mm straight drawer side spacer",
     "verification": {
       "status": "verified"
     }

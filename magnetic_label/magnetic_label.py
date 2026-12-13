@@ -102,11 +102,11 @@ class TextParams:
 
     content: str = param(
         "FASTENERS",
-        desc="Label text string",
+        description="Label text string",
     )
     font_size: float = param(
         12.0,
-        desc="Font em size (capitals are about 3/4 of this)",
+        description="Font em size (capitals are about 3/4 of this)",
         unit="mm",
         min=4.0,
         max=36.0,
@@ -114,20 +114,20 @@ class TextParams:
     )
     font: str = param(
         "Arial",
-        desc="Font family (e.g. Arial, FreeSans, Helvetica)",
+        description="Font family (e.g. Arial, FreeSans, Helvetica)",
     )
     font_style: Literal["regular", "bold", "italic", "bold_italic"] = param(
         "bold",
-        desc="Font weight / slant",
+        description="Font weight / slant",
     )
     align: Literal["center", "left", "right"] = param(
         "center",
-        desc="Horizontal text alignment",
+        description="Horizontal text alignment",
     )
     offset_y: float = param(
         0.0,
         label="Vertical Offset",
-        desc="Fine vertical centering adjustment",
+        description="Fine vertical centering adjustment",
         unit="mm",
         min=-10.0,
         max=10.0,
@@ -135,11 +135,11 @@ class TextParams:
     )
     mode: Literal["embossed", "debossed", "flush"] = param(
         "embossed",
-        desc="Raised, engraved, or multi-color flush inlay",
+        description="Raised, engraved, or multi-color flush inlay",
     )
     depth: float = param(
         1.2,
-        desc="Raised letter height or engraving depth",
+        description="Raised letter height or engraving depth",
         unit="mm",
         min=0.4,
         max=4.0,
@@ -153,11 +153,11 @@ class SizingParams:
 
     auto_size: bool = param(
         False,
-        desc="Fit plate automatically to text bounds",
+        description="Fit plate automatically to text bounds",
     )
     width: float = param(
         100.0,
-        desc="Fixed plate width",
+        description="Fixed plate width",
         unit="mm",
         min=20.0,
         max=250.0,
@@ -166,7 +166,7 @@ class SizingParams:
     )
     height: float = param(
         16.0,
-        desc="Fixed plate height",
+        description="Fixed plate height",
         unit="mm",
         min=10.0,
         max=80.0,
@@ -176,7 +176,7 @@ class SizingParams:
     padding_x: float = param(
         4.0,
         label="Horizontal Padding",
-        desc="Left/right margin around text",
+        description="Left/right margin around text",
         unit="mm",
         min=1.0,
         max=25.0,
@@ -186,7 +186,7 @@ class SizingParams:
     padding_y: float = param(
         4.0,
         label="Vertical Padding",
-        desc="Top/bottom margin around text",
+        description="Top/bottom margin around text",
         unit="mm",
         min=1.0,
         max=25.0,
@@ -195,7 +195,7 @@ class SizingParams:
     )
     min_width: float = param(
         30.0,
-        desc="Minimum auto-sized plate width",
+        description="Minimum auto-sized plate width",
         unit="mm",
         min=15.0,
         max=150.0,
@@ -204,7 +204,7 @@ class SizingParams:
     )
     min_height: float = param(
         16.0,
-        desc="Minimum auto-sized plate height",
+        description="Minimum auto-sized plate height",
         unit="mm",
         min=10.0,
         max=60.0,
@@ -219,7 +219,7 @@ class PlateParams:
 
     base_thickness: float = param(
         3.0,
-        desc="Overall plate thickness",
+        description="Overall plate thickness",
         unit="mm",
         min=1.5,
         max=8.0,
@@ -227,7 +227,7 @@ class PlateParams:
     )
     corner_radius: float = param(
         3.0,
-        desc="Corner fillet radius (0 = square)",
+        description="Corner fillet radius (0 = square)",
         unit="mm",
         min=0.0,
         max=15.0,
@@ -235,7 +235,7 @@ class PlateParams:
     )
     top_chamfer: float = param(
         0.6,
-        desc="45° front perimeter bevel (0 = none)",
+        description="45° front perimeter bevel (0 = none)",
         unit="mm",
         min=0.0,
         max=2.0,
@@ -243,7 +243,7 @@ class PlateParams:
     )
     min_floor_thickness: float = param(
         0.8,
-        desc="Minimum solid plastic behind magnets",
+        description="Minimum solid plastic behind magnets",
         unit="mm",
         min=0.4,
         max=3.0,
@@ -257,11 +257,11 @@ class BorderRimParams:
 
     enabled: bool = param(
         True,
-        desc="Add raised perimeter border frame",
+        description="Add raised perimeter border frame",
     )
     width: float = param(
         1.2,
-        desc="Raised border frame width",
+        description="Raised border frame width",
         unit="mm",
         min=0.6,
         max=4.0,
@@ -275,17 +275,17 @@ class MagnetPocketParams:
 
     enabled: bool = param(
         True,
-        desc="Cut rear press-fit magnet pockets",
+        description="Cut rear press-fit magnet pockets",
     )
     magnet: MagnetDiscParams = group(
         MagnetDiscParams,
         preset="disc_10x2",
-        desc="The magnets you are using: pick a size, or add your own measured size to the Magnet Disc spec",
+        description="The magnets you are using: pick a size, or add your own measured size to the Magnet Disc spec",
         when={"enabled": True},
     )
     clearance: float = param(
         0.0,
-        desc="Press-fit diameter tolerance",
+        description="Press-fit diameter tolerance",
         unit="mm",
         min=-0.2,
         max=0.5,
@@ -293,7 +293,7 @@ class MagnetPocketParams:
     )
     pocket_depth_offset: float = param(
         0.2,
-        desc="Extra depth to keep magnets sub-flush",
+        description="Extra depth to keep magnets sub-flush",
         unit="mm",
         min=0.0,
         max=1.0,
@@ -301,14 +301,14 @@ class MagnetPocketParams:
     )
     count: int | None = param(
         None,
-        desc="Fixed magnet count (Auto = spaced by length)",
+        description="Fixed magnet count (Auto = spaced by length)",
         min=1,
         max=10,
         step=1,
     )
     edge_margin: float = param(
         8.0,
-        desc="Distance from plate ends to outer magnets",
+        description="Distance from plate ends to outer magnets",
         unit="mm",
         min=4.0,
         max=30.0,
@@ -316,7 +316,7 @@ class MagnetPocketParams:
     )
     positions: list[tuple[float, float]] | None = param(
         None,
-        desc="Explicit (x, y) magnet centers (Auto = calculated)",
+        description="Explicit (x, y) magnet centers (Auto = calculated)",
     )
 
 

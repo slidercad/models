@@ -30,21 +30,21 @@ class EquipmentRackParams:
     """Mounting dimensions of an equipment rack."""
 
     panel_width: float = param(
-        desc="Overall front panel width, ear tip to ear tip (19 in = 482.6, 10 in = 254.0)",
+        description="Overall front panel width, ear tip to ear tip (19 in = 482.6, 10 in = 254.0)",
         unit="mm",
         min=150.0,
         max=600.0,
         step=0.1,
     )
     hole_spacing: float = param(
-        desc="Centre-to-centre distance between the left and right mounting holes (19 in = 465.1, 10 in = 236.5)",
+        description="Centre-to-centre distance between the left and right mounting holes (19 in = 465.1, 10 in = 236.5)",
         unit="mm",
         min=120.0,
         max=580.0,
         step=0.1,
     )
     rail_opening: float = param(
-        desc="Clear width between the rails: the most anything behind a panel can be (19 in = 450, 10 in = 222.3)",
+        description="Clear width between the rails: the most anything behind a panel can be (19 in = 450, 10 in = 222.3)",
         unit="mm",
         min=100.0,
         max=560.0,
@@ -52,7 +52,7 @@ class EquipmentRackParams:
     )
     unit_height: float = param(
         label="1U Height",
-        desc="Height of one rack unit (1.75 in)",
+        description="Height of one rack unit (1.75 in)",
         unit="mm",
         min=40.0,
         max=50.0,
@@ -60,31 +60,31 @@ class EquipmentRackParams:
     )
     hole_offset: float = param(
         label="First Hole Height",
-        desc="Height of a unit's lowest hole above the unit's bottom edge (1/4 in)",
+        description="Height of a unit's lowest hole above the unit's bottom edge (1/4 in)",
         unit="mm",
         min=2.0,
         max=12.0,
         step=0.01,
     )
     hole_pitch: float = param(
-        desc="Distance between the three holes within one unit (5/8 in)",
+        description="Distance between the three holes within one unit (5/8 in)",
         unit="mm",
         min=10.0,
         max=20.0,
         step=0.005,
     )
     screw_diameter: float = param(
-        desc="Major diameter of the rack screws (M6 = 6.0, M5 = 5.0, 12-24 = 5.49, 10-32 = 4.83)",
+        description="Major diameter of the rack screws (M6 = 6.0, M5 = 5.0, 12-24 = 5.49, 10-32 = 4.83)",
         unit="mm",
         min=3.0,
         max=8.0,
         step=0.01,
     )
     rail_holes: Literal["square", "threaded"] = param(
-        desc="square: holes for cage nuts. threaded: round holes tapped for the screw",
+        description="square: holes for cage nuts. threaded: round holes tapped for the screw",
     )
     square_hole_size: float = param(
-        desc="Side of a square cage-nut hole",
+        description="Side of a square cage-nut hole",
         unit="mm",
         min=6.0,
         max=12.0,

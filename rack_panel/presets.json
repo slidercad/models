@@ -1,5 +1,7 @@
 {
   "base": {
+    "label": "1U Blank Panel",
+    "description": "1U blank panel with stiffening ribs, for a 19-inch rack with M6 cage nuts",
     "verification": {
       "status": "unverified"
     }

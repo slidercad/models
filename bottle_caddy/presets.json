@@ -1,5 +1,11 @@
 {
+  "tags": [
+    "Bottle",
+    "Storage"
+  ],
   "base": {
+    "label": "2oz Bottle 6-Pack - Flat Base",
+    "description": "Flat-base pit caddy sized for 6 TLR brand 2oz shock oil bottles (~35 mm OD) with label-viewing windows",
     "verification": {
       "status": "verified"
     }
@@ -8,6 +14,10 @@
     "2oz_bottle_13_pack_magnetic_case": {
       "label": "2oz Bottle 13-Pack - Magnetic Case",
       "description": "Hex-staggered 13-bottle caddy in a 4-5-4 honeycomb with scalloped walls and 12 interchangeable 6x2 mm case magnets: print two and close them into a carrying case for TLR 2 oz shock oil bottles",
+      "tags": [
+        "RC",
+        "TLR"
+      ],
       "params": {
         "bottle": {
           "wall_height": 51

@@ -1,5 +1,7 @@
 {
   "base": {
+    "label": "Beverage Can 12/16 oz (202 End)",
+    "description": "54 mm rim standard soda, beer, and sparkling water cans (TPU stretch-fit)",
     "verification": {
       "status": "verified",
       "note": "Prusament TPU95A"

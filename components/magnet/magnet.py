@@ -29,7 +29,7 @@ class MagnetParams:
     magnet: MagnetDiscParams = group(
         MagnetDiscParams,
         preset="disc_6x2",
-        desc="The magnet to draw: pick a size, or add your own measured size to the Magnet Disc spec",
+        description="The magnet to draw: pick a size, or add your own measured size to the Magnet Disc spec",
     )
 
 

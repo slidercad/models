@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from build123d import *
-from slidercad import base_preset, group, param, register_libraries
+from slidercad import group, param, register_libraries
 
 register_libraries(__file__)
 
@@ -36,7 +36,7 @@ class CoreParams:
     units: int = param(
         1,
         label="Rack Units",
-        desc="Panel height in rack units",
+        description="Panel height in rack units",
         unit="U",
         min=1,
         max=6,
@@ -44,7 +44,7 @@ class CoreParams:
     )
     thickness: float = param(
         3.0,
-        desc="Front plate thickness",
+        description="Front plate thickness",
         unit="mm",
         min=2.0,
         max=8.0,
@@ -52,7 +52,7 @@ class CoreParams:
     )
     height_clearance: float = param(
         0.8,
-        desc="Total height taken off the panel so neighbouring panels never bind (EIA-310 panels are 0.79 mm short)",
+        description="Total height taken off the panel so neighbouring panels never bind (EIA-310 panels are 0.79 mm short)",
         unit="mm",
         min=0.0,
         max=3.0,
@@ -60,7 +60,7 @@ class CoreParams:
     )
     corner_radius: float = param(
         1.0,
-        desc="Rounding on the panel's four corners",
+        description="Rounding on the panel's four corners",
         unit="mm",
         min=0.0,
         max=5.0,
@@ -75,11 +75,11 @@ class MountingParams:
     holes: Literal["outer", "all"] = param(
         "outer",
         label="Holes Per Unit",
-        desc="outer: the top and bottom rail hole of every unit, the usual pair. all: every rail hole",
+        description="outer: the top and bottom rail hole of every unit, the usual pair. all: every rail hole",
     )
     clearance: float = param(
         0.5,
-        desc="Slot height over the rack screw diameter",
+        description="Slot height over the rack screw diameter",
         unit="mm",
         min=0.0,
         max=2.0,
@@ -87,7 +87,7 @@ class MountingParams:
     )
     travel: float = param(
         3.0,
-        desc="Extra slot length across the ear, which takes up rail spacing tolerance",
+        description="Extra slot length across the ear, which takes up rail spacing tolerance",
         unit="mm",
         min=0.0,
         max=8.0,
@@ -101,11 +101,11 @@ class StiffenerParams:
 
     enabled: bool = param(
         True,
-        desc="Add stiffening ribs behind the panel",
+        description="Add stiffening ribs behind the panel",
     )
     depth: float = param(
         8.0,
-        desc="How far the ribs stand off the back face",
+        description="How far the ribs stand off the back face",
         unit="mm",
         min=2.0,
         max=30.0,
@@ -114,7 +114,7 @@ class StiffenerParams:
     )
     thickness: float = param(
         2.4,
-        desc="Rib thickness",
+        description="Rib thickness",
         unit="mm",
         min=1.2,
         max=6.0,
@@ -123,7 +123,7 @@ class StiffenerParams:
     )
     rail_clearance: float = param(
         1.0,
-        desc="Gap between each end of a rib and the rail opening",
+        description="Gap between each end of a rib and the rail opening",
         unit="mm",
         min=0.0,
         max=10.0,
@@ -138,11 +138,11 @@ class VentParams:
 
     style: Literal["none", "slots"] = param(
         "none",
-        desc="none: a blank panel. slots: vertical ventilation slots",
+        description="none: a blank panel. slots: vertical ventilation slots",
     )
     slot_width: float = param(
         3.0,
-        desc="Width of each ventilation slot",
+        description="Width of each ventilation slot",
         unit="mm",
         min=1.5,
         max=10.0,
@@ -151,7 +151,7 @@ class VentParams:
     )
     web: float = param(
         3.0,
-        desc="Plastic left between neighbouring slots",
+        description="Plastic left between neighbouring slots",
         unit="mm",
         min=1.2,
         max=10.0,
@@ -160,7 +160,7 @@ class VentParams:
     )
     margin: float = param(
         4.0,
-        desc="Solid border kept around the slots, inside the ribs and the rail opening",
+        description="Solid border kept around the slots, inside the ribs and the rail opening",
         unit="mm",
         min=1.0,
         max=20.0,
@@ -169,10 +169,6 @@ class VentParams:
     )
 
 
-@base_preset(
-    "1U Blank Panel",
-    desc="1U blank panel with stiffening ribs, for a 19-inch rack with M6 cage nuts",
-)
 @dataclass
 class RackPanelParams:
     """Parameters for a rack front panel."""
@@ -180,7 +176,7 @@ class RackPanelParams:
     rack: EquipmentRackParams = group(
         EquipmentRackParams,
         preset="rack_19in_m6",
-        desc="The rack this panel fits: sets its width, height, hole positions, screw size and rib length",
+        description="The rack this panel fits: sets its width, height, hole positions, screw size and rib length",
     )
     core: CoreParams = group(CoreParams)
     mounting: MountingParams = group(MountingParams)

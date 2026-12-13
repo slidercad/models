@@ -1,5 +1,7 @@
 {
   "base": {
+    "label": "Prusa Core One Spool Clip",
+    "description": "Retaining clip to prevent larger diameter filament spools from falling off the Prusa Core One/Core One L spool holder.",
     "verification": {
       "status": "verified"
     }

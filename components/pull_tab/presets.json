@@ -1,5 +1,7 @@
 {
   "base": {
+    "label": "Standard Flared (6 × 16 mm)",
+    "description": "Compact flared pull tab with grip ribs and 2 mm structural gusset",
     "verification": {
       "status": "verified",
       "note": "Prusament TPU95A (with Can Lid default)"

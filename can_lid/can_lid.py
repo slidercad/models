@@ -19,7 +19,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from build123d import *
-from slidercad import base_preset, group, param, register_libraries
+from slidercad import group, param, register_libraries
 
 register_libraries(__file__)
 
@@ -32,7 +32,7 @@ class CoreParams:
 
     rim_diameter: float = param(
         54.0,
-        desc="Outer diameter of rolled can rim (12/16 oz soda can ≈ 54 mm)",
+        description="Outer diameter of rolled can rim (12/16 oz soda can ≈ 54 mm)",
         unit="mm",
         min=35.0,
         max=180.0,
@@ -40,7 +40,7 @@ class CoreParams:
     )
     rim_height: float = param(
         3.0,
-        desc="Vertical height of the rolled can rim lip",
+        description="Vertical height of the rolled can rim lip",
         unit="mm",
         min=1.5,
         max=8.0,
@@ -48,7 +48,7 @@ class CoreParams:
     )
     rim_thickness: float = param(
         1.8,
-        desc="Radial thickness of the rolled can rim",
+        description="Radial thickness of the rolled can rim",
         unit="mm",
         min=1.0,
         max=5.0,
@@ -57,7 +57,7 @@ class CoreParams:
     )
     fit_tolerance: float = param(
         -0.5,
-        desc="Added to rim diameter (negative = tighter TPU stretch, positive = rigid clearance)",
+        description="Added to rim diameter (negative = tighter TPU stretch, positive = rigid clearance)",
         unit="mm",
         min=-1.5,
         max=1.5,
@@ -65,7 +65,7 @@ class CoreParams:
     )
     test_ring: bool = param(
         False,
-        desc="Hollow center for a quick fit-check test ring",
+        description="Hollow center for a quick fit-check test ring",
     )
 
 
@@ -75,7 +75,7 @@ class LidStructureParams:
 
     top_thickness: float = param(
         1.8,
-        desc="Solid top plate thickness",
+        description="Solid top plate thickness",
         unit="mm",
         min=0.8,
         max=5.0,
@@ -83,7 +83,7 @@ class LidStructureParams:
     )
     skirt_height: float = param(
         6.0,
-        desc="Skirt height above inner lid floor (grows if the snap bead needs room)",
+        description="Skirt height above inner lid floor (grows if the snap bead needs room)",
         unit="mm",
         min=4.5,
         max=20.0,
@@ -91,7 +91,7 @@ class LidStructureParams:
     )
     skirt_wall_thickness: float = param(
         1.8,
-        desc="Outer skirt side wall thickness",
+        description="Outer skirt side wall thickness",
         unit="mm",
         min=1.0,
         max=4.5,
@@ -99,7 +99,7 @@ class LidStructureParams:
     )
     outer_bevel: float = param(
         1.0,
-        desc="Outer perimeter chamfer on the flat face",
+        description="Outer perimeter chamfer on the flat face",
         unit="mm",
         min=0.0,
         max=3.0,
@@ -107,7 +107,7 @@ class LidStructureParams:
     )
     lead_in_chamfer: float = param(
         0.8,
-        desc="Inside rim bevel for smooth mounting",
+        description="Inside rim bevel for smooth mounting",
         unit="mm",
         min=0.0,
         max=2.5,
@@ -121,11 +121,11 @@ class SnapBeadParams:
 
     enabled: bool = param(
         True,
-        desc="Add inward retention ridge under the can rim",
+        description="Add inward retention ridge under the can rim",
     )
     depth: float = param(
         0.8,
-        desc="Inward radial protrusion under the rim",
+        description="Inward radial protrusion under the rim",
         unit="mm",
         min=0.1,
         max=2.0,
@@ -133,7 +133,7 @@ class SnapBeadParams:
     )
     height: float = param(
         1.6,
-        desc="Vertical height of the retention bead profile",
+        description="Vertical height of the retention bead profile",
         unit="mm",
         min=0.6,
         max=4.0,
@@ -141,7 +141,7 @@ class SnapBeadParams:
     )
     offset: float | None = param(
         None,
-        desc="Distance from inner lid floor (Auto = rim height + 0.2)",
+        description="Distance from inner lid floor (Auto = rim height + 0.2)",
         unit="mm",
         min=1.0,
         max=12.0,
@@ -155,11 +155,11 @@ class InnerSealParams:
 
     enabled: bool = param(
         False,
-        desc="Add inner countersink splash ring",
+        description="Add inner countersink splash ring",
     )
     height: float = param(
         2.5,
-        desc="Depth inside the can rim countersink",
+        description="Depth inside the can rim countersink",
         unit="mm",
         min=0.8,
         max=8.0,
@@ -167,7 +167,7 @@ class InnerSealParams:
     )
     thickness: float = param(
         1.2,
-        desc="Seal ring wall thickness",
+        description="Seal ring wall thickness",
         unit="mm",
         min=0.6,
         max=3.0,
@@ -175,7 +175,7 @@ class InnerSealParams:
     )
     clearance: float = param(
         0.4,
-        desc="Radial gap between inner rim wall and seal ring",
+        description="Radial gap between inner rim wall and seal ring",
         unit="mm",
         min=0.0,
         max=2.5,
@@ -189,11 +189,11 @@ class FlexSlotsParams:
 
     enabled: bool = param(
         False,
-        desc="Add vertical skirt relief slots for rigid plastics",
+        description="Add vertical skirt relief slots for rigid plastics",
     )
     slot_width: float = param(
         1.4,
-        desc="Vertical skirt relief cutout width",
+        description="Vertical skirt relief cutout width",
         unit="mm",
         min=0.6,
         max=3.5,
@@ -201,7 +201,7 @@ class FlexSlotsParams:
     )
     slot_count: int = param(
         6,
-        desc="Number of relief slots around the circumference",
+        description="Number of relief slots around the circumference",
         min=3,
         max=16,
         step=1,
@@ -214,11 +214,11 @@ class StackingRimParams:
 
     enabled: bool = param(
         False,
-        desc="Add raised stacking rim on top surface",
+        description="Add raised stacking rim on top surface",
     )
     height: float = param(
         1.5,
-        desc="Stacking rim height above top plate",
+        description="Stacking rim height above top plate",
         unit="mm",
         min=0.5,
         max=4.0,
@@ -226,7 +226,7 @@ class StackingRimParams:
     )
     thickness: float = param(
         1.4,
-        desc="Stacking rim wall thickness",
+        description="Stacking rim wall thickness",
         unit="mm",
         min=0.8,
         max=3.5,
@@ -234,7 +234,7 @@ class StackingRimParams:
     )
     inset: float = param(
         3.5,
-        desc="Inward distance from outer lid edge",
+        description="Inward distance from outer lid edge",
         unit="mm",
         min=1.5,
         max=12.0,
@@ -242,10 +242,6 @@ class StackingRimParams:
     )
 
 
-@base_preset(
-    "Beverage Can 12/16 oz (202 End)",
-    desc="54 mm rim standard soda, beer, and sparkling water cans (TPU stretch-fit)",
-)
 @dataclass
 class CanLidParams:
     """Parameters for rolled-rim beverage and food can lid generation."""

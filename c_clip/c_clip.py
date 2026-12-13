@@ -19,7 +19,7 @@ import math
 from dataclasses import dataclass, replace
 
 from build123d import *
-from slidercad import base_preset, group, param
+from slidercad import group, param
 
 MODEL_NAME: str = "C-Clip"
 
@@ -30,7 +30,7 @@ class CoreParams:
 
     thickness: float = param(
         12.0,
-        desc="Axial thickness along shaft",
+        description="Axial thickness along shaft",
         unit="mm",
         min=2.0,
         max=60.0,
@@ -38,7 +38,7 @@ class CoreParams:
     )
     inside_diameter: float = param(
         44.0,
-        desc="Nominal rod/shaft diameter",
+        description="Nominal rod/shaft diameter",
         unit="mm",
         min=6.0,
         max=120.0,
@@ -46,7 +46,7 @@ class CoreParams:
     )
     outside_diameter: float | None = param(
         None,
-        desc="Outer clip diameter (Auto = scaled to shaft)",
+        description="Outer clip diameter (Auto = scaled to shaft)",
         unit="mm",
         min=12.0,
         max=180.0,
@@ -54,7 +54,7 @@ class CoreParams:
     )
     fit_clearance: float = param(
         0.2,
-        desc="Added to inside diameter for bore fit",
+        description="Added to inside diameter for bore fit",
         unit="mm",
         min=-0.5,
         max=1.0,
@@ -68,7 +68,7 @@ class JawParams:
 
     opening_angle: float = param(
         120.0,
-        desc="Inner C-opening angle (< 180° for retention)",
+        description="Inner C-opening angle (< 180° for retention)",
         unit="°",
         min=20.0,
         max=165.0,
@@ -76,7 +76,7 @@ class JawParams:
     )
     jaw_flare_angle: float = param(
         8.0,
-        desc="Jaw cut angle (0° = parallel slot)",
+        description="Jaw cut angle (0° = parallel slot)",
         unit="°",
         min=-20.0,
         max=45.0,
@@ -84,7 +84,7 @@ class JawParams:
     )
     jaw_curve_depth: float = param(
         1.2,
-        desc="Concave bow depth along jaw face (0 = straight)",
+        description="Concave bow depth along jaw face (0 = straight)",
         unit="mm",
         min=0.0,
         max=6.0,
@@ -92,7 +92,7 @@ class JawParams:
     )
     inner_tip_fillet: float = param(
         4.0,
-        desc="Rounding where jaw meets inner bore (0 = crisp)",
+        description="Rounding where jaw meets inner bore (0 = crisp)",
         unit="mm",
         min=0.0,
         max=10.0,
@@ -100,7 +100,7 @@ class JawParams:
     )
     outer_tip_fillet: float = param(
         2.4,
-        desc="Outer jaw tip rounding radius (0 = crisp)",
+        description="Outer jaw tip rounding radius (0 = crisp)",
         unit="mm",
         min=0.0,
         max=10.0,
@@ -114,11 +114,11 @@ class RemovalNotchParams:
 
     enabled: bool = param(
         True,
-        desc="Add inside-edge grab/pry cutout",
+        description="Add inside-edge grab/pry cutout",
     )
     width: float | None = param(
         None,
-        desc="Tangential width of cutout (Auto = scaled to shaft)",
+        description="Tangential width of cutout (Auto = scaled to shaft)",
         unit="mm",
         min=4.0,
         max=60.0,
@@ -126,7 +126,7 @@ class RemovalNotchParams:
     )
     depth: float | None = param(
         None,
-        desc="Radial depth outward from bore (Auto = scaled to wall)",
+        description="Radial depth outward from bore (Auto = scaled to wall)",
         unit="mm",
         min=1.0,
         max=35.0,
@@ -134,7 +134,7 @@ class RemovalNotchParams:
     )
     angle: float = param(
         180.0,
-        desc="Angular position (180° = opposite opening)",
+        description="Angular position (180° = opposite opening)",
         unit="°",
         min=0.0,
         max=360.0,
@@ -142,7 +142,7 @@ class RemovalNotchParams:
     )
     fillet: float = param(
         0.6,
-        desc="Transition fillet at inner bore (0 = crisp)",
+        description="Transition fillet at inner bore (0 = crisp)",
         unit="mm",
         min=0.0,
         max=5.0,
@@ -151,12 +151,12 @@ class RemovalNotchParams:
     reinforce_outer: bool = param(
         False,
         label="Reinforce Outer Wall",
-        desc="Smoothly expand outer profile behind cutout to preserve spine wall thickness",
+        description="Smoothly expand outer profile behind cutout to preserve spine wall thickness",
     )
     spine_wall: float | None = param(
         None,
         label="Spine Wall",
-        desc="Minimum outer wall thickness behind cutout (Auto = match ring wall)",
+        description="Minimum outer wall thickness behind cutout (Auto = match ring wall)",
         unit="mm",
         min=1.5,
         max=30.0,
@@ -171,11 +171,11 @@ class EdgeChamferParams:
 
     enabled: bool = param(
         True,
-        desc="Add subtle top/bottom perimeter bevel",
+        description="Add subtle top/bottom perimeter bevel",
     )
     size: float = param(
         0.3,
-        desc="Top and bottom edge chamfer size",
+        description="Top and bottom edge chamfer size",
         unit="mm",
         min=0.0,
         max=3.0,
@@ -183,10 +183,6 @@ class EdgeChamferParams:
     )
 
 
-@base_preset(
-    "Prusa Core One Spool Clip",
-    desc="Retaining clip to prevent larger diameter filament spools from falling off the Prusa Core One/Core One L spool holder.",
-)
 @dataclass
 class CClipParams:
     """Parameters for the parametric snap-on C-clip."""

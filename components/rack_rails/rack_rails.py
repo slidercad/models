@@ -42,11 +42,11 @@ class RackRailsParams:
     rack: EquipmentRackParams = group(
         EquipmentRackParams,
         preset="rack_19in_m6",
-        desc="The rack to draw: pick one, or add your own measured rack to the Equipment Rack spec",
+        description="The rack to draw: pick one, or add your own measured rack to the Equipment Rack spec",
     )
     units: int = param(
         2,
-        desc="Rack units of rail to draw",
+        description="Rack units of rail to draw",
         unit="U",
         min=1,
         max=12,
@@ -54,7 +54,7 @@ class RackRailsParams:
     )
     rail_thickness: float = param(
         2.0,
-        desc="Thickness of the rails, front to back",
+        description="Thickness of the rails, front to back",
         unit="mm",
         min=1.0,
         max=6.0,

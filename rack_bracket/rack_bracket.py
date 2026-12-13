@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from build123d import *
-from slidercad import base_preset, group, param, register_libraries
+from slidercad import group, param, register_libraries
 
 register_libraries(__file__)
 
@@ -29,7 +29,7 @@ class CoreParams:
     u_count: int = param(
         2,
         label="Rack Units",
-        desc="Number of rack units (1U, 2U, 3U, ...)",
+        description="Number of rack units (1U, 2U, 3U, ...)",
         unit="U",
         min=1,
         max=6,
@@ -37,7 +37,7 @@ class CoreParams:
     )
     height_margin: float = param(
         1.2,
-        desc="Subtracted clearance for clean rack stacking",
+        description="Subtracted clearance for clean rack stacking",
         unit="mm",
         min=0.0,
         max=4.0,
@@ -45,7 +45,7 @@ class CoreParams:
     )
     bracket_length: float = param(
         150.0,
-        desc="Side plate depth along rack",
+        description="Side plate depth along rack",
         unit="mm",
         min=40.0,
         max=300.0,
@@ -53,7 +53,7 @@ class CoreParams:
     )
     front_flange_width: float = param(
         20.0,
-        desc="Front mounting ear width",
+        description="Front mounting ear width",
         unit="mm",
         min=15.0,
         max=40.0,
@@ -61,7 +61,7 @@ class CoreParams:
     )
     thickness: float = param(
         3.0,
-        desc="Bracket wall thickness",
+        description="Bracket wall thickness",
         unit="mm",
         min=1.5,
         max=8.0,
@@ -69,7 +69,7 @@ class CoreParams:
     )
     inner_bend_radius: float = param(
         1.5,
-        desc="Inside L-corner fillet radius",
+        description="Inside L-corner fillet radius",
         unit="mm",
         min=0.0,
         max=5.0,
@@ -77,7 +77,7 @@ class CoreParams:
     )
     outer_corner_radius: float = param(
         1.5,
-        desc="Rounding on the front ear and rear end corners (limited by wall thickness)",
+        description="Rounding on the front ear and rear end corners (limited by wall thickness)",
         unit="mm",
         min=0.0,
         max=5.0,
@@ -91,11 +91,11 @@ class SideHolesParams:
 
     enabled: bool = param(
         True,
-        desc="Cut side M4 pilot hole array",
+        description="Cut side M4 pilot hole array",
     )
     diameter: float = param(
         3.3,
-        desc="M4 thread-in pilot hole diameter",
+        description="M4 thread-in pilot hole diameter",
         unit="mm",
         min=2.0,
         max=6.0,
@@ -104,7 +104,7 @@ class SideHolesParams:
     spacing_x: float = param(
         25.0,
         label="Column Spacing (X)",
-        desc="Horizontal spacing between hole columns",
+        description="Horizontal spacing between hole columns",
         unit="mm",
         min=10.0,
         max=60.0,
@@ -112,7 +112,7 @@ class SideHolesParams:
     )
     rear_offset: float = param(
         15.0,
-        desc="Offset from rear edge to first column",
+        description="Offset from rear edge to first column",
         unit="mm",
         min=5.0,
         max=40.0,
@@ -120,7 +120,7 @@ class SideHolesParams:
     )
     min_front_clearance: float = param(
         10.0,
-        desc="Minimum clearance before front bend",
+        description="Minimum clearance before front bend",
         unit="mm",
         min=5.0,
         max=30.0,
@@ -128,7 +128,7 @@ class SideHolesParams:
     )
     edge_offset: float = param(
         9.7,
-        desc="Offset from top/bottom edges to outer rows",
+        description="Offset from top/bottom edges to outer rows",
         unit="mm",
         min=5.0,
         max=20.0,
@@ -136,7 +136,7 @@ class SideHolesParams:
     )
     rows: list[float] | None = param(
         None,
-        desc="Explicit Z heights for side hole rows (Auto = calculated)",
+        description="Explicit Z heights for side hole rows (Auto = calculated)",
         item_label="Row",
         unit="mm",
         step=0.5,
@@ -149,18 +149,18 @@ class CutoutParams:
 
     style: Literal["hex", "window", "none"] = param(
         "hex",
-        desc="Ventilation cutout style",
+        description="Ventilation cutout style",
     )
     align_to_holes: bool = param(
         True,
         label="Align To Side Holes",
-        desc="Centre the window on the side hole columns instead of the free plate span",
+        description="Centre the window on the side hole columns instead of the free plate span",
         when={"style": ["hex", "window"], "side_holes.enabled": True},
     )
     width: float | None = param(
         None,
         label="Window Width",
-        desc="Overall window width (Auto = outer edge to outer edge of the end screw holes)",
+        description="Overall window width (Auto = outer edge to outer edge of the end screw holes)",
         unit="mm",
         min=10.0,
         max=400.0,
@@ -170,7 +170,7 @@ class CutoutParams:
     offset_x: float = param(
         0.0,
         label="Window X Offset",
-        desc="Shift the window along the bracket from its anchor",
+        description="Shift the window along the bracket from its anchor",
         unit="mm",
         min=-150.0,
         max=150.0,
@@ -180,7 +180,7 @@ class CutoutParams:
     margin_z: float = param(
         15.0,
         label="Z Margin",
-        desc="Solid margin reserved at top & bottom",
+        description="Solid margin reserved at top & bottom",
         unit="mm",
         min=6.0,
         max=30.0,
@@ -189,7 +189,7 @@ class CutoutParams:
     )
     corner_radius: float = param(
         1.0,
-        desc="Corner radius of cutout window",
+        description="Corner radius of cutout window",
         unit="mm",
         min=0.0,
         max=10.0,
@@ -199,12 +199,12 @@ class CutoutParams:
     snap_to_cells: bool = param(
         True,
         label="Snap To Cells",
-        desc="Shrink the window so its edges land cleanly on the hex lattice",
+        description="Shrink the window so its edges land cleanly on the hex lattice",
         when={"style": "hex"},
     )
     hex_radius: float = param(
         4.5,
-        desc="Circumradius of hex cutouts",
+        description="Circumradius of hex cutouts",
         unit="mm",
         min=2.0,
         max=12.0,
@@ -213,7 +213,7 @@ class CutoutParams:
     )
     hex_wall_thickness: float = param(
         1.5,
-        desc="Wall thickness between hex flats",
+        description="Wall thickness between hex flats",
         unit="mm",
         min=0.8,
         max=5.0,
@@ -223,13 +223,13 @@ class CutoutParams:
     hex_stagger_z: bool = param(
         False,
         label="Stagger Half Row",
-        desc="Seat a gap on the window centreline instead of a hex row",
+        description="Seat a gap on the window centreline instead of a hex row",
         when={"style": "hex"},
     )
     hex_offset_x: float = param(
         0.0,
         label="Hex Offset X",
-        desc="Shift the honeycomb lattice sideways from the window centre",
+        description="Shift the honeycomb lattice sideways from the window centre",
         unit="mm",
         min=-20.0,
         max=20.0,
@@ -239,7 +239,7 @@ class CutoutParams:
     hex_offset_z: float = param(
         0.0,
         label="Hex Offset Z",
-        desc="Shift the honeycomb lattice vertically from the window centre",
+        description="Shift the honeycomb lattice vertically from the window centre",
         unit="mm",
         min=-20.0,
         max=20.0,
@@ -249,7 +249,7 @@ class CutoutParams:
     hex_min_cell: float = param(
         0.25,
         label="Min Cell Fraction",
-        desc="Discard edge cells smaller than this fraction of a whole hex",
+        description="Discard edge cells smaller than this fraction of a whole hex",
         min=0.0,
         max=1.0,
         step=0.05,
@@ -264,7 +264,7 @@ class RackSlotsParams:
     width: float = param(
         9.5,
         label="Slot Length",
-        desc="Overall slot length across the ear, which takes up rail spacing tolerance",
+        description="Overall slot length across the ear, which takes up rail spacing tolerance",
         unit="mm",
         min=5.0,
         max=15.0,
@@ -272,7 +272,7 @@ class RackSlotsParams:
     )
     clearance: float = param(
         0.5,
-        desc="Slot height over the rack screw diameter",
+        description="Slot height over the rack screw diameter",
         unit="mm",
         min=0.0,
         max=2.0,
@@ -281,7 +281,7 @@ class RackSlotsParams:
     x_center: float = param(
         10.0,
         label="Slot X Center",
-        desc="Center position on front flange",
+        description="Center position on front flange",
         unit="mm",
         min=5.0,
         max=25.0,
@@ -290,23 +290,19 @@ class RackSlotsParams:
     single_slot_1u: bool = param(
         False,
         label="Single Slot (1U)",
-        desc="Center 1 slot for 1U instead of 2 EIA-310 end slots",
+        description="Center 1 slot for 1U instead of 2 EIA-310 end slots",
         when={"core.u_count": 1},
     )
     z_positions: list[float] | None = param(
         None,
         label="Z Positions",
-        desc="Explicit Z heights for rack slots (Auto = on the rail holes)",
+        description="Explicit Z heights for rack slots (Auto = on the rail holes)",
         item_label="Slot Z",
         unit="mm",
         step=0.5,
     )
 
 
-@base_preset(
-    "2U Bracket - Hex Cutout",
-    desc="2U rackmount L-bracket with honeycomb ventilation, for a 19-inch rack with M6 cage nuts",
-)
 @dataclass
 class RackBracketParams:
     """Parameters for a rackmount L-bracket."""
@@ -314,7 +310,7 @@ class RackBracketParams:
     rack: EquipmentRackParams = group(
         EquipmentRackParams,
         preset="rack_19in_m6",
-        desc="The rack this bracket mounts in: sets the unit height, the slot positions and the screw size",
+        description="The rack this bracket mounts in: sets the unit height, the slot positions and the screw size",
     )
     core: CoreParams = group(CoreParams)
     side_holes: SideHolesParams = group(SideHolesParams)

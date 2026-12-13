@@ -21,7 +21,7 @@ import math
 from dataclasses import dataclass
 
 from build123d import *
-from slidercad import base_preset, param
+from slidercad import param
 
 # ==============================================================================
 # SliderCAD Discovery
@@ -29,17 +29,13 @@ from slidercad import base_preset, param
 __role__ = "component"
 
 
-@base_preset(
-    "Standard Flared (6 × 16 mm)",
-    desc="Compact flared pull tab with grip ribs and 2 mm structural gusset",
-)
 @dataclass
 class PullTabParams:
     """Configurable outer pull tab for easy lid removal."""
 
     length: float = param(
         6.0,
-        desc="Protrusion length beyond outer skirt",
+        description="Protrusion length beyond outer skirt",
         unit="mm",
         min=3.0,
         max=25.0,
@@ -47,7 +43,7 @@ class PullTabParams:
     )
     width: float = param(
         16.0,
-        desc="Tab width",
+        description="Tab width",
         unit="mm",
         min=8.0,
         max=50.0,
@@ -55,7 +51,7 @@ class PullTabParams:
     )
     root_fillet: float = param(
         4.0,
-        desc="Concave flare radius blending tab sides into the lid rim (0 = straight)",
+        description="Concave flare radius blending tab sides into the lid rim (0 = straight)",
         unit="mm",
         min=0.0,
         max=15.0,
@@ -63,7 +59,7 @@ class PullTabParams:
     )
     gusset_depth: float = param(
         2.0,
-        desc="Under-tab structural gusset depth",
+        description="Under-tab structural gusset depth",
         unit="mm",
         min=0.0,
         max=8.0,
@@ -71,15 +67,15 @@ class PullTabParams:
     )
     grip_ribs: bool = param(
         True,
-        desc="Add recessed non-slip traction grooves on the outer face",
+        description="Add recessed non-slip traction grooves on the outer face",
     )
     hanging_hole: bool = param(
         False,
-        desc="Add hanging / drying peg through-hole in tab",
+        description="Add hanging / drying peg through-hole in tab",
     )
     hole_diameter: float = param(
         3.5,
-        desc="Hanging hole diameter",
+        description="Hanging hole diameter",
         unit="mm",
         min=2.0,
         max=10.0,

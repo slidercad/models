@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from build123d import *
-from slidercad import base_preset, group, param, param_list
+from slidercad import group, param, param_list
 
 
 @dataclass
@@ -28,33 +28,33 @@ class SpacerCutout:
 
     leg: Literal["x", "y"] = param(
         "x",
-        desc="Which leg to cut",
+        description="Which leg to cut",
     )
     align: Literal["start", "center", "end"] = param(
         "start",
-        desc="Anchor along the leg (start = junction corner, end = far end)",
+        description="Anchor along the leg (start = junction corner, end = far end)",
     )
     offset: float = param(
         0.0,
-        desc="Distance inward from start/end, or +/- shift from center",
+        description="Distance inward from start/end, or +/- shift from center",
         unit="mm",
         step=1.0,
     )
     v_align: Literal["top", "center", "bottom"] = param(
         "top",
         label="Vertical Align",
-        desc="Vertical anchor along spacer height",
+        description="Vertical anchor along spacer height",
     )
     v_offset: float = param(
         0.0,
         label="Vertical Offset",
-        desc="Distance inward from top/bottom (0 = edge notch; > 0 = closed hole), or +/- shift from center",
+        description="Distance inward from top/bottom (0 = edge notch; > 0 = closed hole), or +/- shift from center",
         unit="mm",
         step=1.0,
     )
     length: float = param(
         50.0,
-        desc="Length of the cutout along the leg",
+        description="Length of the cutout along the leg",
         unit="mm",
         min=1.0,
         max=300.0,
@@ -62,7 +62,7 @@ class SpacerCutout:
     )
     height: float = param(
         20.0,
-        desc="Vertical height of the cutout",
+        description="Vertical height of the cutout",
         unit="mm",
         min=1.0,
         max=150.0,
@@ -70,11 +70,11 @@ class SpacerCutout:
     )
     shape: Literal["rectangle", "circle", "chamfer"] = param(
         "rectangle",
-        desc="Cutout profile shape",
+        description="Cutout profile shape",
     )
     radius: float = param(
         0.0,
-        desc="Inside corner fillet (rectangle), circle radius (circle; 0 = auto), or ramp width (chamfer; 0 = 45°)",
+        description="Inside corner fillet (rectangle), circle radius (circle; 0 = auto), or ramp width (chamfer; 0 = 45°)",
         unit="mm",
         min=0.0,
         max=50.0,
@@ -82,7 +82,7 @@ class SpacerCutout:
     )
     entry_radius: float = param(
         0.0,
-        desc="Rounds/bevels the 90° corners where an edge cutout meets the top or bottom border",
+        description="Rounds/bevels the 90° corners where an edge cutout meets the top or bottom border",
         unit="mm",
         min=0.0,
         max=20.0,
@@ -90,11 +90,11 @@ class SpacerCutout:
     )
     entry_treatment: Literal["fillet", "chamfer"] = param(
         "fillet",
-        desc="Profile applied to entry radius corners",
+        description="Profile applied to entry radius corners",
     )
     depth: float | None = param(
         None,
-        desc="Cut depth through spacer thickness (Auto = full through-cut)",
+        description="Cut depth through spacer thickness (Auto = full through-cut)",
         unit="mm",
         min=0.5,
         max=80.0,
@@ -102,7 +102,7 @@ class SpacerCutout:
     )
     side: Literal["outer", "inner"] = param(
         "outer",
-        desc="Face to cut from when partial depth is set (outer = wall side, inner = bin side)",
+        description="Face to cut from when partial depth is set (outer = wall side, inner = bin side)",
     )
 
 
@@ -112,7 +112,7 @@ class CoreParams:
 
     height: float = param(
         56.0,
-        desc="Spacer height (Z dimension)",
+        description="Spacer height (Z dimension)",
         unit="mm",
         min=2.0,
         max=150.0,
@@ -120,7 +120,7 @@ class CoreParams:
     )
     leg_x_length: float = param(
         0.0,
-        desc="Length along X wall (0 = omit leg)",
+        description="Length along X wall (0 = omit leg)",
         unit="mm",
         min=0.0,
         max=350.0,
@@ -128,7 +128,7 @@ class CoreParams:
     )
     leg_x_width: float = param(
         15.0,
-        desc="Thickness of X leg",
+        description="Thickness of X leg",
         unit="mm",
         min=3.0,
         max=80.0,
@@ -136,7 +136,7 @@ class CoreParams:
     )
     leg_y_length: float = param(
         238.0,
-        desc="Length along Y wall (0 = omit leg)",
+        description="Length along Y wall (0 = omit leg)",
         unit="mm",
         min=0.0,
         max=350.0,
@@ -144,7 +144,7 @@ class CoreParams:
     )
     leg_y_width: float = param(
         15.0,
-        desc="Thickness of Y leg",
+        description="Thickness of Y leg",
         unit="mm",
         min=3.0,
         max=80.0,
@@ -158,28 +158,28 @@ class JunctionParams:
 
     mirror_x: bool = param(
         False,
-        desc="Mirror left ↔ right (inverts L for opposite corner)",
+        description="Mirror left ↔ right (inverts L for opposite corner)",
     )
     mirror_y: bool = param(
         False,
-        desc="Mirror front ↔ back",
+        description="Mirror front ↔ back",
     )
     leg_y_align: Literal["start", "center", "end"] = param(
         "start",
-        desc="Anchor for Leg Y along X",
+        description="Anchor for Leg Y along X",
     )
     leg_y_offset: float = param(
         0.0,
-        desc="Fine shift of Leg Y from alignment (+ or -)",
+        description="Fine shift of Leg Y from alignment (+ or -)",
         unit="mm",
     )
     leg_x_align: Literal["start", "center", "end"] = param(
         "start",
-        desc="Anchor for Leg X along Y",
+        description="Anchor for Leg X along Y",
     )
     leg_x_offset: float = param(
         0.0,
-        desc="Fine shift of Leg X from alignment (+ or -)",
+        description="Fine shift of Leg X from alignment (+ or -)",
         unit="mm",
     )
 
@@ -190,7 +190,7 @@ class EdgeTreatmentParams:
 
     corner_radius: float = param(
         2.0,
-        desc="General vertical corner radius",
+        description="General vertical corner radius",
         unit="mm",
         min=0.0,
         max=20.0,
@@ -198,7 +198,7 @@ class EdgeTreatmentParams:
     )
     outer_corner_radius: float | None = param(
         None,
-        desc="Outer junction corner radius (Auto = corner radius)",
+        description="Outer junction corner radius (Auto = corner radius)",
         unit="mm",
         min=0.0,
         max=20.0,
@@ -206,7 +206,7 @@ class EdgeTreatmentParams:
     )
     inner_corner_radius: float | None = param(
         4.0,
-        desc="Inside junction corner radius (Auto = corner radius)",
+        description="Inside junction corner radius (Auto = corner radius)",
         unit="mm",
         min=0.0,
         max=20.0,
@@ -214,7 +214,7 @@ class EdgeTreatmentParams:
     )
     end_corner_radius: float = param(
         0.0,
-        desc="Mating arm end corner radius (0 = flush butt-joint)",
+        description="Mating arm end corner radius (0 = flush butt-joint)",
         unit="mm",
         min=0.0,
         max=10.0,
@@ -222,7 +222,7 @@ class EdgeTreatmentParams:
     )
     edge_radius: float = param(
         1.0,
-        desc="Top perimeter edge fillet/chamfer size",
+        description="Top perimeter edge fillet/chamfer size",
         unit="mm",
         min=0.0,
         max=8.0,
@@ -230,7 +230,7 @@ class EdgeTreatmentParams:
     )
     edge_treatment: Literal["fillet", "chamfer"] = param(
         "fillet",
-        desc="Top perimeter edge profile",
+        description="Top perimeter edge profile",
     )
 
 
@@ -240,11 +240,11 @@ class HollowParams:
 
     enabled: bool = param(
         False,
-        desc="Hollow out bottom with open underside",
+        description="Hollow out bottom with open underside",
     )
     wall_thickness: float = param(
         2.0,
-        desc="Side wall thickness when hollowed",
+        description="Side wall thickness when hollowed",
         unit="mm",
         min=1.0,
         max=8.0,
@@ -252,7 +252,7 @@ class HollowParams:
     )
     top_thickness: float = param(
         2.0,
-        desc="Top solid roof thickness when hollowed",
+        description="Top solid roof thickness when hollowed",
         unit="mm",
         min=1.0,
         max=8.0,
@@ -266,11 +266,11 @@ class FingerNotchParams:
 
     enabled: bool = param(
         False,
-        desc="Add top-face scoop for easy prying/removal",
+        description="Add top-face scoop for easy prying/removal",
     )
     radius: float = param(
         12.0,
-        desc="Spherical scoop cutter radius",
+        description="Spherical scoop cutter radius",
         unit="mm",
         min=4.0,
         max=30.0,
@@ -278,7 +278,7 @@ class FingerNotchParams:
     )
     depth: float = param(
         2.5,
-        desc="Scoop recess depth from top surface",
+        description="Scoop recess depth from top surface",
         unit="mm",
         min=0.5,
         max=10.0,
@@ -292,7 +292,7 @@ class CutoutsParams:
 
     enabled: bool = param(
         False,
-        desc="Apply configured leg notches and cutouts",
+        description="Apply configured leg notches and cutouts",
     )
     items: list[SpacerCutout] = param_list(
         lambda: [
@@ -307,12 +307,11 @@ class CutoutsParams:
                 entry_radius=2.0,
             ),
         ],
-        desc="Notch, pocket, and pass-through cutout definitions",
+        description="Notch, pocket, and pass-through cutout definitions",
         item_label="Cutout",
     )
 
 
-@base_preset("Penn Elcom Straight", desc="238 x 15 x 56 mm straight drawer side spacer")
 @dataclass
 class SpacerParams:
     """Single source of truth parameters for parametric spacers."""

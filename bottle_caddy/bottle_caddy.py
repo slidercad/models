@@ -25,7 +25,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from build123d import *
-from slidercad import base_preset, group, param, register_libraries
+from slidercad import group, param, register_libraries
 
 register_libraries(__file__)
 
@@ -57,7 +57,7 @@ class BottleParams:
 
     diameter: float = param(
         35.0,
-        desc="Nominal bottle outer diameter (TLR 2 oz shock oil is ~35–35.5 mm)",
+        description="Nominal bottle outer diameter (TLR 2 oz shock oil is ~35–35.5 mm)",
         unit="mm",
         min=10.0,
         max=120.0,
@@ -66,7 +66,7 @@ class BottleParams:
     clearance: float = param(
         1.0,
         label="Diametral Fit Clearance",
-        desc="Total extra diameter added to each well for smooth bottle insertion",
+        description="Total extra diameter added to each well for smooth bottle insertion",
         unit="mm",
         min=0.0,
         max=4.0,
@@ -74,7 +74,7 @@ class BottleParams:
     )
     wall_height: float = param(
         42.0,
-        desc="Interior well wall height above the floor",
+        description="Interior well wall height above the floor",
         unit="mm",
         min=10.0,
         max=120.0,
@@ -88,18 +88,18 @@ class LayoutParams:
 
     pattern: Literal["grid", "staggered"] = param(
         "grid",
-        desc="Aligned rectangular grid or hex-offset staggered rows for tighter packing",
+        description="Aligned rectangular grid or hex-offset staggered rows for tighter packing",
     )
     columns: int = param(
         3,
-        desc="Number of bottle wells per row (along X)",
+        description="Number of bottle wells per row (along X)",
         min=1,
         max=12,
         step=1,
     )
     rows: int = param(
         2,
-        desc="Number of rows (along Y)",
+        description="Number of rows (along Y)",
         min=1,
         max=8,
         step=1,
@@ -107,7 +107,7 @@ class LayoutParams:
     stagger_row_ends: Literal["offset", "trim", "extend"] = param(
         "offset",
         label="Staggered Row Ends",
-        desc=(
+        description=(
             "How half-pitch offset rows meet the outer X edges: offset keeps every row at "
             "Columns wells and lets odd rows overhang to the right; trim drops a well from "
             "odd rows so both edges stay flush; extend adds a well to odd rows so they bulge "
@@ -118,7 +118,7 @@ class LayoutParams:
     contour: Literal["rectangular", "scalloped"] = param(
         "rectangular",
         label="Outer Silhouette",
-        desc="Clean rounded-rectangle block or contour-hugging scalloped walls (flat base only)",
+        description="Clean rounded-rectangle block or contour-hugging scalloped walls (flat base only)",
         when={"gridfinity_base": None},
     )
 
@@ -129,7 +129,7 @@ class StructureParams:
 
     outer_wall_thickness: float = param(
         2.6,
-        desc="Minimum exterior perimeter wall thickness",
+        description="Minimum exterior perimeter wall thickness",
         unit="mm",
         min=1.6,
         max=8.0,
@@ -137,7 +137,7 @@ class StructureParams:
     )
     divider_thickness: float = param(
         2.4,
-        desc="Minimum interior wall thickness between adjacent bottle wells",
+        description="Minimum interior wall thickness between adjacent bottle wells",
         unit="mm",
         min=1.2,
         max=8.0,
@@ -145,7 +145,7 @@ class StructureParams:
     )
     floor_thickness: float = param(
         3.0,
-        desc="Solid floor thickness beneath the bottle wells",
+        description="Solid floor thickness beneath the bottle wells",
         unit="mm",
         min=1.2,
         max=8.0,
@@ -153,7 +153,7 @@ class StructureParams:
     )
     outer_corner_radius: float = param(
         5.0,
-        desc="Outer vertical corner radius for rectangular flat-base caddies",
+        description="Outer vertical corner radius for rectangular flat-base caddies",
         unit="mm",
         min=0.0,
         max=20.0,
@@ -163,7 +163,7 @@ class StructureParams:
     top_lead_in_chamfer: float = param(
         1.2,
         label="Top Lead-In Chamfer",
-        desc="Conical top bevel around each well opening for one-handed bottle drop-in",
+        description="Conical top bevel around each well opening for one-handed bottle drop-in",
         unit="mm",
         min=0.0,
         max=3.0,
@@ -171,7 +171,7 @@ class StructureParams:
     )
     bottom_chamfer: float = param(
         0.8,
-        desc="Outer bottom perimeter bevel to reduce elephant's foot (flat base)",
+        description="Outer bottom perimeter bevel to reduce elephant's foot (flat base)",
         unit="mm",
         min=0.0,
         max=3.0,
@@ -187,12 +187,12 @@ class FeaturesParams:
     viewing_windows: bool = param(
         True,
         label="Label Viewing Windows",
-        desc="Support-free U-shaped cutouts on front/back outer wells to read bottle labels and grip bottles",
+        description="Support-free U-shaped cutouts on front/back outer wells to read bottle labels and grip bottles",
     )
     window_width_ratio: float = param(
         0.7,
         label="Window Width Ratio",
-        desc="Viewing window width as a fraction of well diameter",
+        description="Viewing window width as a fraction of well diameter",
         min=0.25,
         max=0.75,
         step=0.05,
@@ -201,7 +201,7 @@ class FeaturesParams:
     window_depth_ratio: float = param(
         0.7,
         label="Window Depth Ratio",
-        desc="Viewing window depth as a fraction of wall height from the top rim",
+        description="Viewing window depth as a fraction of wall height from the top rim",
         min=0.20,
         max=0.75,
         step=0.05,
@@ -210,13 +210,13 @@ class FeaturesParams:
     drain_holes: bool = param(
         False,
         label="Bottom Drain Holes",
-        desc="Cut centered floor holes for airflow/push-out (leave off for a drip-catching oil floor)",
+        description="Cut centered floor holes for airflow/push-out (leave off for a drip-catching oil floor)",
         when={"gridfinity_base": None},
     )
     drain_hole_ratio: float = param(
         0.45,
         label="Drain Hole Ratio",
-        desc="Bottom drain hole diameter as a fraction of well diameter",
+        description="Bottom drain hole diameter as a fraction of well diameter",
         min=0.20,
         max=0.75,
         step=0.05,
@@ -230,12 +230,12 @@ class TestFitParams:
 
     enabled: bool = param(
         False,
-        desc="Generate a single 1×1 circular collar to verify bottle fit before printing the full caddy",
+        description="Generate a single 1×1 circular collar to verify bottle fit before printing the full caddy",
     )
     height: float = param(
         15.0,
         label="Test Collar Height",
-        desc="Reduced wall height for a fast fit-check print",
+        description="Reduced wall height for a fast fit-check print",
         unit="mm",
         min=6.0,
         max=50.0,
@@ -243,7 +243,7 @@ class TestFitParams:
     )
     open_bottom: bool = param(
         True,
-        desc="Omit the floor so the test collar prints faster and slides over the bottle body",
+        description="Omit the floor so the test collar prints faster and slides over the bottle body",
     )
 
 
@@ -254,12 +254,12 @@ class CaseMagnetParams:
     magnet: MagnetDiscParams = group(
         MagnetDiscParams,
         preset="disc_6x2",
-        desc="The magnets you are using: pick a size, or add your own measured size to the Magnet Disc spec",
+        description="The magnets you are using: pick a size, or add your own measured size to the Magnet Disc spec",
     )
     clearance: float = param(
         0.2,
         label="Diametral Clearance",
-        desc="Extra pocket diameter over the magnet (lower for a press fit, higher for glue)",
+        description="Extra pocket diameter over the magnet (lower for a press fit, higher for glue)",
         unit="mm",
         min=-0.2,
         max=0.6,
@@ -267,7 +267,7 @@ class CaseMagnetParams:
     )
     recess: float = param(
         0.2,
-        desc="Extra pocket depth so magnets sit just below the top face",
+        description="Extra pocket depth so magnets sit just below the top face",
         unit="mm",
         min=0.0,
         max=1.0,
@@ -276,7 +276,7 @@ class CaseMagnetParams:
     polarity: Literal["matched_pair", "interchangeable"] = param(
         "matched_pair",
         label="Polarity Style",
-        desc=(
+        description=(
             "matched_pair: every magnet in one half goes in the same way up, and every magnet "
             "in the other half the opposite way. interchangeable: a dot marks the pockets that "
             "take their magnet the other way up, so any two copies close together, but no "
@@ -286,7 +286,7 @@ class CaseMagnetParams:
     count: int | None = param(
         None,
         label="Magnet Count",
-        desc=(
+        description=(
             "Magnets per half (Auto = every spot that fits). Pockets come in mirror-image "
             "sets, so only some counts are possible; any other count is an error that lists them"
         ),
@@ -296,10 +296,6 @@ class CaseMagnetParams:
     )
 
 
-@base_preset(
-    "2oz Bottle 6-Pack - Flat Base",
-    desc="Flat-base pit caddy sized for 6 TLR brand 2oz shock oil bottles (~35 mm OD) with label-viewing windows",
-)
 @dataclass
 class BottleCaddyParams:
     """Master parameter schema for the Bottle Caddy generator."""
@@ -317,7 +313,7 @@ class BottleCaddyParams:
         CaseMagnetParams,
         enabled=False,
         label="Case Magnets",
-        desc=(
+        description=(
             "Magnet pockets in the top face: print the caddy twice and flip one onto the "
             "other to close it into a case. Needs a layout that is the same when mirrored"
         ),
