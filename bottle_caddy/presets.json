@@ -6,6 +6,10 @@
   "base": {
     "label": "2oz Bottle 6-Pack - Flat Base",
     "description": "Flat-base pit caddy sized for 6 TLR brand 2oz shock oil bottles (~35 mm OD) with label-viewing windows",
+    "tags": [
+      "RC",
+      "TLR"
+    ],
     "verification": {
       "status": "verified"
     }
@@ -46,6 +50,11 @@
     "2oz_bottle_6_pack_3x2_gridfinity_base": {
       "label": "2oz Bottle 6-Pack - 3x2 Gridfinity Base",
       "description": "Gridfinity-base pit caddy sized for 6 TLR brand 2oz shock oil bottles (~35 mm OD) with label-viewing windows",
+      "tags": [
+        "Gridfinity",
+        "RC",
+        "TLR"
+      ],
       "verification": {
         "status": "verified"
       },
@@ -56,6 +65,10 @@
     "2oz_bottle_7_pack_honeycomb": {
       "label": "2oz Bottle 7-Pack - Honeycomb",
       "description": "Compact hex-staggered 7-bottle benchtop caddy in a 2-3-2 honeycomb with contour-hugging scalloped walls and solid sides, for TLR 2 oz shock oil bottles",
+      "tags": [
+        "RC",
+        "TLR"
+      ],
       "params": {
         "features": {
           "viewing_windows": false
@@ -72,6 +85,9 @@
     "test_fit_collar_2oz_bottle": {
       "label": "Test Fit Collar - 2oz Bottle",
       "description": "Fast-printing 35x15mm collar to verify bottle outer diameter and clearance before printing the full caddy. Fits 2oz shock oil bottles.",
+      "tags": [
+        "Test"
+      ],
       "verification": {
         "status": "verified"
       },

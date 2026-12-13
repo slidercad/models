@@ -1,7 +1,20 @@
 {
+  "tags": [
+    "Clip",
+    "Hardware"
+  ],
   "base": {
     "label": "Prusa Core One Spool Clip",
     "description": "Retaining clip to prevent larger diameter filament spools from falling off the Prusa Core One/Core One L spool holder.",
+    "tags": [
+      "C1",
+      "C1L",
+      "Clip",
+      "Core One",
+      "Core One L",
+      "Prusa",
+      "Spool"
+    ],
     "verification": {
       "status": "verified"
     }
@@ -10,6 +23,15 @@
     "prusa_core_one_spool_clip_finger_pull": {
       "label": "Prusa Core One Spool Clip - Finger Pull",
       "description": "Retaining clip to prevent larger diameter filament spools from falling off the Prusa Core One/Core One L spool holder. Has a large, reinforced finger pull cutout.",
+      "tags": [
+        "C1",
+        "C1L",
+        "Clip",
+        "Core One",
+        "Core One L",
+        "Prusa",
+        "Spool"
+      ],
       "verification": {
         "status": "verified",
         "note": "PCTG, 4 perimeters, 15% gyroid infill"

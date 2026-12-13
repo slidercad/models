@@ -1,7 +1,15 @@
 {
+  "tags": [
+    "Can",
+    "Lid"
+  ],
   "base": {
     "label": "Beverage Can 12/16 oz (202 End)",
     "description": "54 mm rim standard soda, beer, and sparkling water cans (TPU stretch-fit)",
+    "tags": [
+      "Soda",
+      "TPU"
+    ],
     "verification": {
       "status": "verified",
       "note": "Prusament TPU95A"
@@ -11,6 +19,9 @@
     "beverage_12oz_rigid": {
       "label": "Beverage Can 12/16 oz (Rigid PLA/PETG)",
       "description": "54 mm rim standard soda/beer can with flexure slots for rigid plastics",
+      "tags": [
+        "Soda"
+      ],
       "params": {
         "core": {
           "fit_tolerance": 0.15,
@@ -31,6 +42,10 @@
     "beverage_slim_200": {
       "label": "Slim / Sleek Beverage Can (200 End)",
       "description": "50 mm rim sleek 12 oz seltzer and 8.4 oz energy drink cans",
+      "tags": [
+        "Soda",
+        "TPU"
+      ],
       "params": {
         "core": {
           "fit_tolerance": -0.45,

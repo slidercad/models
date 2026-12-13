@@ -1,5 +1,9 @@
 {
   "preferred": "rack_19in_m6",
+  "tags": [
+    "Rack",
+    "Rackmount"
+  ],
   "presets": {
     "rack_19in_m6": {
       "label": "19-inch EIA-310 - M6 Cage Nuts",
@@ -8,60 +12,60 @@
         "status": "unverified"
       },
       "params": {
-        "panel_width": 482.6,
-        "hole_spacing": 465.1,
-        "rail_opening": 450.0,
-        "unit_height": 44.45,
         "hole_offset": 6.35,
         "hole_pitch": 15.875,
-        "screw_diameter": 6.0,
+        "hole_spacing": 465.1,
+        "panel_width": 482.6,
         "rail_holes": "square",
-        "square_hole_size": 9.5
+        "rail_opening": 450,
+        "screw_diameter": 6,
+        "square_hole_size": 9.5,
+        "unit_height": 44.45
       }
     },
     "eia_19_threaded_10_32": {
       "label": "19-inch EIA-310 - 10-32 Threaded",
       "description": "19-inch rack with round rail holes tapped 10-32, common on US audio and telecom racks",
       "params": {
-        "panel_width": 482.6,
-        "hole_spacing": 465.1,
-        "rail_opening": 450.0,
-        "unit_height": 44.45,
         "hole_offset": 6.35,
         "hole_pitch": 15.875,
-        "screw_diameter": 4.83,
+        "hole_spacing": 465.1,
+        "panel_width": 482.6,
         "rail_holes": "threaded",
-        "square_hole_size": 9.5
+        "rail_opening": 450,
+        "screw_diameter": 4.83,
+        "square_hole_size": 9.5,
+        "unit_height": 44.45
       }
     },
     "eia_19_threaded_12_24": {
       "label": "19-inch EIA-310 - 12-24 Threaded",
       "description": "19-inch rack with round rail holes tapped 12-24, common on US network racks",
       "params": {
-        "panel_width": 482.6,
-        "hole_spacing": 465.1,
-        "rail_opening": 450.0,
-        "unit_height": 44.45,
         "hole_offset": 6.35,
         "hole_pitch": 15.875,
-        "screw_diameter": 5.49,
+        "hole_spacing": 465.1,
+        "panel_width": 482.6,
         "rail_holes": "threaded",
-        "square_hole_size": 9.5
+        "rail_opening": 450,
+        "screw_diameter": 5.49,
+        "square_hole_size": 9.5,
+        "unit_height": 44.45
       }
     },
     "ten_inch_m6_cage_nuts": {
       "label": "10-inch Rack - M6 Cage Nuts",
       "description": "Half-width 10-inch rack for homelab and network gear, with square holes for M6 cage nuts. 10-inch racks vary more than 19-inch ones, so measure yours",
       "params": {
-        "panel_width": 254.0,
-        "hole_spacing": 236.5,
-        "rail_opening": 222.3,
-        "unit_height": 44.45,
         "hole_offset": 6.35,
         "hole_pitch": 15.875,
-        "screw_diameter": 6.0,
+        "hole_spacing": 236.5,
+        "panel_width": 254,
         "rail_holes": "square",
-        "square_hole_size": 9.5
+        "rail_opening": 222.3,
+        "screw_diameter": 6,
+        "square_hole_size": 9.5,
+        "unit_height": 44.45
       }
     }
   }

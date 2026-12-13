@@ -1,4 +1,9 @@
 {
+  "tags": [
+    "Bracket",
+    "Rack",
+    "Rackmount"
+  ],
   "base": {
     "label": "2U Bracket - Hex Cutout",
     "description": "2U rackmount L-bracket with honeycomb ventilation, for a 19-inch rack with M6 cage nuts",

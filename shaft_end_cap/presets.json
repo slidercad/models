@@ -1,4 +1,9 @@
 {
+  "tags": [
+    "Cap",
+    "Rod",
+    "Shaft"
+  ],
   "base": {
     "label": "12 mm Rod Cap",
     "description": "12 mm metric shaft end cap with rounded flange",

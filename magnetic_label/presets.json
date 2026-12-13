@@ -1,4 +1,8 @@
 {
+  "tags": [
+    "Label",
+    "Magnet"
+  ],
   "base": {
     "verification": {
       "status": "verified"
