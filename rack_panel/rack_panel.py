@@ -33,23 +33,8 @@ MODEL_NAME: str = "Rack Panel"
 class CoreParams:
     """Panel height and front plate."""
 
-    units: int = param(
-        1,
-        label="Rack Units",
-        description="Panel height in rack units",
-        unit="U",
-        min=1,
-        max=6,
-        step=1,
-    )
-    thickness: float = param(
-        3.0,
-        description="Front plate thickness",
-        unit="mm",
-        min=2.0,
-        max=8.0,
-        step=0.2,
-    )
+    units: int = param(1, label="Rack Units", description="Panel height in rack units", unit="U", min=1, max=6, step=1)
+    thickness: float = param(3.0, description="Front plate thickness", unit="mm", min=2.0, max=8.0, step=0.2)
     height_clearance: float = param(
         0.8,
         description="Total height taken off the panel so neighbouring panels never bind (EIA-310 panels are 0.79 mm short)",
@@ -59,12 +44,7 @@ class CoreParams:
         step=0.1,
     )
     corner_radius: float = param(
-        1.0,
-        description="Rounding on the panel's four corners",
-        unit="mm",
-        min=0.0,
-        max=5.0,
-        step=0.5,
+        1.0, description="Rounding on the panel's four corners", unit="mm", min=0.0, max=5.0, step=0.5
     )
 
 
@@ -78,12 +58,7 @@ class MountingParams:
         description="outer: the top and bottom rail hole of every unit, the usual pair. all: every rail hole",
     )
     clearance: float = param(
-        0.5,
-        description="Slot height over the rack screw diameter",
-        unit="mm",
-        min=0.0,
-        max=2.0,
-        step=0.1,
+        0.5, description="Slot height over the rack screw diameter", unit="mm", min=0.0, max=2.0, step=0.1
     )
     travel: float = param(
         3.0,
@@ -99,10 +74,7 @@ class MountingParams:
 class StiffenerParams:
     """Ribs along the top and bottom of the back face, sized to fit between the rails."""
 
-    enabled: bool = param(
-        True,
-        description="Add stiffening ribs behind the panel",
-    )
+    enabled: bool = param(True, description="Add stiffening ribs behind the panel")
     depth: float = param(
         8.0,
         description="How far the ribs stand off the back face",
@@ -113,13 +85,7 @@ class StiffenerParams:
         when={"enabled": True},
     )
     thickness: float = param(
-        2.4,
-        description="Rib thickness",
-        unit="mm",
-        min=1.2,
-        max=6.0,
-        step=0.2,
-        when={"enabled": True},
+        2.4, description="Rib thickness", unit="mm", min=1.2, max=6.0, step=0.2, when={"enabled": True}
     )
     rail_clearance: float = param(
         1.0,
@@ -137,8 +103,7 @@ class VentParams:
     """Optional ventilation slots between the ears."""
 
     style: Literal["none", "slots"] = param(
-        "none",
-        description="none: a blank panel. slots: vertical ventilation slots",
+        "none", description="none: a blank panel. slots: vertical ventilation slots"
     )
     slot_width: float = param(
         3.0,
@@ -280,8 +245,7 @@ def create_rack_panel(params: RackPanelParams) -> Part:
         if ribs.enabled:
             with BuildSketch(Plane.XZ):
                 with Locations(
-                    (0.0, lay.z_bottom + lay.rib_thickness / 2.0),
-                    (0.0, lay.z_top - lay.rib_thickness / 2.0),
+                    (0.0, lay.z_bottom + lay.rib_thickness / 2.0), (0.0, lay.z_top - lay.rib_thickness / 2.0)
                 ):
                     Rectangle(2.0 * lay.rib_half_length, lay.rib_thickness)
             extrude(amount=ribs.depth, dir=(0, 1, 0))

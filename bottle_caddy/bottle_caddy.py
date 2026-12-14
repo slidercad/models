@@ -73,12 +73,7 @@ class BottleParams:
         step=0.1,
     )
     wall_height: float = param(
-        42.0,
-        description="Interior well wall height above the floor",
-        unit="mm",
-        min=10.0,
-        max=120.0,
-        step=0.5,
+        42.0, description="Interior well wall height above the floor", unit="mm", min=10.0, max=120.0, step=0.5
     )
 
 
@@ -87,23 +82,10 @@ class LayoutParams:
     """Bottle arrangement, count, and exterior silhouette."""
 
     pattern: Literal["grid", "staggered"] = param(
-        "grid",
-        description="Aligned rectangular grid or hex-offset staggered rows for tighter packing",
+        "grid", description="Aligned rectangular grid or hex-offset staggered rows for tighter packing"
     )
-    columns: int = param(
-        3,
-        description="Number of bottle wells per row (along X)",
-        min=1,
-        max=12,
-        step=1,
-    )
-    rows: int = param(
-        2,
-        description="Number of rows (along Y)",
-        min=1,
-        max=8,
-        step=1,
-    )
+    columns: int = param(3, description="Number of bottle wells per row (along X)", min=1, max=12, step=1)
+    rows: int = param(2, description="Number of rows (along Y)", min=1, max=8, step=1)
     stagger_row_ends: Literal["offset", "trim", "extend"] = param(
         "offset",
         label="Staggered Row Ends",
@@ -128,12 +110,7 @@ class StructureParams:
     """Wall thicknesses, corner radius, and lead-in / base chamfers."""
 
     outer_wall_thickness: float = param(
-        2.6,
-        description="Minimum exterior perimeter wall thickness",
-        unit="mm",
-        min=1.6,
-        max=8.0,
-        step=0.1,
+        2.6, description="Minimum exterior perimeter wall thickness", unit="mm", min=1.6, max=8.0, step=0.1
     )
     divider_thickness: float = param(
         2.4,
@@ -144,12 +121,7 @@ class StructureParams:
         step=0.1,
     )
     floor_thickness: float = param(
-        3.0,
-        description="Solid floor thickness beneath the bottle wells",
-        unit="mm",
-        min=1.2,
-        max=8.0,
-        step=0.1,
+        3.0, description="Solid floor thickness beneath the bottle wells", unit="mm", min=1.2, max=8.0, step=0.1
     )
     outer_corner_radius: float = param(
         5.0,
@@ -229,8 +201,7 @@ class TestFitParams:
     """Single-well test-fit mode for fast clearance verification."""
 
     enabled: bool = param(
-        False,
-        description="Generate a single 1×1 circular collar to verify bottle fit before printing the full caddy",
+        False, description="Generate a single 1×1 circular collar to verify bottle fit before printing the full caddy"
     )
     height: float = param(
         15.0,
@@ -242,8 +213,7 @@ class TestFitParams:
         step=0.5,
     )
     open_bottom: bool = param(
-        True,
-        description="Omit the floor so the test collar prints faster and slides over the bottle body",
+        True, description="Omit the floor so the test collar prints faster and slides over the bottle body"
     )
 
 
@@ -302,11 +272,7 @@ class BottleCaddyParams:
 
     bottle: BottleParams = group(BottleParams)
     layout: LayoutParams = group(LayoutParams)
-    gridfinity_base: GridfinityBaseParams | None = group(
-        GridfinityBaseParams,
-        enabled=False,
-        label="Gridfinity Base",
-    )
+    gridfinity_base: GridfinityBaseParams | None = group(GridfinityBaseParams, enabled=False, label="Gridfinity Base")
     structure: StructureParams = group(StructureParams)
     features: FeaturesParams = group(FeaturesParams)
     magnets: CaseMagnetParams | None = group(
@@ -321,11 +287,7 @@ class BottleCaddyParams:
     test_fit: TestFitParams = group(TestFitParams)
 
 
-def _build_wells(
-    well_d: float,
-    layout: LayoutParams,
-    divider: float,
-) -> list[_Well]:
+def _build_wells(well_d: float, layout: LayoutParams, divider: float) -> list[_Well]:
     """Compute centered XY well positions for grid or hex-staggered layouts."""
     pitch_x = well_d + divider
     raw: list[_Well] = []
@@ -440,11 +402,7 @@ def _outline_sketch(
     return sk.sketch
 
 
-def _window_size(
-    b: BottleParams,
-    feat: FeaturesParams,
-    well_d: float,
-) -> tuple[float, float] | None:
+def _window_size(b: BottleParams, feat: FeaturesParams, well_d: float) -> tuple[float, float] | None:
     """Return (width, depth) of the U-shaped viewing windows, or None if none are cut."""
     if not feat.viewing_windows:
         return None
@@ -686,10 +644,7 @@ def create_bottle_caddy(params: BottleCaddyParams) -> Part:
     if use_gf:
         assert gf is not None
         gx, gy, outer_x, outer_y = compute_gridfinity_footprint(
-            min_outer_x,
-            min_outer_y,
-            grid_x=gf.grid_x,
-            grid_y=gf.grid_y,
+            min_outer_x, min_outer_y, grid_x=gf.grid_x, grid_y=gf.grid_y
         )
         base_z = GRIDFINITY_FOOT_HEIGHT
         corner_r = GRIDFINITY_CORNER_RADIUS
@@ -794,9 +749,7 @@ def create_bottle_caddy(params: BottleCaddyParams) -> Part:
                     )
                     y_span = max(y_span, well_r + s.outer_wall_thickness + 2.0)
                     plane = Plane(
-                        origin=(w.cx, w.cy, top_z),
-                        x_dir=(-float(side), 0.0, 0.0),
-                        z_dir=(0.0, float(side), 0.0),
+                        origin=(w.cx, w.cy, top_z), x_dir=(-float(side), 0.0, 0.0), z_dir=(0.0, float(side), 0.0)
                     )
                     with BuildSketch(plane):
                         # Upper rectangular portion from rim down to arc center

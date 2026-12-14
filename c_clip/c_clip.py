@@ -28,37 +28,15 @@ MODEL_NAME: str = "C-Clip"
 class CoreParams:
     """Primary C-clip dimensions."""
 
-    thickness: float = param(
-        12.0,
-        description="Axial thickness along shaft",
-        unit="mm",
-        min=2.0,
-        max=60.0,
-        step=0.1,
-    )
+    thickness: float = param(12.0, description="Axial thickness along shaft", unit="mm", min=2.0, max=60.0, step=0.1)
     inside_diameter: float = param(
-        44.0,
-        description="Nominal rod/shaft diameter",
-        unit="mm",
-        min=6.0,
-        max=120.0,
-        step=0.1,
+        44.0, description="Nominal rod/shaft diameter", unit="mm", min=6.0, max=120.0, step=0.1
     )
     outside_diameter: float | None = param(
-        None,
-        description="Outer clip diameter (Auto = scaled to shaft)",
-        unit="mm",
-        min=12.0,
-        max=180.0,
-        step=0.1,
+        None, description="Outer clip diameter (Auto = scaled to shaft)", unit="mm", min=12.0, max=180.0, step=0.1
     )
     fit_clearance: float = param(
-        0.2,
-        description="Added to inside diameter for bore fit",
-        unit="mm",
-        min=-0.5,
-        max=1.0,
-        step=0.01,
+        0.2, description="Added to inside diameter for bore fit", unit="mm", min=-0.5, max=1.0, step=0.01
     )
 
 
@@ -67,44 +45,19 @@ class JawParams:
     """Snap-on C-opening jaw geometry."""
 
     opening_angle: float = param(
-        120.0,
-        description="Inner C-opening angle (< 180° for retention)",
-        unit="°",
-        min=20.0,
-        max=165.0,
-        step=1.0,
+        120.0, description="Inner C-opening angle (< 180° for retention)", unit="°", min=20.0, max=165.0, step=1.0
     )
     jaw_flare_angle: float = param(
-        8.0,
-        description="Jaw cut angle (0° = parallel slot)",
-        unit="°",
-        min=-20.0,
-        max=45.0,
-        step=1.0,
+        8.0, description="Jaw cut angle (0° = parallel slot)", unit="°", min=-20.0, max=45.0, step=1.0
     )
     jaw_curve_depth: float = param(
-        1.2,
-        description="Concave bow depth along jaw face (0 = straight)",
-        unit="mm",
-        min=0.0,
-        max=6.0,
-        step=0.1,
+        1.2, description="Concave bow depth along jaw face (0 = straight)", unit="mm", min=0.0, max=6.0, step=0.1
     )
     inner_tip_fillet: float = param(
-        4.0,
-        description="Rounding where jaw meets inner bore (0 = crisp)",
-        unit="mm",
-        min=0.0,
-        max=10.0,
-        step=0.2,
+        4.0, description="Rounding where jaw meets inner bore (0 = crisp)", unit="mm", min=0.0, max=10.0, step=0.2
     )
     outer_tip_fillet: float = param(
-        2.4,
-        description="Outer jaw tip rounding radius (0 = crisp)",
-        unit="mm",
-        min=0.0,
-        max=10.0,
-        step=0.2,
+        2.4, description="Outer jaw tip rounding radius (0 = crisp)", unit="mm", min=0.0, max=10.0, step=0.2
     )
 
 
@@ -112,17 +65,9 @@ class JawParams:
 class RemovalNotchParams:
     """Inside-edge removal cutout bordering the shaft."""
 
-    enabled: bool = param(
-        True,
-        description="Add inside-edge grab/pry cutout",
-    )
+    enabled: bool = param(True, description="Add inside-edge grab/pry cutout")
     width: float | None = param(
-        None,
-        description="Tangential width of cutout (Auto = scaled to shaft)",
-        unit="mm",
-        min=4.0,
-        max=60.0,
-        step=1.0,
+        None, description="Tangential width of cutout (Auto = scaled to shaft)", unit="mm", min=4.0, max=60.0, step=1.0
     )
     depth: float | None = param(
         None,
@@ -133,20 +78,10 @@ class RemovalNotchParams:
         step=0.5,
     )
     angle: float = param(
-        180.0,
-        description="Angular position (180° = opposite opening)",
-        unit="°",
-        min=0.0,
-        max=360.0,
-        step=5.0,
+        180.0, description="Angular position (180° = opposite opening)", unit="°", min=0.0, max=360.0, step=5.0
     )
     fillet: float = param(
-        0.6,
-        description="Transition fillet at inner bore (0 = crisp)",
-        unit="mm",
-        min=0.0,
-        max=5.0,
-        step=0.1,
+        0.6, description="Transition fillet at inner bore (0 = crisp)", unit="mm", min=0.0, max=5.0, step=0.1
     )
     reinforce_outer: bool = param(
         False,
@@ -169,18 +104,8 @@ class RemovalNotchParams:
 class EdgeChamferParams:
     """Top and bottom perimeter edge bevel."""
 
-    enabled: bool = param(
-        True,
-        description="Add subtle top/bottom perimeter bevel",
-    )
-    size: float = param(
-        0.3,
-        description="Top and bottom edge chamfer size",
-        unit="mm",
-        min=0.0,
-        max=3.0,
-        step=0.1,
-    )
+    enabled: bool = param(True, description="Add subtle top/bottom perimeter bevel")
+    size: float = param(0.3, description="Top and bottom edge chamfer size", unit="mm", min=0.0, max=3.0, step=0.1)
 
 
 @dataclass
@@ -233,10 +158,7 @@ def _solve_nose_and_jaw_arc(
         u_tip = math.sqrt(rad_sq)
         if u_tip <= b_dot + max(0.5, r * 0.25):
             return None
-        return (
-            u_tip * dx - (h_jaw + r) * dy,
-            u_tip * dy + (h_jaw + r) * dx,
-        )
+        return (u_tip * dx - (h_jaw + r) * dy, u_tip * dy + (h_jaw + r) * dx)
 
     center = _tip_center(hi_r)
     if center is None:
@@ -274,10 +196,7 @@ def _solve_nose_and_jaw_arc(
             return None
 
         mid_nose_rad = outer_tan_rad - 0.5 * nose_sweep
-        nose_mid = (
-            cx + r_tip * math.cos(mid_nose_rad),
-            cy + r_tip * math.sin(mid_nose_rad),
-        )
+        nose_mid = (cx + r_tip * math.cos(mid_nose_rad), cy + r_tip * math.sin(mid_nose_rad))
 
         if delta <= 1e-5:
             return {
@@ -309,10 +228,7 @@ def _solve_nose_and_jaw_arc(
             return None
 
         mid_jaw_rad = a_start + 0.5 * jaw_sweep
-        jaw_mid = (
-            cx_jaw + r_jaw * math.cos(mid_jaw_rad),
-            cy_jaw + r_jaw * math.sin(mid_jaw_rad),
-        )
+        jaw_mid = (cx_jaw + r_jaw * math.cos(mid_jaw_rad), cy_jaw + r_jaw * math.sin(mid_jaw_rad))
         if math.hypot(jaw_mid[0], jaw_mid[1]) >= r_out * 0.96:
             return None
 
@@ -334,11 +250,7 @@ def _solve_nose_and_jaw_arc(
     if requested_jaw_curve <= 1e-4:
         return straight
 
-    target_sag = min(
-        requested_jaw_curve,
-        straight["chord"] * 0.22,
-        wall_thickness * 0.45,
-    )
+    target_sag = min(requested_jaw_curve, straight["chord"] * 0.22, wall_thickness * 0.45)
     if target_sag <= 1e-4:
         return straight
 
@@ -357,11 +269,7 @@ def _solve_nose_and_jaw_arc(
 
 
 def _solve_reinforced_lobe(
-    r_in: float,
-    r_out: float,
-    notch_width: float,
-    notch_depth: float,
-    spine_wall: float,
+    r_in: float, r_out: float, notch_width: float, notch_depth: float, spine_wall: float
 ) -> dict[str, float | tuple[float, float] | list[tuple[float, float]]] | None:
     """Solve G1-tangent reinforced outer lobe geometry in notch-local coordinates.
 
@@ -673,11 +581,7 @@ def create_c_clip(params: CClipParams) -> Part:
     notch_angle_norm = notch.angle % 360.0
     if notch.enabled and notch.reinforce_outer:
         lobe_sol = _solve_reinforced_lobe(
-            r_in=r_in,
-            r_out=r_out,
-            notch_width=notch.width,
-            notch_depth=notch.depth,
-            spine_wall=target_spine_wall,
+            r_in=r_in, r_out=r_out, notch_width=notch.width, notch_depth=notch.depth, spine_wall=target_spine_wall
         )
         if lobe_sol is not None:
             phi_deg = float(lobe_sol["phi_deg"])
@@ -710,11 +614,7 @@ def create_c_clip(params: CClipParams) -> Part:
     eff_notch_fillet = 0.0
     if notch.enabled and notch.fillet > 0:
         eff_notch_fillet = min(
-            notch.fillet,
-            notch.depth * 0.45,
-            remaining_spine * 0.45,
-            wall_thickness * 0.45,
-            notch.width * 0.25,
+            notch.fillet, notch.depth * 0.45, remaining_spine * 0.45, wall_thickness * 0.45, notch.width * 0.25
         )
 
     # Build trimmed inside-edge notch cutter outside main sketch so it never crosses bore center
@@ -827,11 +727,7 @@ def create_c_clip(params: CClipParams) -> Part:
 
         # 6. Subtle top & bottom perimeter edge chamfer for clean bed release and burr-free handling
         if chamf.enabled and chamf.size > 0:
-            max_safe_chamfer = min(
-                core.thickness * 0.35,
-                wall_thickness * 0.3,
-                remaining_spine * 0.35,
-            )
+            max_safe_chamfer = min(core.thickness * 0.35, wall_thickness * 0.3, remaining_spine * 0.35)
             for r_corner in (eff_inner_fillet, eff_outer_fillet, eff_notch_fillet):
                 if r_corner > 0:
                     max_safe_chamfer = min(max_safe_chamfer, r_corner * 0.8)

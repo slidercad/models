@@ -29,44 +29,19 @@ class CoreParams:
     """Shaft / bore and collar sleeve dimensions."""
 
     shaft_diameter: float = param(
-        12.0,
-        description="Nominal shaft/rod diameter (12.7 mm = 1/2 in)",
-        unit="mm",
-        min=4.0,
-        max=60.0,
-        step=0.1,
+        12.0, description="Nominal shaft/rod diameter (12.7 mm = 1/2 in)", unit="mm", min=4.0, max=60.0, step=0.1
     )
     fit_clearance: float = param(
-        0.2,
-        description="Diametral press-fit clearance added to bore",
-        unit="mm",
-        min=-0.5,
-        max=1.0,
-        step=0.05,
+        0.2, description="Diametral press-fit clearance added to bore", unit="mm", min=-0.5, max=1.0, step=0.05
     )
     collar_length: float = param(
-        18.0,
-        description="Sleeve length pressing onto shaft",
-        unit="mm",
-        min=5.0,
-        max=60.0,
-        step=1.0,
+        18.0, description="Sleeve length pressing onto shaft", unit="mm", min=5.0, max=60.0, step=1.0
     )
     collar_wall_thickness: float = param(
-        2.4,
-        description="Collar cylinder wall thickness",
-        unit="mm",
-        min=1.2,
-        max=8.0,
-        step=0.2,
+        2.4, description="Collar cylinder wall thickness", unit="mm", min=1.2, max=8.0, step=0.2
     )
     lead_in_chamfer: float = param(
-        1.0,
-        description="Internal mouth bevel for easy push-on",
-        unit="mm",
-        min=0.0,
-        max=3.0,
-        step=0.1,
+        1.0, description="Internal mouth bevel for easy push-on", unit="mm", min=0.0, max=3.0, step=0.1
     )
 
 
@@ -75,28 +50,11 @@ class FlangeParams:
     """Retaining flange (spool stop) dimensions."""
 
     diameter: float = param(
-        40.0,
-        description="Outer diameter of retaining flange",
-        unit="mm",
-        min=12.0,
-        max=100.0,
-        step=1.0,
+        40.0, description="Outer diameter of retaining flange", unit="mm", min=12.0, max=100.0, step=1.0
     )
-    thickness: float = param(
-        4.0,
-        description="Axial thickness of flange disc",
-        unit="mm",
-        min=1.5,
-        max=12.0,
-        step=0.5,
-    )
+    thickness: float = param(4.0, description="Axial thickness of flange disc", unit="mm", min=1.5, max=12.0, step=0.5)
     fillet: float = param(
-        2.0,
-        description="Stress-relief fillet between collar and flange",
-        unit="mm",
-        min=0.0,
-        max=8.0,
-        step=0.2,
+        2.0, description="Stress-relief fillet between collar and flange", unit="mm", min=0.0, max=8.0, step=0.2
     )
     front_radius: float = param(
         2.0,
@@ -108,12 +66,7 @@ class FlangeParams:
         when={"cap.style": "round"},
     )
     rear_radius: float = param(
-        2.0,
-        description="Rear outer rim fillet (0 = crisp edge)",
-        unit="mm",
-        min=0.0,
-        max=8.0,
-        step=0.2,
+        2.0, description="Rear outer rim fillet (0 = crisp edge)", unit="mm", min=0.0, max=8.0, step=0.2
     )
 
 
@@ -121,10 +74,7 @@ class FlangeParams:
 class CapTipParams:
     """End cap tip style & geometry."""
 
-    style: Literal["round", "dome", "chamfer"] = param(
-        "round",
-        description="End cap tip profile",
-    )
+    style: Literal["round", "dome", "chamfer"] = param("round", description="End cap tip profile")
     dome_height: float | None = param(
         0.0,
         description="Height above flange (0 / Auto = full hemisphere)",
@@ -135,13 +85,7 @@ class CapTipParams:
         when={"style": "dome"},
     )
     chamfer_length: float = param(
-        2.5,
-        description="Axial length of 45° bevel",
-        unit="mm",
-        min=0.5,
-        max=15.0,
-        step=0.5,
-        when={"style": "chamfer"},
+        2.5, description="Axial length of 45° bevel", unit="mm", min=0.5, max=15.0, step=0.5, when={"style": "chamfer"}
     )
 
 
@@ -149,69 +93,26 @@ class CapTipParams:
 class VentHoleParams:
     """Coaxial air-relief through-hole."""
 
-    enabled: bool = param(
-        False,
-        description="Cut coaxial air-relief through-hole",
-    )
-    diameter: float = param(
-        2.0,
-        description="Air-relief vent hole diameter",
-        unit="mm",
-        min=1.0,
-        max=10.0,
-        step=0.2,
-    )
+    enabled: bool = param(False, description="Cut coaxial air-relief through-hole")
+    diameter: float = param(2.0, description="Air-relief vent hole diameter", unit="mm", min=1.0, max=10.0, step=0.2)
 
 
 @dataclass
 class VentChannelParams:
     """Internal axial air-relief vent channel along collar bore."""
 
-    enabled: bool = param(
-        True,
-        description="Cut invisible internal axial vent channel",
-    )
-    width: float = param(
-        1.0,
-        description="Channel width along collar bore",
-        unit="mm",
-        min=0.4,
-        max=4.0,
-        step=0.1,
-    )
-    depth: float = param(
-        0.6,
-        description="Radial depth into collar wall",
-        unit="mm",
-        min=0.2,
-        max=2.0,
-        step=0.1,
-    )
+    enabled: bool = param(True, description="Cut invisible internal axial vent channel")
+    width: float = param(1.0, description="Channel width along collar bore", unit="mm", min=0.4, max=4.0, step=0.1)
+    depth: float = param(0.6, description="Radial depth into collar wall", unit="mm", min=0.2, max=2.0, step=0.1)
 
 
 @dataclass
 class GripGroovesParams:
     """Perimeter scalloped finger grip grooves."""
 
-    enabled: bool = param(
-        False,
-        description="Add scalloped perimeter grip grooves",
-    )
-    count: int = param(
-        12,
-        description="Number of grip grooves around perimeter",
-        min=4,
-        max=36,
-        step=1,
-    )
-    radius: float = param(
-        1.2,
-        description="Scalloped groove cutter radius",
-        unit="mm",
-        min=0.5,
-        max=5.0,
-        step=0.1,
-    )
+    enabled: bool = param(False, description="Add scalloped perimeter grip grooves")
+    count: int = param(12, description="Number of grip grooves around perimeter", min=4, max=36, step=1)
+    radius: float = param(1.2, description="Scalloped groove cutter radius", unit="mm", min=0.5, max=5.0, step=0.1)
 
 
 @dataclass
@@ -277,19 +178,11 @@ def create_shaft_end_cap(params: ShaftEndCapParams) -> Part:
 
     with BuildPart() as cap:
         # 1. Base Collar Sleeve (Z = 0 to l_collar)
-        Cylinder(
-            radius=r_collar,
-            height=l_collar,
-            align=(Align.CENTER, Align.CENTER, Align.MIN),
-        )
+        Cylinder(radius=r_collar, height=l_collar, align=(Align.CENTER, Align.CENTER, Align.MIN))
 
         # 2. Retaining Flange Disc (Z = l_collar to z_flange_front)
         with Locations((0, 0, l_collar)):
-            Cylinder(
-                radius=r_flange,
-                height=t_flange,
-                align=(Align.CENTER, Align.CENTER, Align.MIN),
-            )
+            Cylinder(radius=r_flange, height=t_flange, align=(Align.CENTER, Align.CENTER, Align.MIN))
 
         # 3. Structural Fillet between collar outer diameter and flange underside
         if flange.fillet > 0 and (r_flange - r_collar) > flange.fillet:
@@ -382,12 +275,7 @@ def create_shaft_end_cap(params: ShaftEndCapParams) -> Part:
 
         # 7. Internal Shaft Bore (Z = 0 to l_collar)
         with Locations((0, 0, 0)):
-            Cylinder(
-                radius=r_bore,
-                height=l_collar,
-                align=(Align.CENTER, Align.CENTER, Align.MIN),
-                mode=Mode.SUBTRACT,
-            )
+            Cylinder(radius=r_bore, height=l_collar, align=(Align.CENTER, Align.CENTER, Align.MIN), mode=Mode.SUBTRACT)
 
         # 8. Lead-In Chamfer at Collar Bore Mouth (Z = 0)
         if core.lead_in_chamfer > 0 and core.lead_in_chamfer < core.collar_wall_thickness:

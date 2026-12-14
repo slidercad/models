@@ -17,19 +17,7 @@ __role__ = "component"
 
 from dataclasses import dataclass
 
-from build123d import (
-    Align,
-    Box,
-    BuildPart,
-    BuildSketch,
-    Circle,
-    Locations,
-    Mode,
-    Part,
-    Plane,
-    Rectangle,
-    extrude,
-)
+from build123d import Align, Box, BuildPart, BuildSketch, Circle, Locations, Mode, Part, Plane, Rectangle, extrude
 from slidercad import group, param
 
 from specs.equipment_rack import EquipmentRackParams
@@ -44,21 +32,9 @@ class RackRailsParams:
         preset="rack_19in_m6",
         description="The rack to draw: pick one, or add your own measured rack to the Equipment Rack spec",
     )
-    units: int = param(
-        2,
-        description="Rack units of rail to draw",
-        unit="U",
-        min=1,
-        max=12,
-        step=1,
-    )
+    units: int = param(2, description="Rack units of rail to draw", unit="U", min=1, max=12, step=1)
     rail_thickness: float = param(
-        2.0,
-        description="Thickness of the rails, front to back",
-        unit="mm",
-        min=1.0,
-        max=6.0,
-        step=0.1,
+        2.0, description="Thickness of the rails, front to back", unit="mm", min=1.0, max=6.0, step=0.1
     )
 
 

@@ -80,14 +80,7 @@ To export from a script, pass `--export stl` or `--export step` (and optional `-
 Run from the repository root.
 
 ```python
-from spacer.spacer import (
-    CoreParams,
-    CutoutsParams,
-    JunctionParams,
-    SpacerCutout,
-    SpacerParams,
-    create_spacer,
-)
+from spacer.spacer import CoreParams, CutoutsParams, JunctionParams, SpacerCutout, SpacerParams, create_spacer
 
 # 1. Mirrored corner piece with a lock clearance notch
 corner_spacer = create_spacer(
@@ -113,9 +106,7 @@ t_spacer = create_spacer(
 
 # 3. Straight spacer (leg_y_length = 0 omits Leg Y)
 straight_spacer = create_spacer(
-    SpacerParams(
-        core=CoreParams(height=12.0, leg_x_length=150.0, leg_x_width=15.5, leg_y_length=0.0),
-    )
+    SpacerParams(core=CoreParams(height=12.0, leg_x_length=150.0, leg_x_width=15.5, leg_y_length=0.0))
 )
 ```
 

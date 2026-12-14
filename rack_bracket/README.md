@@ -97,10 +97,7 @@ To export from a script, pass `--export stl` or `--export step` (and optional `-
 ```python
 from rack_bracket import CoreParams, CutoutParams, RackBracketParams, create_rack_bracket
 
-params = RackBracketParams(
-    core=CoreParams(u_count=3, bracket_length=150.0),
-    cutout=CutoutParams(style="hex"),
-)
+params = RackBracketParams(core=CoreParams(u_count=3, bracket_length=150.0), cutout=CutoutParams(style="hex"))
 
 bracket = create_rack_bracket(params)
 ```

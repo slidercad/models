@@ -66,17 +66,11 @@ Then change the last line of the file to `main(stl=True)`. Running `python3 magn
 Alternatively, import `batch_generate` into your own scripts:
 
 ```python
-from magnetic_label import (
-    MagneticLabelParams,
-    MagnetPocketParams,
-    TextParams,
-    batch_generate,
-)
+from magnetic_label import MagneticLabelParams, MagnetPocketParams, TextParams, batch_generate
 from specs.magnet_disc import MagnetDiscParams
 
 params = MagneticLabelParams(
-    text=TextParams(font_size=10.0),
-    magnets=MagnetPocketParams(magnet=MagnetDiscParams(diameter=6.0, thickness=2.0)),
+    text=TextParams(font_size=10.0), magnets=MagnetPocketParams(magnet=MagnetDiscParams(diameter=6.0, thickness=2.0))
 )
 batch_generate(["RESISTORS", "CAPACITORS", "DIODES"], defaults=params, do_export_stl=True)
 ```

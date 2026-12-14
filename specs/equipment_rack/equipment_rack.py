@@ -51,12 +51,7 @@ class EquipmentRackParams:
         step=0.1,
     )
     unit_height: float = param(
-        label="1U Height",
-        description="Height of one rack unit (1.75 in)",
-        unit="mm",
-        min=40.0,
-        max=50.0,
-        step=0.01,
+        label="1U Height", description="Height of one rack unit (1.75 in)", unit="mm", min=40.0, max=50.0, step=0.01
     )
     hole_offset: float = param(
         label="First Hole Height",
@@ -81,7 +76,7 @@ class EquipmentRackParams:
         step=0.01,
     )
     rail_holes: Literal["square", "threaded"] = param(
-        description="square: holes for cage nuts. threaded: round holes tapped for the screw",
+        description="square: holes for cage nuts. threaded: round holes tapped for the screw"
     )
     square_hole_size: float = param(
         description="Side of a square cage-nut hole",

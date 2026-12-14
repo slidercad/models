@@ -34,21 +34,9 @@ class PullTabParams:
     """Configurable outer pull tab for easy lid removal."""
 
     length: float = param(
-        6.0,
-        description="Protrusion length beyond outer skirt",
-        unit="mm",
-        min=3.0,
-        max=25.0,
-        step=0.5,
+        6.0, description="Protrusion length beyond outer skirt", unit="mm", min=3.0, max=25.0, step=0.5
     )
-    width: float = param(
-        16.0,
-        description="Tab width",
-        unit="mm",
-        min=8.0,
-        max=50.0,
-        step=1.0,
-    )
+    width: float = param(16.0, description="Tab width", unit="mm", min=8.0, max=50.0, step=1.0)
     root_fillet: float = param(
         4.0,
         description="Concave flare radius blending tab sides into the lid rim (0 = straight)",
@@ -58,29 +46,12 @@ class PullTabParams:
         step=0.5,
     )
     gusset_depth: float = param(
-        2.0,
-        description="Under-tab structural gusset depth",
-        unit="mm",
-        min=0.0,
-        max=8.0,
-        step=0.5,
+        2.0, description="Under-tab structural gusset depth", unit="mm", min=0.0, max=8.0, step=0.5
     )
-    grip_ribs: bool = param(
-        True,
-        description="Add recessed non-slip traction grooves on the outer face",
-    )
-    hanging_hole: bool = param(
-        False,
-        description="Add hanging / drying peg through-hole in tab",
-    )
+    grip_ribs: bool = param(True, description="Add recessed non-slip traction grooves on the outer face")
+    hanging_hole: bool = param(False, description="Add hanging / drying peg through-hole in tab")
     hole_diameter: float = param(
-        3.5,
-        description="Hanging hole diameter",
-        unit="mm",
-        min=2.0,
-        max=10.0,
-        step=0.5,
-        when={"hanging_hole": True},
+        3.5, description="Hanging hole diameter", unit="mm", min=2.0, max=10.0, step=0.5, when={"hanging_hole": True}
     )
 
 
@@ -184,11 +155,7 @@ def _flared_tab_sketch(
     return sk.face()
 
 
-def pull_tab_angular_clearance(
-    tab: PullTabParams | None,
-    r_outer: float,
-    margin: float = 3.0,
-) -> float:
+def pull_tab_angular_clearance(tab: PullTabParams | None, r_outer: float, margin: float = 3.0) -> float:
     """Return half-angle (degrees) around +X occupied by the tab including its root flare."""
     if tab is None:
         return 0.0
@@ -246,12 +213,7 @@ def create_pull_tab(
         else (params.gusset_depth if max_gusset_depth is None else max_gusset_depth)
     )
     eff_gusset_depth = min(params.gusset_depth, max(0.0, gusset_cap))
-    eff_bevel = min(
-        max(0.0, outer_bevel),
-        top_thickness * 0.85,
-        params.width * 0.35,
-        params.length * 0.4,
-    )
+    eff_bevel = min(max(0.0, outer_bevel), top_thickness * 0.85, params.width * 0.35, params.length * 0.4)
 
     ref_part: Part | None = None
     if standalone:

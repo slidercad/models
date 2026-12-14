@@ -27,53 +27,20 @@ class CoreParams:
     """Primary rack unit and L-bracket structural dimensions."""
 
     u_count: int = param(
-        2,
-        label="Rack Units",
-        description="Number of rack units (1U, 2U, 3U, ...)",
-        unit="U",
-        min=1,
-        max=6,
-        step=1,
+        2, label="Rack Units", description="Number of rack units (1U, 2U, 3U, ...)", unit="U", min=1, max=6, step=1
     )
     height_margin: float = param(
-        1.2,
-        description="Subtracted clearance for clean rack stacking",
-        unit="mm",
-        min=0.0,
-        max=4.0,
-        step=0.1,
+        1.2, description="Subtracted clearance for clean rack stacking", unit="mm", min=0.0, max=4.0, step=0.1
     )
     bracket_length: float = param(
-        150.0,
-        description="Side plate depth along rack",
-        unit="mm",
-        min=40.0,
-        max=300.0,
-        step=5.0,
+        150.0, description="Side plate depth along rack", unit="mm", min=40.0, max=300.0, step=5.0
     )
     front_flange_width: float = param(
-        20.0,
-        description="Front mounting ear width",
-        unit="mm",
-        min=15.0,
-        max=40.0,
-        step=1.0,
+        20.0, description="Front mounting ear width", unit="mm", min=15.0, max=40.0, step=1.0
     )
-    thickness: float = param(
-        3.0,
-        description="Bracket wall thickness",
-        unit="mm",
-        min=1.5,
-        max=8.0,
-        step=0.5,
-    )
+    thickness: float = param(3.0, description="Bracket wall thickness", unit="mm", min=1.5, max=8.0, step=0.5)
     inner_bend_radius: float = param(
-        1.5,
-        description="Inside L-corner fillet radius",
-        unit="mm",
-        min=0.0,
-        max=5.0,
-        step=0.5,
+        1.5, description="Inside L-corner fillet radius", unit="mm", min=0.0, max=5.0, step=0.5
     )
     outer_corner_radius: float = param(
         1.5,
@@ -89,18 +56,8 @@ class CoreParams:
 class SideHolesParams:
     """Side M4 thread-in pilot hole array."""
 
-    enabled: bool = param(
-        True,
-        description="Cut side M4 pilot hole array",
-    )
-    diameter: float = param(
-        3.3,
-        description="M4 thread-in pilot hole diameter",
-        unit="mm",
-        min=2.0,
-        max=6.0,
-        step=0.1,
-    )
+    enabled: bool = param(True, description="Cut side M4 pilot hole array")
+    diameter: float = param(3.3, description="M4 thread-in pilot hole diameter", unit="mm", min=2.0, max=6.0, step=0.1)
     spacing_x: float = param(
         25.0,
         label="Column Spacing (X)",
@@ -111,28 +68,13 @@ class SideHolesParams:
         step=1.0,
     )
     rear_offset: float = param(
-        15.0,
-        description="Offset from rear edge to first column",
-        unit="mm",
-        min=5.0,
-        max=40.0,
-        step=1.0,
+        15.0, description="Offset from rear edge to first column", unit="mm", min=5.0, max=40.0, step=1.0
     )
     min_front_clearance: float = param(
-        10.0,
-        description="Minimum clearance before front bend",
-        unit="mm",
-        min=5.0,
-        max=30.0,
-        step=1.0,
+        10.0, description="Minimum clearance before front bend", unit="mm", min=5.0, max=30.0, step=1.0
     )
     edge_offset: float = param(
-        9.7,
-        description="Offset from top/bottom edges to outer rows",
-        unit="mm",
-        min=5.0,
-        max=20.0,
-        step=0.5,
+        9.7, description="Offset from top/bottom edges to outer rows", unit="mm", min=5.0, max=20.0, step=0.5
     )
     rows: list[float] | None = param(
         None,
@@ -147,10 +89,7 @@ class SideHolesParams:
 class CutoutParams:
     """Ventilation window placement and honeycomb lattice options."""
 
-    style: Literal["hex", "window", "none"] = param(
-        "hex",
-        description="Ventilation cutout style",
-    )
+    style: Literal["hex", "window", "none"] = param("hex", description="Ventilation cutout style")
     align_to_holes: bool = param(
         True,
         label="Align To Side Holes",
@@ -203,13 +142,7 @@ class CutoutParams:
         when={"style": "hex"},
     )
     hex_radius: float = param(
-        4.5,
-        description="Circumradius of hex cutouts",
-        unit="mm",
-        min=2.0,
-        max=12.0,
-        step=0.5,
-        when={"style": "hex"},
+        4.5, description="Circumradius of hex cutouts", unit="mm", min=2.0, max=12.0, step=0.5, when={"style": "hex"}
     )
     hex_wall_thickness: float = param(
         1.5,
@@ -271,12 +204,7 @@ class RackSlotsParams:
         step=0.5,
     )
     clearance: float = param(
-        0.5,
-        description="Slot height over the rack screw diameter",
-        unit="mm",
-        min=0.0,
-        max=2.0,
-        step=0.1,
+        0.5, description="Slot height over the rack screw diameter", unit="mm", min=0.0, max=2.0, step=0.1
     )
     x_center: float = param(
         10.0,
@@ -323,11 +251,7 @@ class RackBracketParams:
         return self.core.u_count * self.rack.unit_height - self.core.height_margin
 
 
-def _clip_poly_axis(
-    poly: list[tuple[float, float]],
-    is_inside,
-    intersect_edge,
-) -> list[tuple[float, float]]:
+def _clip_poly_axis(poly: list[tuple[float, float]], is_inside, intersect_edge) -> list[tuple[float, float]]:
     """Sutherland-Hodgman clip of a 2D polygon against a single half-plane."""
     if not poly:
         return []
@@ -348,32 +272,20 @@ def _clip_poly_axis(
 
 
 def _clip_poly_rect(
-    poly: list[tuple[float, float]],
-    x_min: float,
-    x_max: float,
-    z_min: float,
-    z_max: float,
+    poly: list[tuple[float, float]], x_min: float, x_max: float, z_min: float, z_max: float
 ) -> list[tuple[float, float]]:
     """Exact clip of a 2D convex polygon against [x_min, x_max] x [z_min, z_max]."""
     p = _clip_poly_axis(
-        poly,
-        lambda pt: pt[0] >= x_min,
-        lambda a, b: (x_min, a[1] + (b[1] - a[1]) * (x_min - a[0]) / (b[0] - a[0])),
+        poly, lambda pt: pt[0] >= x_min, lambda a, b: (x_min, a[1] + (b[1] - a[1]) * (x_min - a[0]) / (b[0] - a[0]))
     )
     p = _clip_poly_axis(
-        p,
-        lambda pt: pt[0] <= x_max,
-        lambda a, b: (x_max, a[1] + (b[1] - a[1]) * (x_max - a[0]) / (b[0] - a[0])),
+        p, lambda pt: pt[0] <= x_max, lambda a, b: (x_max, a[1] + (b[1] - a[1]) * (x_max - a[0]) / (b[0] - a[0]))
     )
     p = _clip_poly_axis(
-        p,
-        lambda pt: pt[1] >= z_min,
-        lambda a, b: (a[0] + (b[0] - a[0]) * (z_min - a[1]) / (b[1] - a[1]), z_min),
+        p, lambda pt: pt[1] >= z_min, lambda a, b: (a[0] + (b[0] - a[0]) * (z_min - a[1]) / (b[1] - a[1]), z_min)
     )
     p = _clip_poly_axis(
-        p,
-        lambda pt: pt[1] <= z_max,
-        lambda a, b: (a[0] + (b[0] - a[0]) * (z_max - a[1]) / (b[1] - a[1]), z_max),
+        p, lambda pt: pt[1] <= z_max, lambda a, b: (a[0] + (b[0] - a[0]) * (z_max - a[1]) / (b[1] - a[1]), z_max)
     )
     cleaned: list[tuple[float, float]] = []
     for pt in p:
@@ -489,11 +401,7 @@ def _build_hex_wires(
 
 
 def _snap_window_to_cells(
-    width: float,
-    height: float,
-    hex_radius: float,
-    hex_wall_thickness: float,
-    stagger_z: bool,
+    width: float, height: float, hex_radius: float, hex_wall_thickness: float, stagger_z: bool
 ) -> tuple[float, float]:
     """Shrink a window so its edges land cleanly on the honeycomb lattice.
 
@@ -551,11 +459,7 @@ def _corner_radius(core: CoreParams) -> float:
     return max(0.0, min(core.outer_corner_radius, core.thickness - 0.1))
 
 
-def _build_l_profile_solid(
-    core: CoreParams,
-    x_end: float,
-    total_height: float,
-) -> Solid:
+def _build_l_profile_solid(core: CoreParams, x_end: float, total_height: float) -> Solid:
     """Extrude the L-bracket base profile from X=0 to X=x_end."""
     with BuildSketch(Plane.XY) as profile:
         with BuildLine():
@@ -639,11 +543,7 @@ def create_rack_bracket(params: RackBracketParams) -> Part:
     # Snap before placing, so the offset gets the room the snap gives back.
     if cutout.style.lower() == "hex" and cutout.snap_to_cells:
         window_width, window_height = _snap_window_to_cells(
-            window_width,
-            window_height,
-            cutout.hex_radius,
-            cutout.hex_wall_thickness,
-            cutout.hex_stagger_z,
+            window_width, window_height, cutout.hex_radius, cutout.hex_wall_thickness, cutout.hex_stagger_z
         )
 
     # Then place it. The anchor is the screw array's centre; offset_x moves it freely from
@@ -706,8 +606,7 @@ def create_rack_bracket(params: RackBracketParams) -> Part:
         for h_x in x_columns:
             for h_z in z_positions:
                 circle_edge = Edge.make_circle(
-                    hole_radius,
-                    plane=Plane(origin=(h_x, 0.0, h_z), x_dir=(1, 0, 0), z_dir=(0, -1, 0)),
+                    hole_radius, plane=Plane(origin=(h_x, 0.0, h_z), x_dir=(1, 0, 0), z_dir=(0, -1, 0))
                 )
                 side_hole_wires.append(Wire([circle_edge]))
 

@@ -101,30 +101,13 @@ def _resolve_font_style(style_input: str | FontStyle) -> FontStyle:
 class TextParams:
     """Text content, typography, and rendering mode."""
 
-    content: str = param(
-        "FASTENERS",
-        description="Label text string",
-    )
+    content: str = param("FASTENERS", description="Label text string")
     font_size: float = param(
-        12.0,
-        description="Font em size (capitals are about 3/4 of this)",
-        unit="mm",
-        min=4.0,
-        max=36.0,
-        step=0.5,
+        12.0, description="Font em size (capitals are about 3/4 of this)", unit="mm", min=4.0, max=36.0, step=0.5
     )
-    font: str = param(
-        "Arial",
-        description="Font family (e.g. Arial, FreeSans, Helvetica)",
-    )
-    font_style: Literal["regular", "bold", "italic", "bold_italic"] = param(
-        "bold",
-        description="Font weight / slant",
-    )
-    align: Literal["center", "left", "right"] = param(
-        "center",
-        description="Horizontal text alignment",
-    )
+    font: str = param("Arial", description="Font family (e.g. Arial, FreeSans, Helvetica)")
+    font_style: Literal["regular", "bold", "italic", "bold_italic"] = param("bold", description="Font weight / slant")
+    align: Literal["center", "left", "right"] = param("center", description="Horizontal text alignment")
     offset_y: float = param(
         0.0,
         label="Vertical Offset",
@@ -135,16 +118,10 @@ class TextParams:
         step=0.2,
     )
     mode: Literal["embossed", "debossed", "flush"] = param(
-        "embossed",
-        description="Raised, engraved, or multi-color flush inlay",
+        "embossed", description="Raised, engraved, or multi-color flush inlay"
     )
     depth: float = param(
-        1.2,
-        description="Raised letter height or engraving depth",
-        unit="mm",
-        min=0.4,
-        max=4.0,
-        step=0.1,
+        1.2, description="Raised letter height or engraving depth", unit="mm", min=0.4, max=4.0, step=0.1
     )
 
 
@@ -152,27 +129,12 @@ class TextParams:
 class SizingParams:
     """Plate dimensions and auto-sizing margins."""
 
-    auto_size: bool = param(
-        False,
-        description="Fit plate automatically to text bounds",
-    )
+    auto_size: bool = param(False, description="Fit plate automatically to text bounds")
     width: float = param(
-        100.0,
-        description="Fixed plate width",
-        unit="mm",
-        min=20.0,
-        max=250.0,
-        step=1.0,
-        when={"auto_size": False},
+        100.0, description="Fixed plate width", unit="mm", min=20.0, max=250.0, step=1.0, when={"auto_size": False}
     )
     height: float = param(
-        16.0,
-        description="Fixed plate height",
-        unit="mm",
-        min=10.0,
-        max=80.0,
-        step=1.0,
-        when={"auto_size": False},
+        16.0, description="Fixed plate height", unit="mm", min=10.0, max=80.0, step=1.0, when={"auto_size": False}
     )
     padding_x: float = param(
         4.0,
@@ -218,37 +180,15 @@ class SizingParams:
 class PlateParams:
     """Base plate thickness and edge styling."""
 
-    base_thickness: float = param(
-        3.0,
-        description="Overall plate thickness",
-        unit="mm",
-        min=1.5,
-        max=8.0,
-        step=0.2,
-    )
+    base_thickness: float = param(3.0, description="Overall plate thickness", unit="mm", min=1.5, max=8.0, step=0.2)
     corner_radius: float = param(
-        3.0,
-        description="Corner fillet radius (0 = square)",
-        unit="mm",
-        min=0.0,
-        max=15.0,
-        step=0.5,
+        3.0, description="Corner fillet radius (0 = square)", unit="mm", min=0.0, max=15.0, step=0.5
     )
     top_chamfer: float = param(
-        0.6,
-        description="45° front perimeter bevel (0 = none)",
-        unit="mm",
-        min=0.0,
-        max=2.0,
-        step=0.1,
+        0.6, description="45° front perimeter bevel (0 = none)", unit="mm", min=0.0, max=2.0, step=0.1
     )
     min_floor_thickness: float = param(
-        0.8,
-        description="Minimum solid plastic behind magnets",
-        unit="mm",
-        min=0.4,
-        max=3.0,
-        step=0.1,
+        0.8, description="Minimum solid plastic behind magnets", unit="mm", min=0.4, max=3.0, step=0.1
     )
 
 
@@ -256,68 +196,31 @@ class PlateParams:
 class BorderRimParams:
     """Optional raised border frame around front face."""
 
-    enabled: bool = param(
-        True,
-        description="Add raised perimeter border frame",
-    )
-    width: float = param(
-        1.2,
-        description="Raised border frame width",
-        unit="mm",
-        min=0.6,
-        max=4.0,
-        step=0.2,
-    )
+    enabled: bool = param(True, description="Add raised perimeter border frame")
+    width: float = param(1.2, description="Raised border frame width", unit="mm", min=0.6, max=4.0, step=0.2)
 
 
 @dataclass
 class MagnetPocketParams:
     """Rear press-fit magnet pockets."""
 
-    enabled: bool = param(
-        True,
-        description="Cut rear press-fit magnet pockets",
-    )
+    enabled: bool = param(True, description="Cut rear press-fit magnet pockets")
     magnet: MagnetDiscParams = group(
         MagnetDiscParams,
         preset="disc_10x2",
         description="The magnets you are using: pick a size, or add your own measured size to the Magnet Disc spec",
         when={"enabled": True},
     )
-    clearance: float = param(
-        0.0,
-        description="Press-fit diameter tolerance",
-        unit="mm",
-        min=-0.2,
-        max=0.5,
-        step=0.05,
-    )
+    clearance: float = param(0.0, description="Press-fit diameter tolerance", unit="mm", min=-0.2, max=0.5, step=0.05)
     pocket_depth_offset: float = param(
-        0.2,
-        description="Extra depth to keep magnets sub-flush",
-        unit="mm",
-        min=0.0,
-        max=1.0,
-        step=0.05,
+        0.2, description="Extra depth to keep magnets sub-flush", unit="mm", min=0.0, max=1.0, step=0.05
     )
-    count: int | None = param(
-        None,
-        description="Fixed magnet count (Auto = spaced by length)",
-        min=1,
-        max=10,
-        step=1,
-    )
+    count: int | None = param(None, description="Fixed magnet count (Auto = spaced by length)", min=1, max=10, step=1)
     edge_margin: float = param(
-        8.0,
-        description="Distance from plate ends to outer magnets",
-        unit="mm",
-        min=4.0,
-        max=30.0,
-        step=0.5,
+        8.0, description="Distance from plate ends to outer magnets", unit="mm", min=4.0, max=30.0, step=0.5
     )
     positions: list[tuple[float, float]] | None = param(
-        None,
-        description="Explicit (x, y) magnet centers (Auto = calculated)",
+        None, description="Explicit (x, y) magnet centers (Auto = calculated)"
     )
 
 
@@ -394,9 +297,7 @@ def calculate_dimensions(params: MagneticLabelParams) -> tuple[float, float, flo
 
 
 def calculate_magnet_positions(
-    plate_width: float,
-    plate_height: float,
-    params: MagneticLabelParams,
+    plate_width: float, plate_height: float, params: MagneticLabelParams
 ) -> list[tuple[float, float]]:
     """
     Calculates symmetrical press-fit magnet center coordinates (X, Y).
@@ -483,18 +384,11 @@ def build_magnetic_label(params: MagneticLabelParams) -> GeneratedLabel:
                     RectangleRounded(width, height, radius=effective_corner_radius)
                     inner_r = max(0.5, effective_corner_radius - border.width)
                     RectangleRounded(
-                        width - 2 * border.width,
-                        height - 2 * border.width,
-                        radius=inner_r,
-                        mode=Mode.SUBTRACT,
+                        width - 2 * border.width, height - 2 * border.width, radius=inner_r, mode=Mode.SUBTRACT
                     )
                 else:
                     Rectangle(width, height)
-                    Rectangle(
-                        width - 2 * border.width,
-                        height - 2 * border.width,
-                        mode=Mode.SUBTRACT,
-                    )
+                    Rectangle(width - 2 * border.width, height - 2 * border.width, mode=Mode.SUBTRACT)
             extrude(amount=txt.depth, mode=Mode.ADD)
 
             if plate.top_chamfer > 0.0:
@@ -713,9 +607,7 @@ def batch_generate(
             text_overrides = {k: v for k, v in overrides.items() if hasattr(defaults.text, k)}
             top_overrides = {k: v for k, v in overrides.items() if not hasattr(defaults.text, k)}
             item_params = replace(
-                defaults,
-                text=replace(defaults.text, content=str(text_val), **text_overrides),
-                **top_overrides,
+                defaults, text=replace(defaults.text, content=str(text_val), **text_overrides), **top_overrides
             )
         else:
             item_params = replace(defaults, text=replace(defaults.text, content=str(item)))
@@ -731,10 +623,7 @@ def batch_generate(
 
         if do_export_stl or do_export_step:
             files = export_label_files(
-                label,
-                output_dir=output_dir,
-                do_export_step=do_export_step,
-                do_export_stl=do_export_stl,
+                label, output_dir=output_dir, do_export_step=do_export_step, do_export_stl=do_export_stl
             )
             for f in files:
                 print(f"       -> Saved: {f}")
@@ -800,13 +689,7 @@ def main(*, export: ExportFormat | Iterable[ExportFormat] | None = None) -> None
 
     # If BATCH_LABELS has items, run in batch mode!
     if BATCH_LABELS:
-        batch_generate(
-            labels=BATCH_LABELS,
-            defaults=params,
-            do_export_stl=stl,
-            do_export_step=step,
-            preview_grid=True,
-        )
+        batch_generate(labels=BATCH_LABELS, defaults=params, do_export_stl=stl, do_export_step=step, preview_grid=True)
         return
 
     print("=" * 65)
@@ -834,11 +717,7 @@ def main(*, export: ExportFormat | Iterable[ExportFormat] | None = None) -> None
 
     # Export if requested
     if stl or step:
-        files = export_label_files(
-            label,
-            do_export_stl=stl,
-            do_export_step=step,
-        )
+        files = export_label_files(label, do_export_stl=stl, do_export_step=step)
         print(f" Exported files:    {files}")
 
     # Preview in ocp_viewer / ocp_vscode

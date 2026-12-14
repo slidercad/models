@@ -4,6 +4,9 @@
 target-version = "py310"
 line-length = 120
 
+[format]
+skip-magic-trailing-comma = true
+
 [lint]
 # The defaults, plus import sorting and modern syntax for Python 3.10.
 extend-select = ["I", "UP"]
@@ -21,3 +24,6 @@ ignore = [
 [lint.flake8-bugbear]
 # The SDK's helpers return dataclasses.field(), so they are dataclass defaults by design.
 extend-immutable-calls = ["slidercad.param", "slidercad.param_list", "slidercad.group"]
+
+[lint.isort]
+split-on-trailing-comma = false

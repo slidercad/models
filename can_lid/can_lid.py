@@ -39,12 +39,7 @@ class CoreParams:
         step=0.2,
     )
     rim_height: float = param(
-        3.0,
-        description="Vertical height of the rolled can rim lip",
-        unit="mm",
-        min=1.5,
-        max=8.0,
-        step=0.1,
+        3.0, description="Vertical height of the rolled can rim lip", unit="mm", min=1.5, max=8.0, step=0.1
     )
     rim_thickness: float = param(
         1.8,
@@ -63,24 +58,14 @@ class CoreParams:
         max=1.5,
         step=0.05,
     )
-    test_ring: bool = param(
-        False,
-        description="Hollow center for a quick fit-check test ring",
-    )
+    test_ring: bool = param(False, description="Hollow center for a quick fit-check test ring")
 
 
 @dataclass
 class LidStructureParams:
     """Lid top plate and outer skirt dimensions."""
 
-    top_thickness: float = param(
-        1.8,
-        description="Solid top plate thickness",
-        unit="mm",
-        min=0.8,
-        max=5.0,
-        step=0.2,
-    )
+    top_thickness: float = param(1.8, description="Solid top plate thickness", unit="mm", min=0.8, max=5.0, step=0.2)
     skirt_height: float = param(
         6.0,
         description="Skirt height above inner lid floor (grows if the snap bead needs room)",
@@ -90,28 +75,13 @@ class LidStructureParams:
         step=0.5,
     )
     skirt_wall_thickness: float = param(
-        1.8,
-        description="Outer skirt side wall thickness",
-        unit="mm",
-        min=1.0,
-        max=4.5,
-        step=0.2,
+        1.8, description="Outer skirt side wall thickness", unit="mm", min=1.0, max=4.5, step=0.2
     )
     outer_bevel: float = param(
-        1.0,
-        description="Outer perimeter chamfer on the flat face",
-        unit="mm",
-        min=0.0,
-        max=3.0,
-        step=0.2,
+        1.0, description="Outer perimeter chamfer on the flat face", unit="mm", min=0.0, max=3.0, step=0.2
     )
     lead_in_chamfer: float = param(
-        0.8,
-        description="Inside rim bevel for smooth mounting",
-        unit="mm",
-        min=0.0,
-        max=2.5,
-        step=0.1,
+        0.8, description="Inside rim bevel for smooth mounting", unit="mm", min=0.0, max=2.5, step=0.1
     )
 
 
@@ -119,25 +89,12 @@ class LidStructureParams:
 class SnapBeadParams:
     """Inward retention snap bead hooking underneath the rolled can rim."""
 
-    enabled: bool = param(
-        True,
-        description="Add inward retention ridge under the can rim",
-    )
+    enabled: bool = param(True, description="Add inward retention ridge under the can rim")
     depth: float = param(
-        0.8,
-        description="Inward radial protrusion under the rim",
-        unit="mm",
-        min=0.1,
-        max=2.0,
-        step=0.05,
+        0.8, description="Inward radial protrusion under the rim", unit="mm", min=0.1, max=2.0, step=0.05
     )
     height: float = param(
-        1.6,
-        description="Vertical height of the retention bead profile",
-        unit="mm",
-        min=0.6,
-        max=4.0,
-        step=0.1,
+        1.6, description="Vertical height of the retention bead profile", unit="mm", min=0.6, max=4.0, step=0.1
     )
     offset: float | None = param(
         None,
@@ -153,33 +110,13 @@ class SnapBeadParams:
 class InnerSealParams:
     """Optional inner splash-guard ring seating inside the rolled can rim."""
 
-    enabled: bool = param(
-        False,
-        description="Add inner countersink splash ring",
-    )
+    enabled: bool = param(False, description="Add inner countersink splash ring")
     height: float = param(
-        2.5,
-        description="Depth inside the can rim countersink",
-        unit="mm",
-        min=0.8,
-        max=8.0,
-        step=0.2,
+        2.5, description="Depth inside the can rim countersink", unit="mm", min=0.8, max=8.0, step=0.2
     )
-    thickness: float = param(
-        1.2,
-        description="Seal ring wall thickness",
-        unit="mm",
-        min=0.6,
-        max=3.0,
-        step=0.1,
-    )
+    thickness: float = param(1.2, description="Seal ring wall thickness", unit="mm", min=0.6, max=3.0, step=0.1)
     clearance: float = param(
-        0.4,
-        description="Radial gap between inner rim wall and seal ring",
-        unit="mm",
-        min=0.0,
-        max=2.5,
-        step=0.1,
+        0.4, description="Radial gap between inner rim wall and seal ring", unit="mm", min=0.0, max=2.5, step=0.1
     )
 
 
@@ -187,59 +124,21 @@ class InnerSealParams:
 class FlexSlotsParams:
     """Compliant cantilever flexure slots for rigid filaments (PLA / PETG / PCTG)."""
 
-    enabled: bool = param(
-        False,
-        description="Add vertical skirt relief slots for rigid plastics",
-    )
+    enabled: bool = param(False, description="Add vertical skirt relief slots for rigid plastics")
     slot_width: float = param(
-        1.4,
-        description="Vertical skirt relief cutout width",
-        unit="mm",
-        min=0.6,
-        max=3.5,
-        step=0.1,
+        1.4, description="Vertical skirt relief cutout width", unit="mm", min=0.6, max=3.5, step=0.1
     )
-    slot_count: int = param(
-        6,
-        description="Number of relief slots around the circumference",
-        min=3,
-        max=16,
-        step=1,
-    )
+    slot_count: int = param(6, description="Number of relief slots around the circumference", min=3, max=16, step=1)
 
 
 @dataclass
 class StackingRimParams:
     """Raised top nesting rim for stacking cans."""
 
-    enabled: bool = param(
-        False,
-        description="Add raised stacking rim on top surface",
-    )
-    height: float = param(
-        1.5,
-        description="Stacking rim height above top plate",
-        unit="mm",
-        min=0.5,
-        max=4.0,
-        step=0.2,
-    )
-    thickness: float = param(
-        1.4,
-        description="Stacking rim wall thickness",
-        unit="mm",
-        min=0.8,
-        max=3.5,
-        step=0.2,
-    )
-    inset: float = param(
-        3.5,
-        description="Inward distance from outer lid edge",
-        unit="mm",
-        min=1.5,
-        max=12.0,
-        step=0.5,
-    )
+    enabled: bool = param(False, description="Add raised stacking rim on top surface")
+    height: float = param(1.5, description="Stacking rim height above top plate", unit="mm", min=0.5, max=4.0, step=0.2)
+    thickness: float = param(1.4, description="Stacking rim wall thickness", unit="mm", min=0.8, max=3.5, step=0.2)
+    inset: float = param(3.5, description="Inward distance from outer lid edge", unit="mm", min=1.5, max=12.0, step=0.5)
 
 
 @dataclass
@@ -279,16 +178,8 @@ def create_can_lid(params: CanLidParams) -> Solid:
         raise ValueError("Effective inner radius must be greater than 5 mm.")
     r_outer = r_inner + st.skirt_wall_thickness
 
-    eff_lead_in = min(
-        st.lead_in_chamfer,
-        st.skirt_wall_thickness * 0.75,
-        st.skirt_height * 0.4,
-    )
-    eff_outer_bevel = min(
-        st.outer_bevel,
-        st.top_thickness * 0.75,
-        st.skirt_wall_thickness * 0.8,
-    )
+    eff_lead_in = min(st.lead_in_chamfer, st.skirt_wall_thickness * 0.75, st.skirt_height * 0.4)
+    eff_outer_bevel = min(st.outer_bevel, st.top_thickness * 0.75, st.skirt_wall_thickness * 0.8)
 
     r_seal_outer = r_inner - c.rim_thickness - seal.clearance
     r_seal_inner = r_seal_outer - seal.thickness
@@ -335,52 +226,27 @@ def create_can_lid(params: CanLidParams) -> Solid:
         z_b1 = z_b0 + bead.height * 0.25
         z_b2 = z_b0 + bead.height * 0.55
         pts.extend(
-            [
-                (r_inner, z_b0),
-                (r_inner - eff_bead_depth, z_b1),
-                (r_inner - eff_bead_depth, z_b2),
-                (r_inner, z_b3),
-            ]
+            [(r_inner, z_b0), (r_inner - eff_bead_depth, z_b1), (r_inner - eff_bead_depth, z_b2), (r_inner, z_b3)]
         )
 
     if eff_lead_in > 0:
-        pts.extend(
-            [
-                (r_inner, z_rim - eff_lead_in),
-                (r_inner + eff_lead_in, z_rim),
-            ]
-        )
+        pts.extend([(r_inner, z_rim - eff_lead_in), (r_inner + eff_lead_in, z_rim)])
     else:
         pts.append((r_inner, z_rim))
 
     pts.append((r_outer, z_rim))
 
     if eff_outer_bevel > 0:
-        pts.extend(
-            [
-                (r_outer, eff_outer_bevel),
-                (r_outer - eff_outer_bevel, 0.0),
-            ]
-        )
+        pts.extend([(r_outer, eff_outer_bevel), (r_outer - eff_outer_bevel, 0.0)])
     else:
         pts.append((r_outer, 0.0))
 
     if has_stack:
         pts.extend(
-            [
-                (r_stack_outer, 0.0),
-                (r_stack_outer, -stack.height),
-                (r_stack_inner, -stack.height),
-                (r_stack_inner, 0.0),
-            ]
+            [(r_stack_outer, 0.0), (r_stack_outer, -stack.height), (r_stack_inner, -stack.height), (r_stack_inner, 0.0)]
         )
 
-    pts.extend(
-        [
-            (0.0, 0.0),
-            (0.0, z_deck),
-        ]
-    )
+    pts.extend([(0.0, 0.0), (0.0, z_deck)])
 
     with BuildPart() as lid_part:
         with BuildSketch(Plane.XZ):
@@ -416,12 +282,7 @@ def create_can_lid(params: CanLidParams) -> Solid:
                     with Locations((r_outer, 0.0, slot_root_z + slot_h / 2.0)):
                         Box(slot_radial_len, flex.slot_width, slot_h, mode=Mode.SUBTRACT)
                     with Locations((r_outer, 0.0, slot_root_z)):
-                        Cylinder(
-                            radius=slot_root_r,
-                            height=slot_radial_len,
-                            rotation=(0, 90, 0),
-                            mode=Mode.SUBTRACT,
-                        )
+                        Cylinder(radius=slot_root_r, height=slot_radial_len, rotation=(0, 90, 0), mode=Mode.SUBTRACT)
 
         if c.test_ring:
             gauge_inner_r = max(5.0, (r_seal_inner - 2.0) if has_seal else (r_inner - 5.0))

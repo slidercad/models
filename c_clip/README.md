@@ -61,11 +61,7 @@ from c_clip import CClipParams, CoreParams, RemovalNotchParams, create_c_clip
 # Compact spool-holder retaining clip with reinforced finger-pull loop
 params = CClipParams(
     core=CoreParams(thickness=10.0, inside_diameter=25.0, outside_diameter=37.0),
-    removal_notch=RemovalNotchParams(
-        width=19.0,
-        depth=14.0,
-        reinforce_outer=True,
-    ),
+    removal_notch=RemovalNotchParams(width=19.0, depth=14.0, reinforce_outer=True),
 )
 
 clip = create_c_clip(params)
