@@ -23,14 +23,17 @@ from collections.abc import Iterable
 from dataclasses import dataclass, replace
 from enum import Enum
 from pathlib import Path
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 # Handle local repo folder shadowing the installed build123d site-package
 if os.path.isdir("build123d") and sys.path and sys.path[0] in ("", "."):
     sys.path.pop(0)
 
 from build123d import *
-from slidercad import ExportFormat, group, param, register_libraries
+from slidercad import group, param, register_libraries
+
+if TYPE_CHECKING:
+    from slidercad import ExportFormat
 
 register_libraries(__file__)
 
