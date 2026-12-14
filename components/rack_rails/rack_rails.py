@@ -98,7 +98,6 @@ def export_filename(params: RackRailsParams) -> str:
 
 
 if __name__ == "__main__":
-    from slidercad import run_model
+    from slidercad import main
 
-    params = RackRailsParams()
-    run_model(create_rack_rails(params), export_filename(params))
+    main()

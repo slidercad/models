@@ -41,4 +41,4 @@ Turn on **Case Magnets**, print the caddy twice, and flip one onto the other: th
 python bottle_caddy/bottle_caddy.py
 ```
 
-Pass `stl=True` or `step=True` to `run_model(...)` in the `__main__` block of `bottle_caddy.py` to export into the root `exports/` directory, or open the model directly in **SliderCAD**.
+Pass `--export stl` or `--export step` (and optional `--preset <key>`) when running `bottle_caddy.py` to export into the root `exports/` directory, or open the model directly in **SliderCAD**.

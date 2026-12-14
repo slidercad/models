@@ -558,9 +558,6 @@ def export_filename(params: GridfinityLabelHolderParams) -> str:
 
 
 if __name__ == "__main__":
-    from slidercad import run_model
+    from slidercad import main
 
-    params = GridfinityLabelHolderParams()
-    part = create_gridfinity_label_holder(params)
-    if part is not None:
-        run_model(part, export_filename(params))
+    main()

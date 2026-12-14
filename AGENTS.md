@@ -31,7 +31,7 @@ The rules below are specific to this repository.
 2. **Use the `slidercad` Package:**
    - Define parameters with `param(...)`, `param_list(...)`, `group(...)`, and `load_preset(...)` from `slidercad` (`pip install slidercad`; bundled automatically by the SliderCAD app).
    - When a model imports local `components.*`, call `register_libraries(__file__)` before those imports so standalone `python <model>/<model>.py` runs cleanly (it is a no-op inside SliderCAD's worker).
-   - In `__main__`, preview and export through `run_model(...)` (or `get_exports_dir(...)`) from `slidercad`.
+   - In `__main__`, use `main()` (or `run_model(...)` / `get_exports_dir(...)` for custom runners) from `slidercad`.
 3. **Insert, Not Add:**
    - Use `insert(...)` to put geometry into a builder. `add(...)` is the same function under a
      deprecated name as of `build123d` 0.13, and emits a `DeprecationWarning`. `insert` has existed

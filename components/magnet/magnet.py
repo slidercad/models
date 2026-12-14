@@ -48,7 +48,6 @@ def export_filename(params: MagnetParams) -> str:
 
 
 if __name__ == "__main__":
-    from slidercad import run_model
+    from slidercad import main
 
-    params = MagnetParams()
-    run_model(create_magnet(params), export_filename(params))
+    main()

@@ -51,7 +51,7 @@ python3 c_clip.py
 
 ### Export Configuration
 
-To export from a script, pass `stl=True` or `step=True` to `run_model(...)` in the `__main__` block of `c_clip.py`. Files go to the gitignored repo-root `exports/` folder.
+To export from a script, pass `--export stl` or `--export step` (and optional `--preset <key>`) when running `c_clip.py`. Files go to the gitignored repo-root `exports/` folder.
 
 ### Python API Example
 

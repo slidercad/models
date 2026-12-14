@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import os
 import sys
+from collections.abc import Iterable
 from dataclasses import dataclass, replace
 from enum import Enum
 from pathlib import Path
@@ -29,7 +30,7 @@ if os.path.isdir("build123d") and sys.path and sys.path[0] in ("", "."):
     sys.path.pop(0)
 
 from build123d import *
-from slidercad import group, param, register_libraries
+from slidercad import ExportFormat, group, param, register_libraries
 
 register_libraries(__file__)
 
@@ -782,11 +783,19 @@ def batch_generate(
 # ==============================================================================
 
 
-def main(*, stl: bool = False, step: bool = False) -> None:
+def main(*, export: ExportFormat | Iterable[ExportFormat] | None = None) -> None:
     """Generates the label based on MagneticLabelParams defaults and previews it.
 
-    Pass ``stl=True`` or ``step=True`` to also export into the repo-root ``exports/`` folder.
+    Pass ``export="stl"`` or ``export=("stl", "step")`` to also export into the repo-root ``exports/`` folder.
     """
+    from slidercad.runner import _normalize_export_formats
+
+    formats = set(_normalize_export_formats(export))
+    if "3mf" in formats:
+        raise ValueError("magnetic_label.main() supports 'stl' and 'step' exports (not '3mf')")
+    stl = "stl" in formats
+    step = "step" in formats
+
     params = MagneticLabelParams()
 
     # If BATCH_LABELS has items, run in batch mode!

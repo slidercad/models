@@ -209,8 +209,6 @@ def export_filename(params: GridfinityBaseParams) -> str:
 
 
 if __name__ == "__main__":
-    from slidercad import run_model
+    from slidercad import main
 
-    params = GridfinityBaseParams()
-    part = create_gridfinity_base(params)
-    run_model(part, export_filename(params))
+    main()

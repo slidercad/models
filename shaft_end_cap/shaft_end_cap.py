@@ -430,9 +430,6 @@ def export_filename(params: ShaftEndCapParams) -> str:
 
 
 if __name__ == "__main__":
-    from slidercad import run_model
+    from slidercad import main
 
-    # Generates model using the parameters configured in ShaftEndCapParams
-    params = ShaftEndCapParams()
-    cap_part = create_shaft_end_cap(params)
-    run_model(cap_part, export_filename(params))
+    main()

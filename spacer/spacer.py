@@ -850,9 +850,6 @@ def export_filename(params: SpacerParams) -> str:
 
 
 if __name__ == "__main__":
-    from slidercad import run_model
+    from slidercad import main
 
-    # Single source of truth: dataclass defaults take effect directly
-    params = SpacerParams()
-    spacer = create_spacer(params)
-    run_model(spacer, export_filename(params))
+    main()

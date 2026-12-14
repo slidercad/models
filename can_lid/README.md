@@ -24,4 +24,4 @@ Parametric snap-on storage lid for rolled-rim aluminum beverage cans (soda, spar
 python can_lid/can_lid.py
 ```
 
-Pass `stl=True` or `step=True` to `run_model(...)` in the `__main__` block of `can_lid.py` to export into the root `exports/` directory, or open the model directly in **SliderCAD**.
+Pass `--export stl` or `--export step` (and optional `--preset <key>`) when running `can_lid.py` to export into the root `exports/` directory, or open the model directly in **SliderCAD**.

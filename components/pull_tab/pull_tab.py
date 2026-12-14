@@ -396,8 +396,6 @@ def export_filename(params: PullTabParams) -> str:
 
 
 if __name__ == "__main__":
-    from slidercad import run_model
+    from slidercad import main
 
-    params = PullTabParams()
-    part = create_pull_tab(params)
-    run_model(part, export_filename(params))
+    main()

@@ -1075,9 +1075,6 @@ def export_filename(params: GridfinityBinParams) -> str:
 # Model Execution & Export
 # ==============================================================================
 if __name__ == "__main__":
-    from slidercad import run_model
+    from slidercad import main
 
-    # Instantiate default parameters directly from dataclass definitions
-    params = GridfinityBinParams()
-    part = create_gridfinity_bin(params)
-    run_model(part, export_filename(params))
+    main()

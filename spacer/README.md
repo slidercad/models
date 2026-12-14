@@ -71,7 +71,7 @@ When enabled, `.stl` and `.step` files are saved to the gitignored repo-root `ex
 
 ### Export Configuration
 
-To export from a script, pass `stl=True` or `step=True` to `run_model(...)` in the `__main__` block of `spacer.py`. Files go to the gitignored repo-root `exports/` folder.
+To export from a script, pass `--export stl` or `--export step` (and optional `--preset <key>`) when running `spacer.py`. Files go to the gitignored repo-root `exports/` folder.
 
 ---
 

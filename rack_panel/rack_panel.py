@@ -311,7 +311,6 @@ def export_filename(params: RackPanelParams) -> str:
 
 
 if __name__ == "__main__":
-    from slidercad import run_model
+    from slidercad import main
 
-    params = RackPanelParams()
-    run_model(create_rack_panel(params), export_filename(params))
+    main()

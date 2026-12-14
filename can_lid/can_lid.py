@@ -434,8 +434,6 @@ def create_can_lid(params: CanLidParams) -> Solid:
 
 
 if __name__ == "__main__":
-    from slidercad import run_model
+    from slidercad import main
 
-    params = CanLidParams()
-    part = create_can_lid(params)
-    run_model(part, export_filename(params))
+    main()

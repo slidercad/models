@@ -814,8 +814,6 @@ def export_filename(params: RackBracketParams) -> str:
 
 
 if __name__ == "__main__":
-    from slidercad import run_model
+    from slidercad import main
 
-    params = RackBracketParams()
-    bracket = create_rack_bracket(params)
-    run_model(bracket, export_filename(params))
+    main()

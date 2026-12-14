@@ -859,9 +859,6 @@ def export_filename(params: CClipParams) -> str:
 
 
 if __name__ == "__main__":
-    from slidercad import run_model
+    from slidercad import main
 
-    # Single source of truth: dataclass defaults take effect directly
-    params = CClipParams()
-    clip_part = create_c_clip(params)
-    run_model(clip_part, export_filename(params))
+    main()

@@ -867,8 +867,6 @@ def export_filename(params: BottleCaddyParams) -> str:
 
 
 if __name__ == "__main__":
-    from slidercad import run_model
+    from slidercad import main
 
-    params = BottleCaddyParams()
-    part = create_bottle_caddy(params)
-    run_model(part, export_filename(params))
+    main()

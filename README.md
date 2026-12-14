@@ -21,7 +21,7 @@ pip install build123d slidercad ocp-vscode
 python gridfinity_bin/gridfinity_bin.py
 ```
 
-To export from a model script, pass `stl=True` or `step=True` to `run_model(...)` in its `__main__` block. Files go to the gitignored `exports/` folder.
+To export or run a preset from a model script, pass CLI flags (for example `python gridfinity_bin/gridfinity_bin.py --preset <key> --export stl --no-show`). Files go to the gitignored `exports/` folder.
 
 ---
 
