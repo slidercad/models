@@ -4,6 +4,8 @@
     "Magnet"
   ],
   "base": {
+    "label": "Standard Label - 10 × 2 mm Magnets",
+    "description": "100 × 16 mm embossed magnetic label with 12 mm text and 10 × 2 mm press-fit magnet pockets",
     "verification": {
       "status": "verified"
     }
