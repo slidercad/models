@@ -11,32 +11,46 @@ permissions:
 
 jobs:
   validate:
-    name: Build Every Model & Preset
+    name: Check Every Model & Preset
     runs-on: ubuntu-24.04
     steps:
-      - name: Checkout
+      - name: Checkout the library
         uses: actions/checkout@v4
+        with:
+          path: models
+
+      # The library tracks slidercad's main branch, not a release, so a change that needs a new SDK
+      # feature can land as soon as the app does. The checkout sits beside the library rather than
+      # inside it, so neither Ruff nor the check walks into it.
+      - name: Checkout SliderCAD
+        uses: actions/checkout@v4
+        with:
+          repository: slidercad/slidercad
+          ref: main
+          path: slidercad
 
       - name: Setup Python 3.12
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
-      # The library tracks slidercad's main branch, not the PyPI release, so a change that needs a
-      # new SDK feature can land as soon as the app does. The CAD package range is the one the app
-      # installs and tests.
-      - name: Install build123d and slidercad
+      # The CAD package range is the one the app installs and tests. The `slidercad` package comes
+      # from the checkout: the CLI puts its `python/` folder first on `sys.path`.
+      - name: Install the CAD packages
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -r https://raw.githubusercontent.com/slidercad/slidercad/main/internal/setup/cad-requirements.txt
-          python -m pip install "slidercad @ git+https://github.com/slidercad/slidercad@main#subdirectory=python"
+          python -m pip install -r slidercad/internal/setup/cad-requirements.txt
 
       - name: Check formatting and lint (Ruff)
+        working-directory: models
         run: |
           python -m pip install ruff==0.17.6
           python -m ruff --version
           python -m ruff format --check .
           python -m ruff check .
 
-      - name: Build every model, component and preset
-        run: python tests/validate_library.py
+      - name: Check every model, component, spec and preset
+        working-directory: models
+        env:
+          PYTHONPATH: ${{ github.workspace }}/slidercad
+        run: python -m slidercad_cli check .

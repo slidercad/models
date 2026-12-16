@@ -39,19 +39,24 @@ The rules below are specific to this repository.
 
 ## Validation
 
-Before finishing any change to a model, component or `presets.json`, run the library validator from
-the repository root:
+Before finishing any change to a model, component, spec or `presets.json`, run SliderCAD's
+`check` command from the repository root, with a [SliderCAD](https://github.com/slidercad/slidercad)
+checkout beside this one and a Python that has the CAD packages installed:
 
 ```bash
 ruff format . && ruff check --fix .
-python tests/validate_library.py
+PYTHONPATH=../slidercad python -m slidercad_cli check .
 ```
 
 Ruff formats and lints the Python with the settings in `ruff.toml`, which match SliderCAD's own
 (4-space indents, 120 columns). Install the version CI pins with `python -m pip install ruff==0.17.6`.
-The validator builds every model, every component and every preset, and fails if the geometry is
-degenerate, a preset sets a parameter that no longer exists, or a `component_presets` key does not
-resolve. CI runs `ruff format --check .`, `ruff check .` and the validator.
+`check` runs the app's own pipeline: it builds every model and component at Base and every preset,
+and fails if the geometry is degenerate, a preset sets a parameter that no longer exists, or a
+`component_presets` key does not resolve. More than one solid is a warning, not a failure: some
+components here build as several pieces on their own, such as the pair of rack rails. `--json`
+gives machine-readable output, and
+[`docs/CLI.md`](https://github.com/slidercad/slidercad/blob/main/docs/CLI.md) lists every check.
+CI runs `ruff format --check .`, `ruff check .` and `check` against SliderCAD's `main` branch.
 
 ## Commits
 
