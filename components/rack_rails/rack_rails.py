@@ -1,11 +1,7 @@
-"""
-Front rails of an equipment rack, as geometry.
+"""Front rails of an equipment rack, drawn with their mounting holes.
 
-A short section of the two front rails of the rack described by the `equipment_rack` spec,
-with its mounting holes cut through, so a model can show where its ears and holes land.
-The rack comes from the spec's presets, so a rack you measured and saved there is drawn as
-measured. How many rack units to draw and how thick the rails are belong to the drawing,
-not to the rack, so they are parameters of this component.
+Models use them in previews to show where ears and holes land. The rack comes from the
+`equipment_rack` spec.
 """
 
 from __future__ import annotations
@@ -30,11 +26,11 @@ class RackRailsParams:
     rack: EquipmentRackParams = group(
         EquipmentRackParams,
         preset="rack_19in_m6",
-        description="The rack to draw: pick one, or add your own measured rack to the Equipment Rack spec",
+        description="Pick a rack, or add your own measured rack to the Equipment Rack spec",
     )
-    units: int = param(2, description="Rack units of rail to draw", unit="U", min=1, max=12, step=1)
+    units: int = param(2, description="Height of rail to draw, in rack units", unit="U", min=1, max=12, step=1)
     rail_thickness: float = param(
-        2.0, description="Thickness of the rails, front to back", unit="mm", min=1.0, max=6.0, step=0.1
+        2.0, description="How thick the rails are, front to back", unit="mm", min=1.0, max=6.0, step=0.1
     )
 
 

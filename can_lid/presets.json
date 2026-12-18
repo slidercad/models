@@ -5,7 +5,7 @@
   ],
   "base": {
     "label": "Beverage Can 12/16 oz (202 End)",
-    "description": "54 mm rim standard soda, beer, and sparkling water cans (TPU stretch-fit)",
+    "description": "TPU lid for standard soda, beer and sparkling water cans with a 54 mm rim",
     "tags": [
       "Soda",
       "TPU"
@@ -18,7 +18,7 @@
   "presets": {
     "beverage_12oz_rigid": {
       "label": "Beverage Can 12/16 oz (Rigid PLA/PETG)",
-      "description": "54 mm rim standard soda/beer can with flexure slots for rigid plastics",
+      "description": "PLA or PETG lid for standard soda and beer cans, with slots that let it flex over the rim",
       "tags": [
         "Soda"
       ],
@@ -41,7 +41,7 @@
     },
     "beverage_slim_200": {
       "label": "Slim / Sleek Beverage Can (200 End)",
-      "description": "50 mm rim sleek 12 oz seltzer and 8.4 oz energy drink cans",
+      "description": "TPU lid for slim 12 oz seltzer and 8.4 oz energy drink cans with a 50 mm rim",
       "tags": [
         "Soda",
         "TPU"
@@ -57,7 +57,7 @@
     },
     "food_15oz": {
       "label": "Standard Food Can 14.5-15 oz (300x407)",
-      "description": "75 mm rim standard vegetable, bean, and soup cans",
+      "description": "TPU lid for standard vegetable, bean and soup cans with a 75 mm rim",
       "component_presets": {
         "pull_tab": "medium"
       },

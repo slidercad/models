@@ -1,19 +1,4 @@
-"""
-Custom text label with press-fit magnet pockets for toolboxes and bins.
-
-Features:
-- Configurable dimensions: Auto-sized to text (+ padding) or fixed static width/height.
-- Font customization: Font family, font size, and font style (regular, bold, italic, bold_italic).
-- Text rendering modes:
-    * 'embossed': Raised text protruding from the front surface.
-    * 'debossed': Recessed/engraved text cut into the front surface.
-    * 'flush': Flush inlay text with separate bodies for multi-color 3D printing (e.g. Bambu AMS).
-- Press-fit magnet pockets:
-    * Round magnets (e.g. 6x2mm, 6x3mm, 8x2mm, 10x2mm, etc.).
-    * Auto-spaced along the width or manual magnet count/positions.
-    * Calibrated press-fit clearance and sub-flush pocket depth.
-    * Automatic plate thickness verification to guarantee solid floor behind magnets.
-"""
+"""Text label for drawers and bins, held on by magnets in the back."""
 
 from __future__ import annotations
 
@@ -102,47 +87,60 @@ def _resolve_font_style(style_input: str | FontStyle) -> FontStyle:
 
 @dataclass
 class TextParams:
-    """Text content, typography, and rendering mode."""
+    """What the label says and how it looks."""
 
-    content: str = param("FASTENERS", description="Label text string")
+    content: str = param("FASTENERS", description="The words on the label")
     font_size: float = param(
-        12.0, description="Font em size (capitals are about 3/4 of this)", unit="mm", min=4.0, max=36.0, step=0.5
+        12.0,
+        description="Size of the letters; capitals come out about 3/4 as tall",
+        unit="mm",
+        min=4.0,
+        max=36.0,
+        step=0.5,
     )
-    font: str = param("Arial", description="Font family (e.g. Arial, FreeSans, Helvetica)")
-    font_style: Literal["regular", "bold", "italic", "bold_italic"] = param("bold", description="Font weight / slant")
-    align: Literal["center", "left", "right"] = param("center", description="Horizontal text alignment")
+    font: str = param("Arial", description="Name of a font installed on this computer, such as Arial or FreeSans")
+    font_style: Literal["regular", "bold", "italic", "bold_italic"] = param(
+        "bold", description="Weight and slant of the letters"
+    )
+    align: Literal["center", "left", "right"] = param("center", description="Where the text sits across the plate")
     offset_y: float = param(
         0.0,
         label="Vertical Offset",
-        description="Fine vertical centering adjustment",
+        description="Moves the text up or down from the middle",
         unit="mm",
         min=-10.0,
         max=10.0,
         step=0.2,
     )
     mode: Literal["embossed", "debossed", "flush"] = param(
-        "embossed", description="Raised, engraved, or multi-color flush inlay"
+        "embossed",
+        description="embossed: raised letters. debossed: engraved letters. flush: letters level with the face, as a separate body for two-color printing",
     )
     depth: float = param(
-        1.2, description="Raised letter height or engraving depth", unit="mm", min=0.4, max=4.0, step=0.1
+        1.2,
+        description="How far the letters stand out from the face or cut into it; the border is this tall too",
+        unit="mm",
+        min=0.4,
+        max=4.0,
+        step=0.1,
     )
 
 
 @dataclass
 class SizingParams:
-    """Plate dimensions and auto-sizing margins."""
+    """Size of the plate."""
 
-    auto_size: bool = param(False, description="Fit plate automatically to text bounds")
+    auto_size: bool = param(False, description="Size the plate to fit the text")
     width: float = param(
-        100.0, description="Fixed plate width", unit="mm", min=20.0, max=250.0, step=1.0, when={"auto_size": False}
+        100.0, description="How wide the plate is", unit="mm", min=20.0, max=250.0, step=1.0, when={"auto_size": False}
     )
     height: float = param(
-        16.0, description="Fixed plate height", unit="mm", min=10.0, max=80.0, step=1.0, when={"auto_size": False}
+        16.0, description="How tall the plate is", unit="mm", min=10.0, max=80.0, step=1.0, when={"auto_size": False}
     )
     padding_x: float = param(
         4.0,
         label="Horizontal Padding",
-        description="Left/right margin around text",
+        description="Space to the left and right of the text",
         unit="mm",
         min=1.0,
         max=25.0,
@@ -152,7 +150,7 @@ class SizingParams:
     padding_y: float = param(
         4.0,
         label="Vertical Padding",
-        description="Top/bottom margin around text",
+        description="Space above and below the text",
         unit="mm",
         min=1.0,
         max=25.0,
@@ -161,7 +159,7 @@ class SizingParams:
     )
     min_width: float = param(
         30.0,
-        description="Minimum auto-sized plate width",
+        description="The plate never gets narrower than this",
         unit="mm",
         min=15.0,
         max=150.0,
@@ -170,7 +168,7 @@ class SizingParams:
     )
     min_height: float = param(
         16.0,
-        description="Minimum auto-sized plate height",
+        description="The plate never gets shorter than this",
         unit="mm",
         min=10.0,
         max=60.0,
@@ -181,55 +179,76 @@ class SizingParams:
 
 @dataclass
 class PlateParams:
-    """Base plate thickness and edge styling."""
+    """Thickness and edges of the plate."""
 
-    base_thickness: float = param(3.0, description="Overall plate thickness", unit="mm", min=1.5, max=8.0, step=0.2)
+    base_thickness: float = param(
+        3.0,
+        description="Thickness of the plate; it grows if the magnets or letters need more room",
+        unit="mm",
+        min=1.5,
+        max=8.0,
+        step=0.2,
+    )
     corner_radius: float = param(
-        3.0, description="Corner fillet radius (0 = square)", unit="mm", min=0.0, max=15.0, step=0.5
+        3.0, description="Rounds the corners (0 = square)", unit="mm", min=0.0, max=15.0, step=0.5
     )
     top_chamfer: float = param(
-        0.6, description="45° front perimeter bevel (0 = none)", unit="mm", min=0.0, max=2.0, step=0.1
+        0.6, description="Bevel around the front edge (0 = none)", unit="mm", min=0.0, max=2.0, step=0.1
     )
     min_floor_thickness: float = param(
-        0.8, description="Minimum solid plastic behind magnets", unit="mm", min=0.4, max=3.0, step=0.1
+        0.8, description="Least plastic kept between the magnets and the face", unit="mm", min=0.4, max=3.0, step=0.1
     )
 
 
 @dataclass
 class BorderRimParams:
-    """Optional raised border frame around front face."""
+    """Raised frame around the face."""
 
-    enabled: bool = param(True, description="Add raised perimeter border frame")
-    width: float = param(1.2, description="Raised border frame width", unit="mm", min=0.6, max=4.0, step=0.2)
+    enabled: bool = param(True, description="Add the raised frame")
+    width: float = param(1.2, description="How wide the frame is", unit="mm", min=0.6, max=4.0, step=0.2)
 
 
 @dataclass
 class MagnetPocketParams:
-    """Rear press-fit magnet pockets."""
+    """Pockets for magnets in the back."""
 
-    enabled: bool = param(True, description="Cut rear press-fit magnet pockets")
+    enabled: bool = param(True, description="Cut the magnet pockets")
     magnet: MagnetDiscParams = group(
         MagnetDiscParams,
         preset="disc_10x2",
         description="The magnets you are using: pick a size, or add your own measured size to the Magnet Disc spec",
         when={"enabled": True},
     )
-    clearance: float = param(0.0, description="Press-fit diameter tolerance", unit="mm", min=-0.2, max=0.5, step=0.05)
-    pocket_depth_offset: float = param(
-        0.2, description="Extra depth to keep magnets sub-flush", unit="mm", min=0.0, max=1.0, step=0.05
+    clearance: float = param(
+        0.0,
+        description="Extra pocket diameter over the magnet (lower for a press fit, higher for glue)",
+        unit="mm",
+        min=-0.2,
+        max=0.5,
+        step=0.05,
     )
-    count: int | None = param(None, description="Fixed magnet count (Auto = spaced by length)", min=1, max=10, step=1)
+    pocket_depth_offset: float = param(
+        0.2, description="Extra pocket depth so magnets sit just below the back", unit="mm", min=0.0, max=1.0, step=0.05
+    )
+    count: int | None = param(
+        None, description="Magnets in the row (Auto = spaced to suit the plate's width)", min=1, max=10, step=1
+    )
     edge_margin: float = param(
-        8.0, description="Distance from plate ends to outer magnets", unit="mm", min=4.0, max=30.0, step=0.5
+        8.0,
+        description="Distance from each end of the plate to the center of the outer magnets",
+        unit="mm",
+        min=4.0,
+        max=30.0,
+        step=0.5,
     )
     positions: list[tuple[float, float]] | None = param(
-        None, description="Explicit (x, y) magnet centers (Auto = calculated)"
+        None, description="Exact magnet centers, measured from the middle of the plate (Auto = an even row)"
     )
 
 
 @dataclass
 class MagneticLabelParams:
-    """Configuration parameters for the parametric magnetic label generator."""
+    """Parameters for the magnetic label."""
 
     text: TextParams = group(TextParams)
     sizing: SizingParams = group(SizingParams)
@@ -258,11 +277,7 @@ class GeneratedLabel:
 
 
 def calculate_dimensions(params: MagneticLabelParams) -> tuple[float, float, float]:
-    """
-    Computes effective width, height, and thickness of the label plate.
-    Automatically factors in text bounding box (if auto_size is enabled)
-    and enforces minimum floor thickness behind press-fit magnet pockets.
-    """
+    """Return the plate's width, height and thickness, sized to the text and magnets where needed."""
     style = _resolve_font_style(params.text.font_style)
 
     # Calculate text bounding dimensions with exact geometric centering
@@ -302,10 +317,7 @@ def calculate_dimensions(params: MagneticLabelParams) -> tuple[float, float, flo
 def calculate_magnet_positions(
     plate_width: float, plate_height: float, params: MagneticLabelParams
 ) -> list[tuple[float, float]]:
-    """
-    Calculates symmetrical press-fit magnet center coordinates (X, Y).
-    Supports custom positions, explicit count, or automatic aspect-ratio spacing.
-    """
+    """Return the magnet centers as (x, y), measured from the middle of the plate."""
     mag = params.magnets
     if not mag.enabled:
         return []
@@ -335,11 +347,7 @@ def calculate_magnet_positions(
 
 
 def build_magnetic_label(params: MagneticLabelParams) -> GeneratedLabel:
-    """
-    Parametrically builds the 3D magnetic label model using build123d.
-    Returns a GeneratedLabel containing the base solid, text solid (for flush mode),
-    and visualization magnet bodies.
-    """
+    """Build the label, its flush letters if any, and its magnets for previews."""
     txt = params.text
     sizing = params.sizing
     plate = params.plate
@@ -480,9 +488,7 @@ def build_magnetic_label(params: MagneticLabelParams) -> GeneratedLabel:
 
 
 def create_magnetic_label(params: MagneticLabelParams) -> Compound | Part | Solid:
-    """
-    Build a magnetic label solid (or Compound when multi-body flush text is enabled).
-    """
+    """Build the magnetic label; flush letters come out as a second body."""
     label = build_magnetic_label(params)
     if label.text_part is not None:
         return Compound(children=[label.base_part, label.text_part])
@@ -520,10 +526,7 @@ def export_label_files(
     do_export_step: bool = False,
     stl_tolerance: float = 0.001,
 ) -> list[str]:
-    """
-    Exports generated label parts to STL and/or STEP formats.
-    Defaults to the gitignored repository-root ``exports/`` directory.
-    """
+    """Export a label's parts to STL and/or STEP, in the library's ``exports/`` folder by default."""
     from slidercad import get_exports_dir
 
     out_path = get_exports_dir(output_dir)
@@ -676,9 +679,9 @@ def batch_generate(
 
 
 def main(*, export: ExportFormat | Iterable[ExportFormat] | None = None) -> None:
-    """Generates the label based on MagneticLabelParams defaults and previews it.
+    """Build the label, or every label in ``BATCH_LABELS``, and show it in the viewer.
 
-    Pass ``export="stl"`` or ``export=("stl", "step")`` to also export into the repo-root ``exports/`` folder.
+    Pass ``export="stl"`` or ``export=("stl", "step")`` to also save files in ``exports/``.
     """
     from slidercad.runner import _normalize_export_formats
 

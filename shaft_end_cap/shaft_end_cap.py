@@ -1,21 +1,4 @@
-"""
-Press-fit end cap for cylindrical rods and shelving shafts.
-
-Designed for cylindrical rods and shafts (such as 1/2" shelving rods used for
-filament spool storage) to retain spools and keep them from sliding off.
-
-Features:
-- Configurable shaft diameter and 3D-print press-fit clearance
-- Customizable collar sleeve length and wall thickness
-- Wide retention flange with customizable diameter, thickness, and fillet transition
-- Multiple end cap styles:
-    * 'dome': spherical dome for bump protection
-    * 'chamfer': conical beveled face
-    * 'round': flat face with a rounded front rim (front_radius 0 = crisp edge)
-- Internal lead-in chamfer for easy push-on installation
-- Optional air-relief vent hole to prevent trapped air during press-fit
-- Optional perimeter grip flutes for easy twist-off removal
-"""
+"""Push-on end cap that stops spools and other parts sliding off a rod."""
 
 from dataclasses import dataclass
 from typing import Literal
@@ -26,39 +9,59 @@ from slidercad import group, param
 
 @dataclass
 class CoreParams:
-    """Shaft / bore and collar sleeve dimensions."""
+    """The rod and the collar that grips it."""
 
     shaft_diameter: float = param(
-        12.0, description="Nominal shaft/rod diameter (12.7 mm = 1/2 in)", unit="mm", min=4.0, max=60.0, step=0.1
+        12.0, description="Measure the diameter of the rod", unit="mm", min=4.0, max=60.0, step=0.1
     )
     fit_clearance: float = param(
-        0.2, description="Diametral press-fit clearance added to bore", unit="mm", min=-0.5, max=1.0, step=0.05
+        0.2,
+        description="Added to the rod diameter; lower it if the cap is loose, raise it if it will not go on",
+        unit="mm",
+        min=-0.5,
+        max=1.0,
+        step=0.05,
     )
     collar_length: float = param(
-        18.0, description="Sleeve length pressing onto shaft", unit="mm", min=5.0, max=60.0, step=1.0
+        18.0, description="How far the cap slides onto the rod", unit="mm", min=5.0, max=60.0, step=1.0
     )
     collar_wall_thickness: float = param(
-        2.4, description="Collar cylinder wall thickness", unit="mm", min=1.2, max=8.0, step=0.2
+        2.4, description="Thickness of the sleeve around the rod", unit="mm", min=1.2, max=8.0, step=0.2
     )
     lead_in_chamfer: float = param(
-        1.0, description="Internal mouth bevel for easy push-on", unit="mm", min=0.0, max=3.0, step=0.1
+        1.0,
+        description="Bevel inside the mouth that guides the cap onto the rod",
+        unit="mm",
+        min=0.0,
+        max=3.0,
+        step=0.1,
     )
 
 
 @dataclass
 class FlangeParams:
-    """Retaining flange (spool stop) dimensions."""
+    """The disc that stops things sliding off."""
 
     diameter: float = param(
-        40.0, description="Outer diameter of retaining flange", unit="mm", min=12.0, max=100.0, step=1.0
+        40.0,
+        description="Make it wider than the hole in whatever the cap holds back",
+        unit="mm",
+        min=12.0,
+        max=100.0,
+        step=1.0,
     )
-    thickness: float = param(4.0, description="Axial thickness of flange disc", unit="mm", min=1.5, max=12.0, step=0.5)
+    thickness: float = param(4.0, description="How thick the disc is", unit="mm", min=1.5, max=12.0, step=0.5)
     fillet: float = param(
-        2.0, description="Stress-relief fillet between collar and flange", unit="mm", min=0.0, max=8.0, step=0.2
+        2.0,
+        description="Rounds and strengthens the corner between the disc and the collar",
+        unit="mm",
+        min=0.0,
+        max=8.0,
+        step=0.2,
     )
     front_radius: float = param(
         2.0,
-        description="Front outer rim fillet (0 = crisp edge)",
+        description="Rounds the rim of the front face (0 = sharp)",
         unit="mm",
         min=0.0,
         max=8.0,
@@ -66,18 +69,20 @@ class FlangeParams:
         when={"cap.style": "round"},
     )
     rear_radius: float = param(
-        2.0, description="Rear outer rim fillet (0 = crisp edge)", unit="mm", min=0.0, max=8.0, step=0.2
+        2.0, description="Rounds the rim on the collar side (0 = sharp)", unit="mm", min=0.0, max=8.0, step=0.2
     )
 
 
 @dataclass
 class CapTipParams:
-    """End cap tip style & geometry."""
+    """Shape of the front face."""
 
-    style: Literal["round", "dome", "chamfer"] = param("round", description="End cap tip profile")
+    style: Literal["round", "dome", "chamfer"] = param(
+        "round", description="round: flat with a rounded rim. dome: a smooth dome. chamfer: flat with a beveled rim"
+    )
     dome_height: float | None = param(
         0.0,
-        description="Height above flange (0 / Auto = full hemisphere)",
+        description="How far the dome rises above the disc (0 or Auto = a full half-sphere)",
         unit="mm",
         min=0.0,
         max=40.0,
@@ -85,39 +90,47 @@ class CapTipParams:
         when={"style": "dome"},
     )
     chamfer_length: float = param(
-        2.5, description="Axial length of 45° bevel", unit="mm", min=0.5, max=15.0, step=0.5, when={"style": "chamfer"}
+        2.5,
+        description="How far the 45° bevel extends in front of the disc",
+        unit="mm",
+        min=0.5,
+        max=15.0,
+        step=0.5,
+        when={"style": "chamfer"},
     )
 
 
 @dataclass
 class VentHoleParams:
-    """Coaxial air-relief through-hole."""
+    """Hole through the front face that lets trapped air out."""
 
-    enabled: bool = param(False, description="Cut coaxial air-relief through-hole")
-    diameter: float = param(2.0, description="Air-relief vent hole diameter", unit="mm", min=1.0, max=10.0, step=0.2)
+    enabled: bool = param(False, description="Cut the hole through the middle of the face")
+    diameter: float = param(2.0, description="How wide the hole is", unit="mm", min=1.0, max=10.0, step=0.2)
 
 
 @dataclass
 class VentChannelParams:
-    """Internal axial air-relief vent channel along collar bore."""
+    """Groove inside the collar that lets trapped air out and keeps the face solid."""
 
-    enabled: bool = param(True, description="Cut invisible internal axial vent channel")
-    width: float = param(1.0, description="Channel width along collar bore", unit="mm", min=0.4, max=4.0, step=0.1)
-    depth: float = param(0.6, description="Radial depth into collar wall", unit="mm", min=0.2, max=2.0, step=0.1)
+    enabled: bool = param(True, description="Cut the groove along the inside of the collar")
+    width: float = param(1.0, description="How wide the groove is", unit="mm", min=0.4, max=4.0, step=0.1)
+    depth: float = param(
+        0.6, description="How far the groove cuts into the collar wall", unit="mm", min=0.2, max=2.0, step=0.1
+    )
 
 
 @dataclass
 class GripGroovesParams:
-    """Perimeter scalloped finger grip grooves."""
+    """Grooves around the disc for turning the cap by hand."""
 
-    enabled: bool = param(False, description="Add scalloped perimeter grip grooves")
-    count: int = param(12, description="Number of grip grooves around perimeter", min=4, max=36, step=1)
-    radius: float = param(1.2, description="Scalloped groove cutter radius", unit="mm", min=0.5, max=5.0, step=0.1)
+    enabled: bool = param(False, description="Cut the grooves")
+    count: int = param(12, description="Grooves spaced around the disc", min=4, max=36, step=1)
+    radius: float = param(1.2, description="Larger grooves are wider and deeper", unit="mm", min=0.5, max=5.0, step=0.1)
 
 
 @dataclass
 class ShaftEndCapParams:
-    """Parameters for the parametric shaft end cap."""
+    """Parameters for the shaft end cap."""
 
     core: CoreParams = group(CoreParams)
     flange: FlangeParams = group(FlangeParams)
@@ -150,7 +163,7 @@ class ShaftEndCapParams:
 
 
 def create_shaft_end_cap(params: ShaftEndCapParams) -> Part:
-    """Build a shaft end cap solid body."""
+    """Build the shaft end cap."""
     core = params.core
     flange = params.flange
     tip = params.cap

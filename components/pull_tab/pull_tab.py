@@ -1,19 +1,4 @@
-"""
-Flared lid pull tab with grip ribs and optional hanging hole.
-
-Shared geometry component intended to be imported and composed into lid models
-(such as `can_lid` and `container_lid`), while also supporting standalone preview
-and export via `create_pull_tab(...)`.
-
-Features:
-- Smooth G1-tangent concave root fillets where the tab meets a circular or straight rim
-  (eliminates sharp stress-riser corners)
-- Optional lofted under-tab gusset trimmed cleanly to the lid wall
-- Optional recessed non-slip traction grooves on the flat outer face
-- Optional through-cut hanging / drying peg hole (cuts cleanly through tab + gusset)
-- Supports both print orientation (flat face at Z = 0, gusset rising in +Z) and
-  upright orientation (top face at Z = top_thickness, gusset dropping in -Z)
-"""
+"""Pull tab for lids, with grip grooves and an optional hanging hole."""
 
 from __future__ import annotations
 
@@ -31,27 +16,38 @@ __role__ = "component"
 
 @dataclass
 class PullTabParams:
-    """Configurable outer pull tab for easy lid removal."""
+    """Tab for pulling the lid off."""
 
     length: float = param(
-        6.0, description="Protrusion length beyond outer skirt", unit="mm", min=3.0, max=25.0, step=0.5
+        6.0, description="How far the tab sticks out from the lid", unit="mm", min=3.0, max=25.0, step=0.5
     )
-    width: float = param(16.0, description="Tab width", unit="mm", min=8.0, max=50.0, step=1.0)
+    width: float = param(16.0, description="How wide the tab is", unit="mm", min=8.0, max=50.0, step=1.0)
     root_fillet: float = param(
         4.0,
-        description="Concave flare radius blending tab sides into the lid rim (0 = straight)",
+        description="Curve where the tab's sides meet the lid (0 = straight)",
         unit="mm",
         min=0.0,
         max=15.0,
         step=0.5,
     )
     gusset_depth: float = param(
-        2.0, description="Under-tab structural gusset depth", unit="mm", min=0.0, max=8.0, step=0.5
+        2.0,
+        description="How far the support under the tab reaches down; deeper is stronger",
+        unit="mm",
+        min=0.0,
+        max=8.0,
+        step=0.5,
     )
-    grip_ribs: bool = param(True, description="Add recessed non-slip traction grooves on the outer face")
-    hanging_hole: bool = param(False, description="Add hanging / drying peg through-hole in tab")
+    grip_ribs: bool = param(True, description="Cut grip grooves into the tab")
+    hanging_hole: bool = param(False, description="Cut a hole for hanging the lid on a peg")
     hole_diameter: float = param(
-        3.5, description="Hanging hole diameter", unit="mm", min=2.0, max=10.0, step=0.5, when={"hanging_hole": True}
+        3.5,
+        description="Make it a little larger than the peg",
+        unit="mm",
+        min=2.0,
+        max=10.0,
+        step=0.5,
+        when={"hanging_hole": True},
     )
 
 
@@ -176,21 +172,13 @@ def create_pull_tab(
     print_orientation: bool = True,
     location: Location | None = None,
 ) -> Part | Compound:
-    """Generate a flared pull tab with gusset, grip ribs, and optional hanging hole.
+    """Build the pull tab.
 
-    - Standalone (`x_attach=None`): returns a `Compound` containing the `"Pull Tab"`
-      (trimmed flush at `x_attach`) alongside a separate translucent `"Reference Rim"`
-      part, centered around the origin for SliderCAD.
-    - Embedded (`x_attach` provided): builds a finished solid ready to union
-      (`Mode.ADD`) onto a host lid at `x_attach` (and optional `location`).
+    With ``x_attach`` it returns a solid to union onto a lid at that distance from the center.
+    Without it, it returns an example beside a see-through reference rim.
 
-    Coordinate conventions:
-    - `print_orientation=True`: Flat outer face sits at `Z = 0`, tab spans `[0, top_thickness]`,
-      outer perimeter bevel runs from `Z = 0` to `Z = outer_bevel`, gusset rises in `+Z`
-      from `top_thickness` to `top_thickness + eff_gusset_depth`, grip ribs cut into `Z = 0`.
-    - `print_orientation=False`: Top outer face sits at `Z = top_thickness`, tab spans `[0, top_thickness]`,
-      outer perimeter bevel runs from `Z = top_thickness - outer_bevel` to `Z = top_thickness`,
-      gusset drops in `-Z` from `0` to `-eff_gusset_depth`, grip ribs cut into `Z = top_thickness`.
+    With ``print_orientation=True`` the flat outer face sits at Z = 0 and the gusset rises from
+    it, as a lid prints. Otherwise that face is at Z = ``top_thickness`` and the gusset hangs down.
     """
     standalone = x_attach is None
     eff_x_attach = 6.0 if standalone else x_attach

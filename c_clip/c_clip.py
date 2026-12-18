@@ -1,18 +1,6 @@
-"""
-Snap-on retaining clip and spacer for cylindrical rods and shafts.
+"""Snap-on clip that keeps parts from sliding along a rod or shaft.
 
-Usable as a retaining clip (e.g., filament spool keeper, shaft collar) or axial
-spacer without requiring disassembly.
-
-Features:
-- Configurable clip thickness (axial width along the shaft)
-- Configurable inside diameter (rod/shaft size) with optional 3D-print fit clearance
-- Configurable outside diameter
-- Snap-on C-opening with configurable opening angle and smooth rounded jaw tips
-- Smooth inside-edge removal cutout bordering the shaft (spine pry/grab pocket)
-  for easy removal with a finger or small tool, with optional outer wall
-  reinforcement for large finger-pull cutouts
-- Optional top/bottom edge chamfer to reduce elephant's foot and sharp edges
+It goes on from the side, so nothing has to come off the shaft first.
 """
 
 import math
@@ -26,72 +14,114 @@ MODEL_NAME: str = "C-Clip"
 
 @dataclass
 class CoreParams:
-    """Primary C-clip dimensions."""
+    """Size of the clip and the shaft it fits."""
 
-    thickness: float = param(12.0, description="Axial thickness along shaft", unit="mm", min=2.0, max=60.0, step=0.1)
+    thickness: float = param(
+        12.0, description="How much of the shaft's length the clip covers", unit="mm", min=2.0, max=60.0, step=0.1
+    )
     inside_diameter: float = param(
-        44.0, description="Nominal rod/shaft diameter", unit="mm", min=6.0, max=120.0, step=0.1
+        44.0, description="Measure the diameter of the shaft", unit="mm", min=6.0, max=120.0, step=0.1
     )
     outside_diameter: float | None = param(
-        None, description="Outer clip diameter (Auto = scaled to shaft)", unit="mm", min=12.0, max=180.0, step=0.1
+        None,
+        description="A larger clip is stiffer and holds back wider parts (Auto = sized from the shaft)",
+        unit="mm",
+        min=12.0,
+        max=180.0,
+        step=0.1,
     )
     fit_clearance: float = param(
-        0.2, description="Added to inside diameter for bore fit", unit="mm", min=-0.5, max=1.0, step=0.01
+        0.2,
+        description="Added to the shaft diameter; lower it for a tighter grip",
+        unit="mm",
+        min=-0.5,
+        max=1.0,
+        step=0.01,
     )
 
 
 @dataclass
 class JawParams:
-    """Snap-on C-opening jaw geometry."""
+    """The opening that snaps over the shaft."""
 
     opening_angle: float = param(
-        120.0, description="Inner C-opening angle (< 180° for retention)", unit="°", min=20.0, max=165.0, step=1.0
+        120.0,
+        description="A wider opening snaps on more easily but holds less firmly",
+        unit="°",
+        min=20.0,
+        max=165.0,
+        step=1.0,
     )
     jaw_flare_angle: float = param(
-        8.0, description="Jaw cut angle (0° = parallel slot)", unit="°", min=-20.0, max=45.0, step=1.0
+        8.0,
+        description="Angle of the jaw faces; 0 makes them parallel and higher values open them outward",
+        unit="°",
+        min=-20.0,
+        max=45.0,
+        step=1.0,
     )
     jaw_curve_depth: float = param(
-        1.2, description="Concave bow depth along jaw face (0 = straight)", unit="mm", min=0.0, max=6.0, step=0.1
+        1.2, description="How deeply each jaw face curves in (0 = straight)", unit="mm", min=0.0, max=6.0, step=0.1
     )
     inner_tip_fillet: float = param(
-        4.0, description="Rounding where jaw meets inner bore (0 = crisp)", unit="mm", min=0.0, max=10.0, step=0.2
+        4.0,
+        description="Rounds the edge where each jaw meets the shaft (0 = sharp)",
+        unit="mm",
+        min=0.0,
+        max=10.0,
+        step=0.2,
     )
     outer_tip_fillet: float = param(
-        2.4, description="Outer jaw tip rounding radius (0 = crisp)", unit="mm", min=0.0, max=10.0, step=0.2
+        2.4, description="Rounds the outside corner of each jaw (0 = sharp)", unit="mm", min=0.0, max=10.0, step=0.2
     )
 
 
 @dataclass
 class RemovalNotchParams:
-    """Inside-edge removal cutout bordering the shaft."""
+    """Cutout beside the shaft for a finger or tool, to pull the clip off."""
 
-    enabled: bool = param(True, description="Add inside-edge grab/pry cutout")
+    enabled: bool = param(True, description="Add the cutout")
     width: float | None = param(
-        None, description="Tangential width of cutout (Auto = scaled to shaft)", unit="mm", min=4.0, max=60.0, step=1.0
+        None,
+        description="How wide the cutout is along the shaft's edge (Auto = sized from the shaft)",
+        unit="mm",
+        min=4.0,
+        max=60.0,
+        step=1.0,
     )
     depth: float | None = param(
         None,
-        description="Radial depth outward from bore (Auto = scaled to wall)",
+        description="How far the cutout reaches out from the shaft (Auto = sized from the ring)",
         unit="mm",
         min=1.0,
         max=35.0,
         step=0.5,
     )
     angle: float = param(
-        180.0, description="Angular position (180° = opposite opening)", unit="°", min=0.0, max=360.0, step=5.0
+        180.0,
+        description="Where the cutout sits around the clip; 180 is opposite the opening",
+        unit="°",
+        min=0.0,
+        max=360.0,
+        step=5.0,
     )
     fillet: float = param(
-        0.6, description="Transition fillet at inner bore (0 = crisp)", unit="mm", min=0.0, max=5.0, step=0.1
+        0.6,
+        description="Rounds the edges where the cutout meets the shaft (0 = sharp)",
+        unit="mm",
+        min=0.0,
+        max=5.0,
+        step=0.1,
     )
     reinforce_outer: bool = param(
         False,
         label="Reinforce Outer Wall",
-        description="Smoothly expand outer profile behind cutout to preserve spine wall thickness",
+        description="Bulge the outside of the clip behind the cutout, so a deep cutout does not weaken it",
     )
     spine_wall: float | None = param(
         None,
         label="Spine Wall",
-        description="Minimum outer wall thickness behind cutout (Auto = match ring wall)",
+        description="Thickness left behind the cutout (Auto = same as the ring)",
         unit="mm",
         min=1.5,
         max=30.0,
@@ -102,15 +132,15 @@ class RemovalNotchParams:
 
 @dataclass
 class EdgeChamferParams:
-    """Top and bottom perimeter edge bevel."""
+    """Bevel on the top and bottom edges."""
 
-    enabled: bool = param(True, description="Add subtle top/bottom perimeter bevel")
-    size: float = param(0.3, description="Top and bottom edge chamfer size", unit="mm", min=0.0, max=3.0, step=0.1)
+    enabled: bool = param(True, description="Bevel the edges to avoid elephant's foot and sharp corners")
+    size: float = param(0.3, description="How much is taken off each edge", unit="mm", min=0.0, max=3.0, step=0.1)
 
 
 @dataclass
 class CClipParams:
-    """Parameters for the parametric snap-on C-clip."""
+    """Parameters for the C-clip."""
 
     core: CoreParams = group(CoreParams)
     jaw: JawParams = group(JawParams)
@@ -435,7 +465,7 @@ def _resolve_auto(params: CClipParams) -> tuple[CoreParams, RemovalNotchParams]:
 
 
 def create_c_clip(params: CClipParams) -> Part:
-    """Build a snap-on C-clip solid body."""
+    """Build the C-clip."""
     core, notch = _resolve_auto(params)
     jaw = params.jaw
     chamf = params.edge_chamfer

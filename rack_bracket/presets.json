@@ -6,7 +6,7 @@
   ],
   "base": {
     "label": "2U Bracket - Hex Cutout",
-    "description": "2U rackmount L-bracket with honeycomb ventilation, for a 19-inch rack with M6 cage nuts",
+    "description": "2U bracket with a honeycomb side plate, for a 19-inch rack with M6 cage nuts",
     "verification": {
       "status": "verified"
     }
@@ -14,7 +14,7 @@
   "presets": {
     "1u_bracket_solid": {
       "label": "1U Bracket - Solid",
-      "description": "1U 19-inch rackmount L-bracket with solid side plate and dual EIA-310 slots",
+      "description": "1U bracket with a solid side plate, for a 19-inch rack with M6 cage nuts",
       "params": {
         "core": {
           "u_count": 1
@@ -26,7 +26,7 @@
     },
     "2u_bracket_10_32_rails": {
       "label": "2U Bracket - 10-32 Threaded Rails",
-      "description": "2U hex-cutout bracket for a 19-inch rack whose rails are tapped 10-32, with slots sized for 10-32 screws",
+      "description": "2U bracket with a honeycomb side plate, for a 19-inch rack with rails tapped 10-32",
       "component_presets": {
         "rack": "eia_19_threaded_10_32"
       }

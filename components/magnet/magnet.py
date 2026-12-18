@@ -1,10 +1,6 @@
-"""
-Disc magnet, drawn at its measured size.
+"""Disc magnet, drawn at its measured size.
 
-The magnet itself, as geometry: a cylinder standing on z = 0. Models that pocket a magnet
-read its size from the `magnet_disc` spec and use this component to draw it, for previews
-and for checking how a pocket fits around it. The size comes from the spec's presets, so
-a magnet you measured and saved there is drawn as measured.
+Models use it to show their magnets in previews. The size comes from the `magnet_disc` spec.
 """
 
 from __future__ import annotations
@@ -24,12 +20,12 @@ from specs.magnet_disc import MagnetDiscParams
 
 @dataclass
 class MagnetParams:
-    """A disc magnet of a given size."""
+    """The magnet to draw."""
 
     magnet: MagnetDiscParams = group(
         MagnetDiscParams,
         preset="disc_6x2",
-        description="The magnet to draw: pick a size, or add your own measured size to the Magnet Disc spec",
+        description="Pick a size, or add your own measured size to the Magnet Disc spec",
     )
 
 

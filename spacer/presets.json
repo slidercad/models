@@ -4,7 +4,7 @@
   ],
   "base": {
     "label": "Penn Elcom Straight",
-    "description": "238 x 15 x 56 mm straight drawer side spacer",
+    "description": "Straight 238 × 15 × 56 mm spacer for the side of a Penn Elcom drawer",
     "tags": [
       "Drawer"
     ],
@@ -15,7 +15,7 @@
   "presets": {
     "penn_elcom_left_corner": {
       "label": "Penn Elcom Left Corner",
-      "description": "180 x 238 x 56 mm L-corner drawer spacer",
+      "description": "L-shaped 180 × 238 × 56 mm spacer for the left corner of a Penn Elcom drawer",
       "tags": [
         "Drawer"
       ],
@@ -30,7 +30,7 @@
     },
     "penn_elcom_notched_right_corner": {
       "label": "Penn Elcom Notched Right Corner",
-      "description": "180 x 238 x 56 mm mirrored L-corner drawer spacer with lock clearance notch",
+      "description": "L-shaped 180 × 238 × 56 mm spacer for the right corner, with a notch that clears the drawer lock",
       "tags": [
         "Drawer"
       ],

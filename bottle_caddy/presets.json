@@ -5,7 +5,7 @@
   ],
   "base": {
     "label": "2oz Bottle 6-Pack - Flat Base",
-    "description": "Flat-base pit caddy sized for 6 TLR brand 2oz shock oil bottles (~35 mm OD) with label-viewing windows",
+    "description": "Six 2 oz TLR shock oil bottles (about 35 mm across) on a flat base, with label windows",
     "tags": [
       "RC",
       "TLR"
@@ -17,7 +17,7 @@
   "presets": {
     "2oz_bottle_13_pack_magnetic_case": {
       "label": "2oz Bottle 13-Pack - Magnetic Case",
-      "description": "Hex-staggered 13-bottle caddy in a 4-5-4 honeycomb with scalloped walls and 12 interchangeable 6x2 mm case magnets: print two and close them into a carrying case for TLR 2 oz shock oil bottles",
+      "description": "Thirteen 2 oz TLR shock oil bottles in a 4-5-4 honeycomb. Print two and close them into a case with twelve 6 × 2 mm magnets in each half",
       "tags": [
         "RC",
         "TLR"
@@ -49,7 +49,7 @@
     },
     "2oz_bottle_6_pack_3x2_gridfinity_base": {
       "label": "2oz Bottle 6-Pack - 3x2 Gridfinity Base",
-      "description": "Gridfinity-base pit caddy sized for 6 TLR brand 2oz shock oil bottles (~35 mm OD) with label-viewing windows",
+      "description": "Six 2 oz TLR shock oil bottles on a 3×2 Gridfinity base, with label windows",
       "tags": [
         "Gridfinity",
         "RC",
@@ -64,7 +64,7 @@
     },
     "2oz_bottle_7_pack_honeycomb": {
       "label": "2oz Bottle 7-Pack - Honeycomb",
-      "description": "Compact hex-staggered 7-bottle benchtop caddy in a 2-3-2 honeycomb with contour-hugging scalloped walls and solid sides, for TLR 2 oz shock oil bottles",
+      "description": "Seven 2 oz TLR shock oil bottles in a compact 2-3-2 honeycomb with solid sides",
       "tags": [
         "RC",
         "TLR"
@@ -84,7 +84,7 @@
     },
     "test_fit_collar_2oz_bottle": {
       "label": "Test Fit Collar - 2oz Bottle",
-      "description": "Fast-printing 35x15mm collar to verify bottle outer diameter and clearance before printing the full caddy. Fits 2oz shock oil bottles.",
+      "description": "Short collar for checking the fit of a 2 oz bottle before you print the full caddy",
       "tags": [
         "Test"
       ],

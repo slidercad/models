@@ -6,7 +6,7 @@
   ],
   "base": {
     "label": "12 mm Rod Cap",
-    "description": "12 mm metric shaft end cap with rounded flange",
+    "description": "Cap for a 12 mm rod, with a rounded front rim",
     "verification": {
       "status": "verified"
     }
@@ -14,7 +14,7 @@
   "presets": {
     "half_inch_rod": {
       "label": "1/2\" Rod Cap (12.7 mm)",
-      "description": "1/2-inch imperial shelving rod end cap with rounded flange",
+      "description": "Cap for a 1/2 inch shelving rod, with a rounded front rim",
       "params": {
         "core": {
           "shaft_diameter": 12.7

@@ -5,7 +5,7 @@
   ],
   "base": {
     "label": "Prusa Core One Spool Clip",
-    "description": "Retaining clip to prevent larger diameter filament spools from falling off the Prusa Core One/Core One L spool holder.",
+    "description": "Keeps large filament spools from sliding off the Prusa Core One and Core One L spool holder",
     "tags": [
       "C1",
       "C1L",
@@ -22,7 +22,7 @@
   "presets": {
     "prusa_core_one_spool_clip_finger_pull": {
       "label": "Prusa Core One Spool Clip - Finger Pull",
-      "description": "Retaining clip to prevent larger diameter filament spools from falling off the Prusa Core One/Core One L spool holder. Has a large, reinforced finger pull cutout.",
+      "description": "The same spool clip with a large, reinforced cutout for pulling it off with a finger",
       "tags": [
         "C1",
         "C1L",

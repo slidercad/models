@@ -5,7 +5,7 @@
   ],
   "base": {
     "label": "Standard Label - 10 × 2 mm Magnets",
-    "description": "100 × 16 mm embossed magnetic label with 12 mm text and 10 × 2 mm press-fit magnet pockets",
+    "description": "100 × 16 mm label with raised letters, for 10 × 2 mm magnets",
     "verification": {
       "status": "verified"
     }
@@ -13,7 +13,7 @@
   "presets": {
     "small_label_6x2_magnets": {
       "label": "Small Label - 6 × 2 mm Magnets",
-      "description": "Auto-sized label with 8 mm text and 6 × 2 mm magnets, for drawers and bins too small for the 100 mm default",
+      "description": "Label sized to its text, with smaller letters and 6 × 2 mm magnets, for small drawers and bins",
       "component_presets": {
         "magnets.magnet": "disc_6x2"
       },
