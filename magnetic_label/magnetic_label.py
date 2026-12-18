@@ -503,6 +503,8 @@ def preview_magnetic_label(params: MagneticLabelParams) -> Compound | None:
     if not coords:
         return None
     magnet = _magnet_solid(params.magnets.magnet)
+    magnet.label = "Reference Magnet"
+    magnet.color = Color(0.55, 0.58, 0.64)  # solid: see-through magnets vanish inside their pockets
     return Compound(children=[Pos(x, y) * magnet for x, y in coords])
 
 
