@@ -159,11 +159,38 @@ def pull_tab_angular_clearance(tab: PullTabParams | None, r_outer: float, margin
     return math.degrees(math.atan2(half_span, max(1.0, r_outer)))
 
 
+# The piece of lid rim the tab is drawn against when it is opened on its own.
+EXAMPLE_X_ATTACH: float = 6.0
+DEFAULT_TOP_THICKNESS: float = 2.0
+
+
+def _rim_size(params: PullTabParams, top_thickness: float) -> tuple[float, float]:
+    """Width and height of a piece of rim that reaches past the tab on every side."""
+    width = params.width + 2.0 * params.root_fillet + 8.0
+    height = top_thickness + max(params.gusset_depth, 2.5) + 1.5
+    return width, height
+
+
+def _example_rim(params: PullTabParams, top_thickness: float, z_base: float) -> Part:
+    width, height = _rim_size(params, top_thickness)
+    with BuildPart(mode=Mode.PRIVATE) as rim:
+        with BuildSketch(Plane.XY.offset(z_base)):
+            with Locations((EXAMPLE_X_ATTACH - 2.0, 0.0)):
+                Rectangle(4.0, width)
+        extrude(amount=height)
+    return rim.part
+
+
+def _example_location(params: PullTabParams) -> Location:
+    """Center the tab on the origin when it is opened on its own."""
+    return Location((-(EXAMPLE_X_ATTACH + params.length / 2.0), 0.0, 0.0))
+
+
 def create_pull_tab(
     params: PullTabParams,
     *,
     x_attach: float | None = None,
-    top_thickness: float = 2.0,
+    top_thickness: float = DEFAULT_TOP_THICKNESS,
     max_gusset_depth: float | None = None,
     outer_bevel: float = 0.8,
     rim_radius: float | None = None,
@@ -171,21 +198,19 @@ def create_pull_tab(
     trim_radius: float | None = None,
     print_orientation: bool = True,
     location: Location | None = None,
-) -> Part | Compound:
+) -> Part:
     """Build the pull tab.
 
     With ``x_attach`` it returns a solid to union onto a lid at that distance from the center.
-    Without it, it returns an example beside a see-through reference rim.
+    Without it, the tab is centered and fits the example rim that ``preview_pull_tab`` draws.
 
     With ``print_orientation=True`` the flat outer face sits at Z = 0 and the gusset rises from
     it, as a lid prints. Otherwise that face is at Z = ``top_thickness`` and the gusset hangs down.
     """
     standalone = x_attach is None
-    eff_x_attach = 6.0 if standalone else x_attach
-    assert eff_x_attach is not None
+    eff_x_attach = EXAMPLE_X_ATTACH if x_attach is None else x_attach
 
-    stub_height = top_thickness + max(params.gusset_depth, 2.5) + 1.5
-    stub_width = params.width + 2.0 * params.root_fillet + 8.0
+    stub_width, stub_height = _rim_size(params, top_thickness)
 
     eff_trim_solid = trim_solid
     stub_z_base = 0.0 if print_orientation else (top_thickness - stub_height)
@@ -202,16 +227,6 @@ def create_pull_tab(
     )
     eff_gusset_depth = min(params.gusset_depth, max(0.0, gusset_cap))
     eff_bevel = min(max(0.0, outer_bevel), top_thickness * 0.85, params.width * 0.35, params.length * 0.4)
-
-    ref_part: Part | None = None
-    if standalone:
-        # Separate translucent reference rim stub so root flares, bevel, and gusset are clearly visible
-        with BuildPart(mode=Mode.PRIVATE) as ref_builder:
-            with BuildSketch(Plane.XY.offset(stub_z_base)):
-                with Locations((eff_x_attach - 2.0, 0.0)):
-                    Rectangle(4.0, stub_width)
-            extrude(amount=stub_height)
-        ref_part = ref_builder.part
 
     with BuildPart(mode=Mode.PRIVATE) as tab_part:
         tab_face = _flared_tab_sketch(
@@ -327,16 +342,16 @@ def create_pull_tab(
     if location is not None:
         return result.moved(location)
     if standalone:
-        center_loc = Location((-(eff_x_attach + params.length / 2.0), 0.0, 0.0))
-        if ref_part is not None:
-            tab_solid = (result - ref_part).moved(center_loc)
-            tab_solid.label = "Pull Tab"
-            ref_solid = ref_part.moved(center_loc)
-            ref_solid.label = "Reference Rim"
-            ref_solid.color = Color(0.55, 0.58, 0.64, 0.30)
-            return Compound(children=[tab_solid, ref_solid])
-        return result.moved(center_loc)
+        # Cut off the root that reaches into the rim, so what is left is the tab you see.
+        return (result - _example_rim(params, top_thickness, stub_z_base)).moved(_example_location(params))
     return result
+
+
+def preview_pull_tab(params: PullTabParams) -> Part:
+    """Show the piece of lid rim the tab attaches to."""
+    rim = _example_rim(params, DEFAULT_TOP_THICKNESS, 0.0).moved(_example_location(params))
+    rim.label = "Reference Rim"
+    return rim
 
 
 def export_filename(params: PullTabParams) -> str:
