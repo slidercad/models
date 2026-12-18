@@ -1,27 +1,27 @@
 # Can Lid
 
-Parametric snap-on storage lid for rolled-rim aluminum beverage cans (soda, sparkling water, slim cans) and steel food/soup cans. Supports both flexible filaments (**TPU** stretch-fit) and rigid plastics (**PLA / PETG / PCTG** with compliant flexure relief slots).
+Snaps onto an opened drink or food can to keep it covered. It can be printed in flexible TPU, which stretches over the rim, or in a rigid plastic, with slots that let it flex.
 
-## Key Features
+## Features
 
-- **Rolled-Rim Retention**: Configurable `rim_diameter`, `rim_height`, `fit_tolerance` (negative for TPU stretch-fit, positive for rigid clearance), and under-rim `snap_bead`.
-- **Flexible or Rigid Printing**: Default solid skirt for TPU stretch-fit, or enable `flex_slots` for compliant cantilever relief slots with strain-relief roots in rigid filaments.
-- **Ergonomic Pull Tab**: Composes [`components/pull_tab`](../components/pull_tab/) for a flared lift tab with traction ribs and optional hanging hole.
-- **Optional Extras**: Inner splash-guard countersink ring (`inner_seal`), top nesting rim (`stacking_rim`), and a quick-print hollow `test_ring` mode for checking rim fit before printing a full lid.
+- Sizes for standard and slim drink cans and 15 oz food cans, or your own measurements
+- Pull tab with grip grooves and an optional hanging hole
+- Inner ring that holds back splashes
+- Raised ring on top for stacking cans
+- Test ring for checking the fit
 
-## Presets (`presets.json`)
+## Measuring and Fit
 
-| Preset | Description |
-| :--- | :--- |
-| **Beverage Can 12/16 oz (202 End)** *(default, verified in Prusament TPU95A)* | 54 mm rim standard soda, beer, and sparkling water cans (TPU stretch-fit). |
-| **Beverage Can 12/16 oz (Rigid PLA/PETG)** | 54 mm rim standard beverage can with 6 skirt flexure slots for rigid plastics. |
-| **Slim / Sleek Beverage Can (200 End)** | 50 mm rim sleek 12 oz seltzer and 8.4 oz energy drink cans. |
-| **Standard Food Can 14.5-15 oz (300x407)** | 75 mm rim standard vegetable, bean, and soup cans (medium pull tab). |
+Measure across the outside of the rolled rim for **Rim Diameter**, and from its top edge to where it tucks in underneath for **Rim Height**.
 
-## Usage
+Turn on **Test Ring** to print the lid without its middle, and check that it snaps on. To change the fit, adjust **Fit Tolerance**: lower is tighter. TPU needs a negative value so the lid stretches over the rim, and rigid plastic needs a small positive one.
 
-```bash
-python can_lid/can_lid.py
-```
+## Parameters
 
-Pass `--export stl` or `--export step` (and optional `--preset <key>`) when running `can_lid.py` to export into the root `exports/` directory, or open the model directly in **SliderCAD**.
+### Flex Slots
+
+Turn these on for PLA, PETG or PCTG, which do not stretch over the rim the way TPU does. Give the **Snap Bead** a smaller depth than you would for TPU, too.
+
+## Printing
+
+The lid prints with its flat top on the bed. The **Stacking Rim** sticks out below the top, so a lid that has one needs supports.

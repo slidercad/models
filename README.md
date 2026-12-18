@@ -1,68 +1,71 @@
 # SliderCAD Models
 
-Official curated library of parametric 3D CAD models built with [`build123d`](https://build123d.readthedocs.io/) for [**SliderCAD**](https://slidercad.com).
-
-Every model is pure, standalone Python using standard `@dataclass` parameters—open it in **SliderCAD** to customize with interactive sliders and export `.stl` / `.step` / `.3mf`, or run any script directly from Python.
+The official model library for [SliderCAD](https://slidercad.com): parametric parts for 3D printing, written in Python with [build123d](https://build123d.readthedocs.io/). Open a model in SliderCAD to adjust it with sliders and export it, or run it as an ordinary Python script.
 
 ---
 
-## Quickstart
+## Models
 
-### 1. Open in SliderCAD *(Recommended)*
+| Model | Description |
+| :--- | :--- |
+| [Bottle Caddy](bottle_caddy/) | Holds round bottles on a flat or Gridfinity base, and can close into a magnetic case |
+| [C-Clip](c_clip/) | Snaps onto a rod or shaft to keep parts from sliding along it |
+| [Can Lid](can_lid/) | Snap-on lid for drink and food cans |
+| [Gridfinity Bin](gridfinity_bin/) | Storage bin with snap-in labels, scoops and dividers |
+| [Magnetic Label](magnetic_label/) | Text label with magnets in the back |
+| [Rack Bracket](rack_bracket/) | L-shaped bracket for holding equipment in a 19-inch or 10-inch rack |
+| [Rack Panel](rack_panel/) | Blank or vented front panel for a 19-inch or 10-inch rack |
+| [Shaft End Cap](shaft_end_cap/) | Push-on cap that stops spools sliding off a rod |
+| [Spacer](spacer/) | Straight, L, T and cross spacers for drawers and enclosures |
 
-1. Download and launch [**SliderCAD**](https://github.com/slidercad/slidercad).
-2. In the onboarding wizard (or **Settings → Libraries**), choose **Download SliderCAD starter models** or add your local clone of this repository.
-3. Pick any model from the sidebar, tweak parameters or presets, and export directly to your slicer.
+### Shared Components
 
-### 2. Run Standalone (Python / `ocp_viewer`)
+Parts that the models above are built from. You can use them in your own models too.
+
+| Component | Description |
+| :--- | :--- |
+| [Gridfinity Base](components/gridfinity_base/) | Gridfinity feet, with optional magnet pockets and screw holes |
+| [Gridfinity Label Holder](components/gridfinity_label_holder/) | Shelf with a snap-in slot for printed labels |
+| [Gridfinity Stacking Lip](components/gridfinity_stacking_lip/) | Rim that the next bin stacks onto |
+| [Magnet](components/magnet/) | A disc magnet, shown in previews |
+| [Pull Tab](components/pull_tab/) | Tab for pulling a lid off |
+| [Rack Rails](components/rack_rails/) | The front rails of a rack, shown in previews |
+
+### Shared Specs
+
+A spec holds the size of something real that a model has to fit. If what you have is a different size, measure it and add a preset to the spec. Every model that uses the spec can then pick it.
+
+| Spec | Description |
+| :--- | :--- |
+| [Equipment Rack](specs/equipment_rack/) | Dimensions of 19-inch and 10-inch racks |
+| [Magnet Disc](specs/magnet_disc/) | Sizes of round magnets |
+
+---
+
+## Using the Models
+
+### In SliderCAD
+
+1. Install [SliderCAD](https://github.com/slidercad/slidercad).
+2. Choose **Download SliderCAD starter models** during setup, or clone this repository and add the folder in **Manage Libraries**.
+3. Pick a model, adjust it and export it.
+
+### From Python
 
 ```bash
 pip install build123d slidercad ocp-vscode
 python gridfinity_bin/gridfinity_bin.py
 ```
 
-To export or run a preset from a model script, pass CLI flags (for example `python gridfinity_bin/gridfinity_bin.py --preset <key> --export stl --no-show`). Files go to the gitignored `exports/` folder.
+This shows the model in the [OCP CAD Viewer](https://marketplace.visualstudio.com/items?itemName=bernhard-42.ocp-cad-viewer) extension for VS Code. To save a file instead, add `--export stl --no-show`. Files go to the `exports/` folder, and `--preset <key>` picks a preset.
 
 ---
 
-## Model Catalog
+## Using Components in Your Own Library
 
-| Model | Description | Shared Components & Specs |
-| :--- | :--- | :--- |
-| [`bottle_caddy`](bottle_caddy/) | Parametric multi-bottle carrier / caddy with optional Gridfinity base and case magnets | [`gridfinity_base`](components/gridfinity_base/), [`magnet_disc`](specs/magnet_disc/) |
-| [`c_clip`](c_clip/) | Snap-on mechanical retaining clip for shafts, rods, and filament spools | — |
-| [`can_lid`](can_lid/) | Snap-fit reusable lid for beverage, soup, and food cans | [`pull_tab`](components/pull_tab/) |
-| [`gridfinity_bin`](gridfinity_bin/) | Parametric Gridfinity storage bin with dividers, scoop, and label lip | [`gridfinity_base`](components/gridfinity_base/), [`gridfinity_label_holder`](components/gridfinity_label_holder/), [`gridfinity_stacking_lip`](components/gridfinity_stacking_lip/), [`magnet_disc`](specs/magnet_disc/) |
-| [`magnetic_label`](magnetic_label/) | Parametric magnetic label with recessed/embossed text | [`magnet`](components/magnet/), [`magnet_disc`](specs/magnet_disc/) |
-| [`rack_bracket`](rack_bracket/) | Parametric rackmount L-bracket for 19-inch and 10-inch racks | [`equipment_rack`](specs/equipment_rack/) |
-| [`rack_panel`](rack_panel/) | Blank or vented rack front panel for 19-inch and 10-inch racks | [`rack_rails`](components/rack_rails/), [`equipment_rack`](specs/equipment_rack/) |
-| [`shaft_end_cap`](shaft_end_cap/) | Parametric slip-fit end cap for rods, shafts, and tubing | — |
-| [`spacer`](spacer/) | Parametric straight, L-corner, T-shape, and cross spacers for drawers and enclosures | — |
-
-### Shared Components
-
-- [`components/gridfinity_base`](components/gridfinity_base/) — Standard 42 mm-pitch Gridfinity base feet with optional screw holes and magnet pockets sized from [`magnet_disc`](specs/magnet_disc/).
-- [`components/gridfinity_label_holder`](components/gridfinity_label_holder/) — Pred-compatible printable label holder shelf with recessed socket, undercut side-tab slots, and support fins.
-- [`components/gridfinity_stacking_lip`](components/gridfinity_stacking_lip/) — Continuous concentric Gridfinity top stacking rim.
-- [`components/magnet`](components/magnet/) — A disc magnet drawn at the size chosen from [`magnet_disc`](specs/magnet_disc/), for previews and fit checks.
-- [`components/pull_tab`](components/pull_tab/) — Flared lift/pull tab with optional hanging hole.
-- [`components/rack_rails`](components/rack_rails/) — The two front rails of the rack chosen from [`equipment_rack`](specs/equipment_rack/), with their mounting holes, for previews.
-
-### Shared Specs
-
-A spec describes something real that a model has to fit: a part you bought, or the standard a rack is built to. It is a catalog of complete presets with no geometry and no defaults: a model names the preset it was designed around (`group(MagnetDiscParams, preset="disc_6x2")`) and reads its values, and a component such as `magnet` draws the object. When the presets do not match what you have, measure it and add your own preset to the spec. Every model that uses the spec can then pick it, and correcting it later updates every model preset that names it.
-
-- [`specs/magnet_disc`](specs/magnet_disc/) — Disc magnet size: 2×1, 3×1, 4×2, 5×2, 6×2, 6×3, 8×3, 10×2, 12×3 and 15×2 mm, and 1/4×1/8 in. Models keep their own fit clearance and recess.
-- [`specs/equipment_rack`](specs/equipment_rack/) — Equipment rack mounting dimensions: 19-inch EIA-310 with M6 cage nuts or 10-32 / 12-24 threaded rails, and 10-inch. Panel width, hole spacing and heights, rail opening and screw size.
-
----
-
-## Using Components From Another Library
-
-This library declares `"id": "slidercad_models"` in [`library.json`](library.json), so your own SliderCAD library can import its components by namespace without copying files:
+List this library in your own `library.json`, and you can import its components and specs without copying them:
 
 ```json
-// your-library/library.json
 {
   "requires": [
     { "id": "slidercad_models", "source": "github.com/slidercad/models" }
@@ -76,21 +79,6 @@ from slidercad_models.components.pull_tab import PullTabParams, create_pull_tab
 
 ---
 
-## Repository Structure
-
-```text
-slidercad-models/
-├── LICENSE                         # Apache License 2.0
-├── README.md
-├── AGENTS.md                       # AI coding context for authoring models
-├── library.json                    # Import namespace ("slidercad_models")
-├── components/                     # Reusable parametric 3D sub-components
-├── specs/                          # Shared specifications models read values from
-└── <model_name>/                   # Curated parametric models + presets.json
-```
-
----
-
 ## License
 
-All models, shared components, and presets in this repository are licensed under the **Apache License, Version 2.0** ([`LICENSE`](LICENSE)). You are free to use, modify, print, and redistribute them for personal or commercial projects.
+[Apache License 2.0](LICENSE). You can use, change, print and share everything here, including commercially.
