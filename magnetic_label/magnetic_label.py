@@ -22,7 +22,6 @@ if TYPE_CHECKING:
 
 register_libraries(__file__)
 
-from components.magnet import MagnetParams, create_magnet
 from specs.magnet_disc import MagnetDiscParams
 
 
@@ -346,6 +345,11 @@ def calculate_magnet_positions(
     return [(round(x_left + i * step, 3), 0.0) for i in range(count)]
 
 
+def _magnet_solid(magnet: MagnetDiscParams) -> Solid:
+    """Draw one magnet at its measured size, standing on z = 0."""
+    return Solid.make_cylinder(magnet.diameter / 2.0, magnet.thickness)
+
+
 def build_magnetic_label(params: MagneticLabelParams) -> GeneratedLabel:
     """Build the label, its flush letters if any, and its magnets for previews."""
     txt = params.text
@@ -470,10 +474,7 @@ def build_magnetic_label(params: MagneticLabelParams) -> GeneratedLabel:
         text_inlay_part = inlay_builder.part
 
     # 3. Magnet Solids (for visual preview and fit verification)
-    magnet_solids: list[Solid] = [
-        create_magnet(MagnetParams(magnet=mag.magnet)).solid().locate(Location((mx, my, 0.0)))
-        for mx, my in magnet_coords
-    ]
+    magnet_solids: list[Solid] = [_magnet_solid(mag.magnet).locate(Location((mx, my, 0.0))) for mx, my in magnet_coords]
 
     return GeneratedLabel(
         base_part=base_builder.part,
@@ -501,7 +502,7 @@ def preview_magnetic_label(params: MagneticLabelParams) -> Compound | None:
     coords = calculate_magnet_positions(width, height, params)
     if not coords:
         return None
-    magnet = create_magnet(MagnetParams(magnet=params.magnets.magnet))
+    magnet = _magnet_solid(params.magnets.magnet)
     return Compound(children=[Pos(x, y) * magnet for x, y in coords])
 
 

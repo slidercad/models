@@ -27,7 +27,6 @@ Parts that the models above are built from. You can use them in your own models 
 | [Gridfinity Base](components/gridfinity_base/) | Gridfinity feet, with optional magnet pockets and screw holes |
 | [Gridfinity Label Holder](components/gridfinity_label_holder/) | Shelf with a snap-in slot for printed labels |
 | [Gridfinity Stacking Lip](components/gridfinity_stacking_lip/) | Rim that the next bin stacks onto |
-| [Magnet](components/magnet/) | A disc magnet, shown in previews |
 | [Pull Tab](components/pull_tab/) | Tab for pulling a lid off |
 | [Rack Rails](components/rack_rails/) | The front rails of a rack, shown in previews |
 
