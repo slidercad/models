@@ -81,7 +81,7 @@ def _standalone_profile_compatible(profile: TSlotProfileParams, p: TSlotQuarterT
     reason = lug_profile_compatible(profile, p)
     if reason is not None:
         return reason
-    if p.standalone_style == "dovetail_vertical":
+    if not p.test_plug and p.dovetail_entry == "bottom":
         max_z_top = profile.profile_width / 2.0 - 3.0
         min_z_top = min_z_top_for_vertical_dovetail(p, profile, depth=2.2)
         if max_z_top <= min_z_top:
@@ -96,10 +96,20 @@ class TSlotQuarterTurnLugParams:
     profile: TSlotProfileParams = group(
         TSlotProfileParams, preset="15_series", compatible=_standalone_profile_compatible
     )
-    standalone_style: Literal["test_plug", "dovetail_vertical", "dovetail_side"] = param(
-        "dovetail_side",
-        label="Standalone Output",
-        description="A test plug for checking the fit, or a lug with either dovetail",
+    test_plug: bool = param(
+        False, label="Test Plug", description="Swap the dovetail for a thumb grip, to check the fit in your extrusion"
+    )
+    test_label: str | None = param(
+        None,
+        label="Test Plug Marking",
+        description="Text on the grip, with / between lines; Auto marks the fit settings and blank leaves it off",
+        when={"test_plug": True},
+    )
+    dovetail_entry: Literal["side", "bottom"] = param(
+        "side",
+        label="Dovetail Entry",
+        description="Where the lug slides into the part it holds: from the side or from below",
+        when={"test_plug": False},
     )
     width_clearance: float = param(
         0.25,
@@ -189,13 +199,7 @@ class TSlotQuarterTurnLugParams:
         min=0.05,
         max=0.5,
         step=0.05,
-        when={"standalone_style": ["dovetail_vertical", "dovetail_side"]},
-    )
-    test_label: str | None = param(
-        None,
-        label="Test Plug Marking",
-        description="Text on the handle, with / between lines; Auto marks the fit settings and blank leaves it off",
-        when={"standalone_style": "test_plug"},
+        when={"test_plug": False},
     )
 
 
@@ -585,8 +589,8 @@ def _resolve_test_label_lines(params: TSlotQuarterTurnLugParams) -> list[str]:
 def create_tslot_quarter_turn_lug(params: TSlotQuarterTurnLugParams, *, dovetail: DovetailSpec | None = None) -> Part:
     """Build a quarter-turn T-lug for ``params.profile``: standalone, or a host part's insert.
 
-    - Without ``dovetail`` (standalone): builds the selected ``standalone_style`` laid flat
-      on ``Z = 0`` for support-free printing.
+    - Without ``dovetail`` (standalone): builds the ``test_plug``, or a lug with the ``dovetail_entry``
+      dovetail, laid flat on ``Z = 0`` for support-free printing.
     - With ``dovetail`` (embedded in a host such as a hook or panel block): returns the
       canonical lug fused with its integral dovetail tenon along ``+X`` (call
       ``orient_lug_for_print`` to lay flat). A host binds the lug's profile to its own
@@ -604,7 +608,7 @@ def create_tslot_quarter_turn_lug(params: TSlotQuarterTurnLugParams, *, dovetail
         out.label = "Quarter-Turn Lug Insert"
         return out
 
-    if params.standalone_style == "dovetail_vertical":
+    if not params.test_plug and params.dovetail_entry == "bottom":
         neck_w = _neck_width(params, active_profile)
         lug_half_z = max(neck_w + 1.2, active_profile.slot_inner_width - 2.0 * params.cavity_clearance) / 2.0
         dt = compute_dovetail_spec(
@@ -616,7 +620,7 @@ def create_tslot_quarter_turn_lug(params: TSlotQuarterTurnLugParams, *, dovetail
         )
         return orient_lug_for_print(create_tslot_quarter_turn_lug(params, dovetail=dt), dt)
 
-    if params.standalone_style == "dovetail_side":
+    if not params.test_plug:
         dt = compute_dovetail_spec(params, active_profile, slide_axis="Y")
         return orient_lug_for_print(create_tslot_quarter_turn_lug(params, dovetail=dt), dt)
 
@@ -673,11 +677,9 @@ def preview_tslot_quarter_turn_lug(params: TSlotQuarterTurnLugParams) -> Part:
 
 
 def export_filename(params: TSlotQuarterTurnLugParams) -> str:
+    style = "test_plug" if params.test_plug else f"{params.dovetail_entry}_dovetail"
     mode = f"stop{params.stop_clearance:g}mm" if params.rotation_stop else "bi"
-    return (
-        f"tslot_quarter_turn_lug_{params.profile.profile_width:g}mm_"
-        f"{params.standalone_style}_c{params.width_clearance:g}mm_{mode}"
-    )
+    return f"tslot_quarter_turn_lug_{params.profile.profile_width:g}mm_{style}_c{params.width_clearance:g}mm_{mode}"
 
 
 if __name__ == "__main__":

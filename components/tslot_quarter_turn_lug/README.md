@@ -11,7 +11,7 @@ Drops into a T-slot and locks with a 90° turn. It is the shared part that holds
 
 ## Measuring and Fit
 
-Pick the **Fit Test Plug** preset (or set **Standalone Output** to **Test Plug**), print it, and try it in your extrusion. The grip is marked with the settings that change the fit, in millimeters:
+Turn on **Test Plug**, print it, and try it in your extrusion. The grip is marked with the settings that change the fit, in millimeters:
 
 - **W**, Slot Width Clearance: raise it if the plug will not drop in.
 - **S**, Stop Clearance: raise it if the plug stops before 90°, or lower it if it turns too far.

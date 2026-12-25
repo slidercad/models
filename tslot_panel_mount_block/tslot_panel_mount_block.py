@@ -289,7 +289,7 @@ class TSlotPanelMountBlockParams:
 
     profile: TSlotProfileParams = group(TSlotProfileParams, preset="15_series", compatible=_profile_compatible)
     lug: TSlotQuarterTurnLugParams = group(
-        TSlotQuarterTurnLugParams, bind={"profile": "profile"}, hide=("standalone_style", "test_label")
+        TSlotQuarterTurnLugParams, bind={"profile": "profile"}, hide=("test_plug", "test_label", "dovetail_entry")
     )
     panel: PanelBlockCoreParams = group(PanelBlockCoreParams)
     fastener: PanelFastenerParams = group(PanelFastenerParams)

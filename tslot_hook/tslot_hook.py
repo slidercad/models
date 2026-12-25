@@ -192,7 +192,7 @@ class TSlotHookParams:
     lug: TSlotQuarterTurnLugParams = group(
         TSlotQuarterTurnLugParams,
         bind={"profile": "profile"},
-        hide=("standalone_style", "test_label"),
+        hide=("test_plug", "test_label", "dovetail_entry"),
         when={"mount.mount_type": "quarter_turn"},
     )
     fastener: TSlotFastenerParams = group(TSlotFastenerParams, when={"mount.mount_type": "bolted"})
