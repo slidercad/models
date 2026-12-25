@@ -128,6 +128,15 @@ class TSlotQuarterTurnLugParams:
         max=0.8,
         step=0.05,
     )
+    cam_ramp: float = param(
+        0.4,
+        label="Locking Cam Ramp",
+        description="Axial wedge across the wings that tightens as you turn to 90°; 0 makes a flat face",
+        unit="mm",
+        min=0.0,
+        max=1.0,
+        step=0.05,
+    )
     head_thickness: float | None = param(
         None,
         label="T-Head Depth Override",
@@ -407,10 +416,24 @@ def _standalone_transform(params: TSlotQuarterTurnLugParams) -> Location:
 def _build_lug_part(params: TSlotQuarterTurnLugParams, profile: TSlotProfileParams, *, overlap: float) -> Part:
     """Build the raw full-depth cavity-matched lug solid (mounting plane at X=0, head along -X)."""
     neck_w = _neck_width(params, profile)
+    half_w = neck_w / 2.0
     neck_len = max(1.0, profile.effective_lip_depth + params.neck_clearance)
     max_head_t = _max_head_thickness(params, profile)
     head_t = min(params.head_thickness, max_head_t) if params.head_thickness is not None else max_head_t
     back_depth = neck_len + head_t
+
+    # Axial wedge cam on the lip-facing front of the wings: recessed on the leading edge for
+    # effortless entry, ramping proud toward the stop edge so turning to 90° pulls the host tight
+    # and self-locks by friction. Slope is capped at ~8° (tan 8° ≈ 0.14 < plastic/aluminum μ).
+    land_frac = 0.35
+    ramp_span = half_w * (2.0 - land_frac) if params.rotation_stop else half_w * (1.0 - land_frac)
+    max_cam = min(
+        params.cam_ramp, ramp_span * 0.14, max(0.0, (neck_len - 0.6) * 2.0), profile.lip_thickness * 0.7, head_t * 0.6
+    )
+    cam_rise = max_cam * 0.5 if max_cam > 0.04 else 0.0
+    cam_entry = max_cam * 0.5 if max_cam > 0.04 else 0.0
+    d_front = neck_len - cam_rise
+    d_entry = neck_len + cam_entry
 
     g = compute_slot_geometry(profile)
     d_back = g.half - g.x_lip_back
@@ -420,6 +443,8 @@ def _build_lug_part(params: TSlotQuarterTurnLugParams, profile: TSlotProfilePara
 
     # Sample exact cavity transitions and concave fillet arcs so ruled chords stay inside the slot.
     cand: list[float] = []
+    if cam_rise > 0.0:
+        cand.append(neck_len)
     if g.r_cav > 0.15:
         cand.extend([d_back + 0.4 * g.r_cav, d_back + g.r_cav])
     if g.has_side_wall:
@@ -445,7 +470,7 @@ def _build_lug_part(params: TSlotQuarterTurnLugParams, profile: TSlotProfilePara
     lead_in = min(params.lead_in_chamfer, head_t * 0.25, neck_w * 0.15)
     body_end = back_depth - lead_in if lead_in > 0.05 else back_depth
 
-    depths = [neck_len]
+    depths = [d_front]
     for d in cand:
         if depths[-1] + 0.25 < d < body_end - 0.25:
             depths.append(d)
@@ -457,7 +482,7 @@ def _build_lug_part(params: TSlotQuarterTurnLugParams, profile: TSlotProfilePara
         cav_w = (
             cavity_width_override
             if cavity_width_override is not None
-            else cavity_width_at_depth(profile, depth, geom=g) - 2.0 * inset
+            else cavity_width_at_depth(profile, max(depth, neck_len), geom=g) - 2.0 * inset
         )
         sec_w = min(neck_w - 2.0 * inset, max(1.5, cav_w - 2.0 * max(0.0, params.stop_clearance) - 0.15))
         return _draw_head_profile(
@@ -481,9 +506,45 @@ def _build_lug_part(params: TSlotQuarterTurnLugParams, profile: TSlotProfilePara
                 ruled=True,
             )
 
+        # Carve the axial locking wedge onto the front bearing face before fusing the round neck.
+        if cam_rise > 0.0:
+            wing_extent = max(profile.slot_inner_width, neck_w) / 2.0 + 3.0
+            if params.rotation_stop:
+                stop_sign = -1.0 if params.turn_direction == "clockwise" else 1.0
+                for end in (1.0, -1.0):
+                    u = stop_sign * end
+                    y_lead = -u * half_w
+                    y_land = u * half_w * (1.0 - land_frac)
+                    y_out = -u * (half_w + 1.0)
+                    with BuildSketch(Plane.XY):
+                        Polygon(
+                            (-d_front + 1.0, y_land),
+                            (-d_front, y_land),
+                            (-d_entry, y_lead),
+                            (-d_entry, y_out),
+                            (-d_front + 1.0, y_out),
+                            align=Align.NONE,
+                        )
+                    extrude(amount=end * wing_extent, mode=Mode.SUBTRACT)
+            else:
+                for side in (1.0, -1.0):
+                    y_land = side * half_w * land_frac
+                    y_edge = side * half_w
+                    y_out = side * (half_w + 1.0)
+                    with BuildSketch(Plane.XY.offset(-wing_extent)):
+                        Polygon(
+                            (-d_front + 1.0, y_land),
+                            (-d_front, y_land),
+                            (-d_entry, y_edge),
+                            (-d_entry, y_out),
+                            (-d_front + 1.0, y_out),
+                            align=Align.NONE,
+                        )
+                    extrude(amount=2.0 * wing_extent, mode=Mode.SUBTRACT)
+
         with BuildSketch(Plane.YZ.offset(overlap)):
             Circle(neck_w / 2.0)
-        extrude(amount=-(neck_len + 0.8 + overlap))
+        extrude(amount=-(d_entry + 0.8 + overlap))
 
     return lug.part
 

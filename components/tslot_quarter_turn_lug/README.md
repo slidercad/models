@@ -5,6 +5,7 @@ Drops into a T-slot and locks with a 90° turn. It is the shared part that holds
 ## Features
 
 - Follows the shape of any extrusion in the [T-Slot Profile](../../specs/tslot_profile/) spec
+- Self-locking axial wedge cam on the wings tightens as you turn to 90°
 - Stops at 90°, turning either way to lock
 - Prints on its side, so the layers run along the neck where the load is
 
@@ -16,7 +17,7 @@ Pick the **Fit Test Plug** preset (or set **Standalone Output** to **Test Plug**
 - **S**, Stop Clearance: raise it if the plug stops before 90°, or lower it if it turns too far.
 - **N**, Neck Length Offset: raise it if the plug is too tight to turn, or lower it if it is loose once locked.
 
-If the corners rub as it turns, raise **Sweep Clearance**, which is not marked. Then use the same values under **Lug** in the hook or panel block.
+If the corners rub as it turns, raise **Sweep Clearance**, which is not marked. If the lug turns back too easily once locked, raise **Locking Cam Ramp** (or set it to `0` for a flat bearing face). Then use the same values under **Lug** in the hook or panel block.
 
 ## Notes
 

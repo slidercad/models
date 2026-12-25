@@ -24,8 +24,9 @@
     },
     "loose_fit": {
       "label": "Loose Drop-In Fit",
-      "description": "Extra clearance for uncalibrated printers or painted/powder-coated extrusions",
+      "description": "Extra clearance and a gentler cam ramp for uncalibrated printers or painted/powder-coated extrusions",
       "params": {
+        "cam_ramp": 0.3,
         "cavity_clearance": 0.35,
         "neck_clearance": 0.2,
         "width_clearance": 0.4,
@@ -34,8 +35,9 @@
     },
     "tight_preload": {
       "label": "Tight Cam Preload",
-      "description": "Minimal neck clearance for firm clamping against drop-lock lips",
+      "description": "Stronger axial cam ramp and tighter neck offset for firm self-locking grip",
       "params": {
+        "cam_ramp": 0.6,
         "cavity_clearance": 0.15,
         "neck_clearance": -0.05,
         "width_clearance": 0.2,
