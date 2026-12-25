@@ -12,6 +12,7 @@
       "label": "Bidirectional (No Stop)",
       "description": "All four corners rounded for 360° rotation in either direction",
       "params": {
+        "neck_clearance": -0.05,
         "rotation_stop": false
       }
     },
@@ -28,12 +29,11 @@
     },
     "tight_preload": {
       "label": "Tight Cam Preload",
-      "description": "Stronger axial cam ramp and tighter neck offset for firm self-locking grip",
+      "description": "Tighter neck offset and closer clearances for a firmer self-locking grip",
       "params": {
-        "cam_ramp": 0.6,
         "cavity_clearance": 0.15,
         "neck_clearance": -0.05,
-        "stop_clearance": -0.05,
+        "stop_clearance": 0,
         "width_clearance": 0.2
       }
     }

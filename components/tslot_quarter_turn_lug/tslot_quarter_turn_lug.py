@@ -31,6 +31,7 @@ from build123d import (
     Pos,
     Rectangle,
     Rot,
+    Sketch,
     Text,
     extrude,
     fillet,
@@ -139,9 +140,9 @@ class TSlotQuarterTurnLugParams:
         step=0.05,
     )
     cam_ramp: float = param(
-        0.4,
+        0.6,
         label="Locking Cam Ramp",
-        description="Axial wedge across the wings that tightens as you turn to 90°; 0 makes a flat face",
+        description="Raise it if the lug turns back too easily once locked; 0 makes a flat face",
         unit="mm",
         min=0.0,
         max=1.0,
@@ -173,7 +174,7 @@ class TSlotQuarterTurnLugParams:
         when={"rotation_stop": True},
     )
     stop_clearance: float = param(
-        0.0,
+        0.05,
         label="Stop Clearance",
         description="Raise it if the lug stops before 90°; lower it if it turns too far",
         unit="mm",
@@ -429,11 +430,14 @@ def _build_lug_part(params: TSlotQuarterTurnLugParams, profile: TSlotProfilePara
     # Axial wedge cam on the lip-facing front of the wings: recessed on the leading edge for
     # effortless entry, ramping proud toward the stop edge so turning to 90° pulls the host tight
     # and self-locks by friction. Slope is capped at ~8° (tan 8° ≈ 0.14 < plastic/aluminum μ).
+    # Without a stop the lug rests on a flat crest, so the ramp only eases entry and can be steeper.
     land_frac = 0.35
-    ramp_span = half_w * (2.0 - land_frac) if params.rotation_stop else half_w * (1.0 - land_frac)
-    max_cam = min(
-        params.cam_ramp, ramp_span * 0.14, max(0.0, (neck_len - 0.6) * 2.0), profile.lip_thickness * 0.7, head_t * 0.6
-    )
+    if params.rotation_stop:
+        ramp_limit = half_w * (2.0 - land_frac) * 0.14
+    else:
+        ramp_limit = half_w * (1.0 - land_frac) * 0.25
+    max_cam = min(params.cam_ramp, ramp_limit, max(0.0, (neck_len - 0.6) * 2.0), profile.lip_thickness * 0.7)
+    max_cam = min(max_cam, head_t * 0.6)
     cam_rise = max_cam * 0.5 if max_cam > 0.04 else 0.0
     cam_entry = max_cam * 0.5 if max_cam > 0.04 else 0.0
     d_front = neck_len - cam_rise
@@ -511,40 +515,40 @@ def _build_lug_part(params: TSlotQuarterTurnLugParams, profile: TSlotProfilePara
             )
 
         # Carve the axial locking wedge onto the front bearing face before fusing the round neck.
+        # The wings also fall away toward their tips by the cam's rise. The tips reach the lips
+        # first, so without this the pinch peaks near 45° and the rest of the turn adds nothing.
+        # With it, the highest area slides under the lips last and the lug tightens up to 90°.
         if cam_rise > 0.0:
-            wing_extent = max(profile.slot_inner_width, neck_w) / 2.0 + 3.0
-            if params.rotation_stop:
-                stop_sign = -1.0 if params.turn_direction == "clockwise" else 1.0
-                for end in (1.0, -1.0):
-                    u = stop_sign * end
-                    y_lead = -u * half_w
-                    y_land = u * half_w * (1.0 - land_frac)
-                    y_out = -u * (half_w + 1.0)
-                    with BuildSketch(Plane.XY):
-                        Polygon(
-                            (-d_front + 1.0, y_land),
-                            (-d_front, y_land),
-                            (-d_entry, y_lead),
-                            (-d_entry, y_out),
-                            (-d_front + 1.0, y_out),
-                            align=Align.NONE,
-                        )
-                    extrude(amount=end * wing_extent, mode=Mode.SUBTRACT)
-            else:
-                for side in (1.0, -1.0):
-                    y_land = side * half_w * land_frac
-                    y_edge = side * half_w
-                    y_out = side * (half_w + 1.0)
-                    with BuildSketch(Plane.XY.offset(-wing_extent)):
-                        Polygon(
-                            (-d_front + 1.0, y_land),
-                            (-d_front, y_land),
-                            (-d_entry, y_edge),
-                            (-d_entry, y_out),
-                            (-d_front + 1.0, y_out),
-                            align=Align.NONE,
-                        )
-                    extrude(amount=2.0 * wing_extent, mode=Mode.SUBTRACT)
+            z_seat = profile.slot_opening / 2.0 + g.r_tip
+            z_tip = max(z_seat + 1.0, profile.slot_inner_width / 2.0 - params.cavity_clearance)
+            z_end = z_tip + 3.0
+            tip_drop = cam_rise * (z_end - z_seat) / (z_tip - z_seat)
+            y_out = half_w + 1.0
+
+            def cam_cutter(plane: Plane, stop_side: float, drop: float) -> Sketch:
+                if params.rotation_stop:
+                    face = [(-y_out, d_entry), (-half_w, d_entry), (half_w * (1.0 - land_frac), d_front)]
+                    face.append((y_out, d_front))
+                else:
+                    y_land = half_w * land_frac
+                    face = [(-y_out, d_entry), (-half_w, d_entry), (-y_land, d_front)]
+                    face += [(y_land, d_front), (half_w, d_entry), (y_out, d_entry)]
+                pts = [(-(depth + drop), stop_side * y) for y, depth in face]
+                pts += [(-d_front + 1.0, stop_side * y_out), (-d_front + 1.0, -stop_side * y_out)]
+                with BuildSketch(plane) as sk:
+                    Polygon(*pts, align=Align.NONE)
+                return sk.sketch
+
+            stop_sign = -1.0 if params.turn_direction == "clockwise" else 1.0
+            for end in (1.0, -1.0):
+                side = stop_sign * end
+                seat = Plane.XY.offset(end * z_seat)
+                extrude(cam_cutter(Plane.XY, side, 0.0), amount=end * z_seat, mode=Mode.SUBTRACT)
+                loft(
+                    [cam_cutter(seat, side, 0.0), cam_cutter(Plane.XY.offset(end * z_end), side, tip_drop)],
+                    ruled=True,
+                    mode=Mode.SUBTRACT,
+                )
 
         with BuildSketch(Plane.YZ.offset(overlap)):
             Circle(neck_w / 2.0)
