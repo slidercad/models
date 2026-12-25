@@ -1,0 +1,59 @@
+{
+  "tags": [
+    "T-Slot",
+    "Panel Mount"
+  ],
+  "base": {
+    "label": "1/4\" Panel — Printed M6 Thread",
+    "description": "Support-free 2-piece quarter-turn flush panel mount block with 45° sliding dovetail lug and printed M6 threads"
+  },
+  "presets": {
+    "captive_square_nut": {
+      "label": "1/4\" Panel — Captive Square Nut",
+      "description": "Side-entry M6 square nut pocket with sliding travel and a 2-step bridge roof",
+      "params": {
+        "fastener": {
+          "fastener_type": "square_nut"
+        }
+      }
+    },
+    "heat_set_insert": {
+      "label": "1/4\" Panel — M6 Heat-Set Insert",
+      "description": "Flush panel mount block sized for a standard M6 brass heat-set threaded insert",
+      "params": {
+        "fastener": {
+          "fastener_type": "heat_set_insert",
+          "insert_size": "M6"
+        }
+      }
+    },
+    "thin_panel_1_8in": {
+      "label": "1/8\" Panel — Thin Square Nut",
+      "description": "Flush 1/8\" (3.18 mm) acrylic or polycarbonate panel block with a 3.2 mm DIN 562 square nut pocket",
+      "params": {
+        "panel": {
+          "panel_thickness": 3.18
+        },
+        "fastener": {
+          "fastener_type": "square_nut",
+          "nut_thickness": 3.2
+        }
+      }
+    },
+    "self_tapping_m5": {
+      "label": "1/8\" Panel — Self-Tapping M5",
+      "description": "Flush 3 mm panel block with a self-tapping M5 pilot hole; also fits narrower 10 and 20 series extrusions",
+      "component_presets": {
+        "fastener.screw": "m5"
+      },
+      "params": {
+        "panel": {
+          "panel_thickness": 3.0
+        },
+        "fastener": {
+          "fastener_type": "self_tapping"
+        }
+      }
+    }
+  }
+}

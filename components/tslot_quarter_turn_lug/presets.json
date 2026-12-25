@@ -1,0 +1,46 @@
+{
+  "tags": [
+    "T-Slot",
+    "Hardware"
+  ],
+  "base": {
+    "label": "Snug Cam Fit",
+    "description": "Drop-in quarter-turn T-lug with sweeping cam corners, 45° web bevels, and 90° hard stop"
+  },
+  "presets": {
+    "test_plug": {
+      "label": "Fit Test Plug",
+      "description": "Thumb-turn test plug marked with W, S and N clearances for checking fit in your extrusion",
+      "params": {
+        "standalone_style": "test_plug"
+      }
+    },
+    "bidirectional": {
+      "label": "Bidirectional (No Stop)",
+      "description": "All four corners rounded for 360° rotation in either direction",
+      "params": {
+        "rotation_stop": false
+      }
+    },
+    "loose_fit": {
+      "label": "Loose Drop-In Fit",
+      "description": "Extra clearance for uncalibrated printers or painted/powder-coated extrusions",
+      "params": {
+        "cavity_clearance": 0.35,
+        "neck_clearance": 0.2,
+        "width_clearance": 0.4,
+        "stop_clearance": 0.1
+      }
+    },
+    "tight_preload": {
+      "label": "Tight Cam Preload",
+      "description": "Minimal neck clearance for firm clamping against drop-lock lips",
+      "params": {
+        "cavity_clearance": 0.15,
+        "neck_clearance": -0.05,
+        "width_clearance": 0.2,
+        "stop_clearance": -0.05
+      }
+    }
+  }
+}

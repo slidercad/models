@@ -1,0 +1,251 @@
+{
+  "preferred": "15_series",
+  "tags": [
+    "T-Slot",
+    "Extrusion"
+  ],
+  "presets": {
+    "10_series": {
+      "label": "10 Series — 80/20 1010 (1.0\")",
+      "description": "From official 80/20 1010-S drawing (1.0\" / 25.4 mm, 6.50 mm slot, 2° drop-lock; also fits Faztek 10 Series)",
+      "params": {
+        "profile_width": 25.4,
+        "slot_opening": 6.5,
+        "slot_inner_width": 14.83,
+        "lip_thickness": 2.21,
+        "slot_depth": 8.2,
+        "slot_floor_width": 5.92,
+        "drop_lock_angle": 2.0,
+        "default_bolt": "1/4"
+      }
+    },
+    "tnutz_ex_1010": {
+      "label": "10 Series — TNUTZ EX-1010 (1.0\")",
+      "description": "From official TNUTZ EX-1010 drawing (1.0\" / 25.4 mm, 6.35 mm slot, 2° drop-lock)",
+      "params": {
+        "profile_width": 25.4,
+        "slot_opening": 6.35,
+        "slot_inner_width": 14.83,
+        "lip_thickness": 2.21,
+        "slot_depth": 8.2,
+        "slot_floor_width": 5.87,
+        "drop_lock_angle": 2.0,
+        "default_bolt": "1/4"
+      }
+    },
+    "15_series": {
+      "label": "15 Series — TNUTZ EX-1515 (1.5\")",
+      "description": "From official TNUTZ EX-1515 drawing (1.5\" / 38.10 mm, 8.13 mm slot, 4.06 mm lip, 1.4° drop-lock)",
+      "verification": {
+        "status": "verified",
+        "note": "Dimensions taken directly from official TNUTZ EX-1515 engineering drawing"
+      },
+      "params": {
+        "profile_width": 38.1,
+        "slot_opening": 8.13,
+        "slot_inner_width": 20.57,
+        "lip_thickness": 4.06,
+        "slot_depth": 12.31,
+        "slot_floor_width": 9.18,
+        "drop_lock_angle": 1.4,
+        "default_bolt": "5/16"
+      }
+    },
+    "8020_1515": {
+      "label": "15 Series — 80/20 1515 (1.5\")",
+      "description": "From official 80/20 1515-S drawing (1.5\" / 38.10 mm, 8.13 mm slot, 2° drop-lock; also fits Faztek 15 Series)",
+      "params": {
+        "profile_width": 38.1,
+        "slot_opening": 8.13,
+        "slot_inner_width": 20.57,
+        "lip_thickness": 4.06,
+        "slot_depth": 12.29,
+        "slot_floor_width": 7.74,
+        "drop_lock_angle": 2.0,
+        "default_bolt": "5/16"
+      }
+    },
+    "15_series_metric": {
+      "label": "15 Series Metric — MakerBeam XL / HFS3-1515",
+      "description": "From Voron 0.2 MakerBeam XL / Misumi HFS3-1515 CAD (15 mm, 3.0 mm slot, 5.7 mm M3 nut cavity, 1.1 mm lip)",
+      "params": {
+        "profile_width": 15.0,
+        "slot_opening": 3.0,
+        "slot_inner_width": 5.7,
+        "lip_thickness": 1.1,
+        "slot_depth": 3.6,
+        "slot_floor_width": 4.2,
+        "drop_lock_angle": 0.0,
+        "default_bolt": "M3"
+      }
+    },
+    "20_series": {
+      "label": "20 Series — 6 mm Slot (Nominal)",
+      "description": "Nominal 20 mm × 20 mm metric extrusion with 6.0 mm slot opening (M5 hardware; verify against your bar)",
+      "params": {
+        "profile_width": 20.0,
+        "slot_opening": 6.0,
+        "slot_inner_width": 10.5,
+        "lip_thickness": 1.8,
+        "slot_depth": 5.5,
+        "slot_floor_width": 6.0,
+        "drop_lock_angle": 0.0,
+        "default_bolt": "M5"
+      }
+    },
+    "openbuilds_vslot_2020": {
+      "label": "20 Series — OpenBuilds V-Slot 20×20",
+      "description": "From official OpenBuilds V-Slot 20×20 drawing (6.25 mm slot throat, 1.8 mm lip, 6.1 mm depth)",
+      "params": {
+        "profile_width": 20.0,
+        "slot_opening": 6.25,
+        "slot_inner_width": 11.0,
+        "lip_thickness": 1.8,
+        "slot_depth": 6.1,
+        "slot_floor_width": 5.68,
+        "drop_lock_angle": 0.0,
+        "default_bolt": "M5"
+      }
+    },
+    "tnutz_exm_2020": {
+      "label": "20 Series — TNUTZ EXM-2020",
+      "description": "From official TNUTZ EXM-2020 metric drawing (20 mm, 6.0 mm slot, 1.5 mm lip, 11.9 mm cavity)",
+      "params": {
+        "profile_width": 20.0,
+        "slot_opening": 6.0,
+        "slot_inner_width": 11.9,
+        "lip_thickness": 1.5,
+        "slot_depth": 5.5,
+        "slot_floor_width": 6.88,
+        "drop_lock_angle": 0.0,
+        "default_bolt": "M5"
+      }
+    },
+    "8020_2020": {
+      "label": "20 Series — 80/20 20-2020 (5.26 mm Slot)",
+      "description": "From official 80/20 20-2020 drawing (20 mm, narrower 5.26 mm slot, 1.5 mm lip, 2° drop-lock)",
+      "params": {
+        "profile_width": 20.0,
+        "slot_opening": 5.26,
+        "slot_inner_width": 11.99,
+        "lip_thickness": 1.5,
+        "slot_depth": 6.34,
+        "slot_floor_width": 5.2,
+        "drop_lock_angle": 2.0,
+        "default_bolt": "M5"
+      }
+    },
+    "8020_2525": {
+      "label": "25 Series — 80/20 25-2525 (6.5 mm Slot)",
+      "description": "From official 80/20 25-2525 drawing (25 mm, 6.50 mm slot, 2.13 mm lip, 2° drop-lock)",
+      "params": {
+        "profile_width": 25.0,
+        "slot_opening": 6.5,
+        "slot_inner_width": 14.69,
+        "lip_thickness": 2.13,
+        "slot_depth": 8.12,
+        "slot_floor_width": 5.75,
+        "drop_lock_angle": 2.0,
+        "default_bolt": "M6"
+      }
+    },
+    "30_series": {
+      "label": "30 Series — 8 mm Slot (Nominal)",
+      "description": "Nominal 30 mm × 30 mm metric extrusion with 8.0 mm slot opening (M6 hardware; verify against your bar)",
+      "params": {
+        "profile_width": 30.0,
+        "slot_opening": 8.0,
+        "slot_inner_width": 14.0,
+        "lip_thickness": 3.5,
+        "slot_depth": 8.5,
+        "slot_floor_width": 8.0,
+        "drop_lock_angle": 0.0,
+        "default_bolt": "M6"
+      }
+    },
+    "8020_3030": {
+      "label": "30 Series — 80/20 30-3030 (8.13 mm Slot)",
+      "description": "From official 80/20 30-3030 drawing (30 mm, 8.13 mm slot, 2.21 mm lip, 2° drop-lock)",
+      "params": {
+        "profile_width": 30.0,
+        "slot_opening": 8.13,
+        "slot_inner_width": 16.51,
+        "lip_thickness": 2.21,
+        "slot_depth": 9.18,
+        "slot_floor_width": 8.05,
+        "drop_lock_angle": 2.0,
+        "default_bolt": "M6"
+      }
+    },
+    "40_series_8mm": {
+      "label": "40 Series — 8 mm Slot (Nominal)",
+      "description": "Nominal 40 mm × 40 mm extrusion with 8.2 mm slot opening (M8 hardware; verify against your bar)",
+      "params": {
+        "profile_width": 40.0,
+        "slot_opening": 8.2,
+        "slot_inner_width": 18.0,
+        "lip_thickness": 4.5,
+        "slot_depth": 11.0,
+        "slot_floor_width": 9.5,
+        "drop_lock_angle": 0.0,
+        "default_bolt": "M8"
+      }
+    },
+    "8020_4040": {
+      "label": "40 Series — 80/20 40-4040 (8.13 mm Slot)",
+      "description": "From official 80/20 40-4040 drawing (40 mm, 8.13 mm slot, 20.57 mm cavity; also fits Faztek 40 Series)",
+      "params": {
+        "profile_width": 40.0,
+        "slot_opening": 8.13,
+        "slot_inner_width": 20.57,
+        "lip_thickness": 4.32,
+        "slot_depth": 12.32,
+        "slot_floor_width": 8.94,
+        "drop_lock_angle": 0.0,
+        "default_bolt": "M8"
+      }
+    },
+    "40_series_8mm_item": {
+      "label": "40 Series — item Line 8 / I-Type (8 mm Slot)",
+      "description": "From Aluxprofile 40×40 I-Type Slot 8 / item Line 8 STEP (40 mm, 8.0 mm slot, 4.5 mm lip, 12.25 mm depth)",
+      "params": {
+        "profile_width": 40.0,
+        "slot_opening": 8.0,
+        "slot_inner_width": 19.0,
+        "lip_thickness": 4.5,
+        "slot_depth": 12.25,
+        "slot_floor_width": 7.6,
+        "drop_lock_angle": 0.0,
+        "default_bolt": "M8"
+      }
+    },
+    "40_series_10mm": {
+      "label": "40 Series — 10 mm Slot (Bosch / B-Type Nominal)",
+      "description": "Nominal 40 mm × 40 mm B-type extrusion with 10 mm slot and 5.5 mm lips (verify against your bar)",
+      "params": {
+        "profile_width": 40.0,
+        "slot_opening": 10.0,
+        "slot_inner_width": 18.0,
+        "lip_thickness": 5.5,
+        "slot_depth": 11.8,
+        "slot_floor_width": 10.5,
+        "drop_lock_angle": 0.0,
+        "default_bolt": "M8"
+      }
+    },
+    "8020_4545": {
+      "label": "45 Series — 80/20 45-4545 (10.13 mm Slot)",
+      "description": "From official 80/20 45-4545 drawing (45 mm, 10.13 mm slot, 6.0 mm lip, 13.0 mm depth)",
+      "params": {
+        "profile_width": 45.0,
+        "slot_opening": 10.13,
+        "slot_inner_width": 20.09,
+        "lip_thickness": 6.0,
+        "slot_depth": 13.0,
+        "slot_floor_width": 14.4,
+        "drop_lock_angle": 0.0,
+        "default_bolt": "M8"
+      }
+    }
+  }
+}

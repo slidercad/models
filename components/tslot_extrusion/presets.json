@@ -1,0 +1,19 @@
+{
+  "tags": [
+    "T-Slot",
+    "Extrusion"
+  ],
+  "base": {
+    "label": "80 mm Bar (15 Series)",
+    "description": "80 mm section of T-slot extrusion standing on the bed, sized from the selected profile"
+  },
+  "presets": {
+    "fit_coupon": {
+      "label": "Short Fit Coupon (25 mm)",
+      "description": "Quick 25 mm test-fit slice for checking custom T-slot profile measurements",
+      "params": {
+        "length": 25.0
+      }
+    }
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "tags": [
+    "T-Slot",
+    "Bracket"
+  ],
+  "base": {
+    "label": "2-Hole Corner Gusset",
+    "description": "90° corner gusset bracket with side webs and one bolt hole per arm"
+  },
+  "presets": {
+    "heavy_4hole": {
+      "label": "4-Hole Heavy Gusset",
+      "description": "Heavy-duty 90° gusset with two holes per arm and thicker flanges",
+      "params": {
+        "core": {
+          "holes_x": 2,
+          "holes_z": 2,
+          "wall_thickness": 10.0
+        }
+      }
+    },
+    "double_slot": {
+      "label": "Double-Slot Gusset",
+      "description": "Two-slot wide 90° gusset spanning double extrusions such as 1530 or 4080",
+      "params": {
+        "core": {
+          "slot_count": 2
+        }
+      }
+    },
+    "enclosed_solid": {
+      "label": "Enclosed Solid Gusset",
+      "description": "Solid triangular corner gusset with recessed bolt-access pockets",
+      "params": {
+        "core": {
+          "rib_style": "enclosed"
+        }
+      }
+    },
+    "open_l_bracket": {
+      "label": "Open L-Bracket (No Ribs)",
+      "description": "Compact unbraced L-bracket that prints flat on its side for tight spaces",
+      "params": {
+        "core": {
+          "rib_style": "none"
+        }
+      }
+    }
+  }
+}

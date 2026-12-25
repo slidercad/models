@@ -1,0 +1,55 @@
+{
+  "tags": [
+    "T-Slot",
+    "Bracket"
+  ],
+  "base": {
+    "label": "Straight Plate (2-Hole)",
+    "description": "Flat 2-hole straight splice plate for joining extrusions end to end"
+  },
+  "presets": {
+    "straight_4hole": {
+      "label": "Straight Plate (4-Hole)",
+      "description": "Heavy-duty 4-hole straight splice plate with two bolts per extrusion",
+      "params": {
+        "core": {
+          "holes_x": 4
+        }
+      }
+    },
+    "l_plate_gusset": {
+      "label": "L-Plate (Gusseted)",
+      "description": "5-hole L-shaped joining plate with a triangular stiffening corner web",
+      "params": {
+        "core": {
+          "shape": "L",
+          "holes_x": 3,
+          "holes_y": 3,
+          "gusset_corner": true
+        }
+      }
+    },
+    "t_plate": {
+      "label": "T-Plate",
+      "description": "5-hole T-shaped joining plate for perpendicular intersections",
+      "params": {
+        "core": {
+          "shape": "T",
+          "holes_x": 3,
+          "holes_y": 3
+        }
+      }
+    },
+    "cross_plate": {
+      "label": "Cross Plate",
+      "description": "5-hole cross joining plate for four-way intersections",
+      "params": {
+        "core": {
+          "shape": "cross",
+          "holes_x": 3,
+          "holes_y": 3
+        }
+      }
+    }
+  }
+}

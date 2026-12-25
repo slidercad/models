@@ -1,0 +1,59 @@
+{
+  "tags": [
+    "T-Slot",
+    "Hook"
+  ],
+  "base": {
+    "label": "Quarter-Turn J-Hook",
+    "description": "Support-free 2-piece drop-in quarter-turn J-hook for cables and light tools"
+  },
+  "presets": {
+    "bolted_heavy_j": {
+      "label": "Heavy Bolted J-Hook",
+      "description": "Heavy-duty bolted J-hook with 45 mm reach, 10 mm arm, and root gusset",
+      "params": {
+        "mount": {
+          "mount_type": "bolted",
+          "base_height": 46.0
+        },
+        "hook": {
+          "reach": 45.0,
+          "arm_thickness": 10.0,
+          "hook_width": 22.0,
+          "gusset_size": 15.0
+        }
+      }
+    },
+    "bolted_l_hook": {
+      "label": "Bolted L-Hook",
+      "description": "Bolted square L-hook with 40 mm reach for tools, straps and power bricks",
+      "params": {
+        "mount": {
+          "mount_type": "bolted",
+          "base_height": 46.0
+        },
+        "hook": {
+          "style": "L",
+          "reach": 40.0,
+          "hook_width": 22.0
+        }
+      }
+    },
+    "double_prong": {
+      "label": "Double-Prong Tool Hook",
+      "description": "Bolted dual-prong hook for T-handles, hammers, and coiled hoses",
+      "params": {
+        "mount": {
+          "mount_type": "bolted",
+          "base_height": 44.0
+        },
+        "hook": {
+          "style": "double_prong",
+          "reach": 40.0,
+          "prong_gap": 20.0,
+          "hook_width": 10.0
+        }
+      }
+    }
+  }
+}

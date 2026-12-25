@@ -17,6 +17,10 @@ The official model library for [SliderCAD](https://slidercad.com): parametric pa
 | [Rack Panel](rack_panel/) | Blank or vented front panel for a 19-inch or 10-inch rack |
 | [Shaft End Cap](shaft_end_cap/) | Push-on cap that stops spools sliding off a rod |
 | [Spacer](spacer/) | Straight, L, T and cross spacers for drawers and enclosures |
+| [T-Slot Corner Gusset](tslot_gusset/) | 90° bracket for joining two T-slot extrusions |
+| [T-Slot Joining Plate](tslot_joining_plate/) | Flat straight, L, T or cross plate for joining T-slot extrusions |
+| [T-Slot Panel Mount Block](tslot_panel_mount_block/) | Holds a panel flush with a T-slot frame using a quarter-turn lug |
+| [T-Slot Utility Hook](tslot_hook/) | Quarter-turn or bolted hook for hanging cables, hoses and tools from an extrusion |
 
 ### Shared Components
 
@@ -29,6 +33,8 @@ Parts that the models above are built from. You can use them in your own models 
 | [Gridfinity Stacking Lip](components/gridfinity_stacking_lip/) | Rim that the next bin stacks onto |
 | [Pull Tab](components/pull_tab/) | Tab for pulling a lid off |
 | [Rack Rails](components/rack_rails/) | The front rails of a rack, shown in previews |
+| [T-Slot Extrusion](components/tslot_extrusion/) | Length of T-slot extrusion, shown in previews or printed as a test bar |
+| [T-Slot Quarter-Turn Lug](components/tslot_quarter_turn_lug/) | Locking insert that drops into a T-slot and turns 90° |
 
 ### Shared Specs
 
@@ -37,7 +43,18 @@ A spec holds the size of something real that a model has to fit. If what you hav
 | Spec | Description |
 | :--- | :--- |
 | [Equipment Rack](specs/equipment_rack/) | Dimensions of 19-inch and 10-inch racks |
+| [Machine Screw](specs/machine_screw/) | Thread, pilot and head dimensions for metric and inch machine screws |
 | [Magnet Disc](specs/magnet_disc/) | Sizes of round magnets |
+| [T-Slot Profile](specs/tslot_profile/) | Slot dimensions and usual bolt size of common T-slot extrusions |
+
+### Shared Helpers
+
+Code helpers shared across models (`__role__ = "helper"`).
+
+| Helper | Description |
+| :--- | :--- |
+| [`helpers/fasteners.py`](helpers/fasteners.py) | Fastener hole cutouts, heat-set insert sizes and printed internal threads |
+| [`helpers/tslot.py`](helpers/tslot.py) | T-slot cross-section geometry, auto-sized T-slot bolts, alignment tabs and slot spacing |
 
 ---
 

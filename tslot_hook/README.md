@@ -1,0 +1,34 @@
+# T-Slot Utility Hook
+
+Hangs cables, hoses and tools from a T-slot extrusion.
+
+## Uses
+
+- **Light loads**: the **Quarter Turn** mount needs no hardware and goes on or off in seconds.
+- **Heavier loads**: the **Bolted** mount uses a bolt and T-nut.
+
+## Features
+
+- J, L and double-prong shapes
+- Fits any extrusion in the [T-Slot Profile](../specs/tslot_profile/) spec
+- Single-prong hooks print on their side without supports, so the layers follow the curve of the hook
+
+## Measuring and Fit
+
+For the quarter-turn mount, print the [T-Slot Quarter-Turn Lug](../components/tslot_quarter_turn_lug/) test plug first to check the fit in your extrusion.
+
+## Assembly
+
+For the quarter-turn mount:
+
+1. Slide the lug into the back of the hook until it stops.
+2. Hold the hook sideways and push the lug into the slot.
+3. Turn the hook clockwise until it stops upright.
+
+## Printing
+
+J and L hooks print on their side without supports. **Double-Prong** hooks need supports under the upper prong.
+
+## Notes
+
+No load rating has been tested.

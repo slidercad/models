@@ -1,0 +1,307 @@
+"""Bolt sizes, and cutters for fastener holes and printed threads."""
+
+from __future__ import annotations
+
+__role__ = "helper"
+
+import math
+from dataclasses import dataclass
+from typing import Any, Literal
+
+from build123d import (
+    Align,
+    BuildPart,
+    BuildSketch,
+    Cone,
+    Cylinder,
+    Edge,
+    Face,
+    Locations,
+    Part,
+    Plane,
+    Rot,
+    SlotCenterToCenter,
+    Wire,
+    extrude,
+    loft,
+    sweep,
+)
+from slidercad import group, load_preset, param
+
+from specs.machine_screw import MachineScrewParams
+
+HeadStyle = Literal["through", "counterbore", "countersunk"]
+HeatSetSize = Literal["M3", "M4", "M5", "M6", "1/4-20", "5/16-18", "custom"]
+
+BOLT_TO_SCREW_PRESET: dict[str, str] = {
+    "5/16": "5_16in",
+    "1/4": "1_4in",
+    "M10": "m10",
+    "M8": "m8",
+    "M6": "m6",
+    "M5": "m5",
+    "M4": "m4",
+    "M3": "m3",
+}
+
+# Standard brass heat-set insert (hole_diameter_mm, insert_depth_mm, bolt_clearance_mm).
+HEAT_SET_SPECS: dict[str, tuple[float, float, float]] = {
+    "M3": (4.7, 5.7, 3.4),
+    "M4": (5.6, 8.1, 4.5),
+    "M5": (6.4, 9.5, 5.5),
+    "M6": (8.0, 12.7, 6.6),
+    "1/4-20": (8.2, 12.7, 6.8),
+    "5/16-18": (9.9, 12.7, 8.4),
+}
+
+
+def _head_compatible(screw: MachineScrewParams, p: Any) -> str | None:
+    fastener = getattr(p, "fastener", None)
+    head_style = getattr(fastener, "head_style", None)
+    if head_style == "counterbore" and screw.socket is None:
+        return "No socket head listed"
+    if head_style == "countersunk" and screw.flat is None:
+        return "No flat head listed"
+    return None
+
+
+@dataclass
+class FastenerParams:
+    """Fastener size, head style, and optional slot elongation."""
+
+    screw: MachineScrewParams = group(
+        MachineScrewParams,
+        label="Bolt",
+        description="Pick a screw size or add your own in Machine Screw",
+        preset="m5",
+        compatible=_head_compatible,
+    )
+    head_style: HeadStyle = param(
+        "counterbore", label="Head Style", description="Plain through hole, SHCS counterbore, or flat-head countersink"
+    )
+    head_depth: float | None = param(
+        None,
+        label="Counterbore Depth",
+        description="How deep the bolt head sits; Auto matches a standard socket-head screw",
+        unit="mm",
+        min=1.0,
+        max=20.0,
+        step=0.1,
+        when={"head_style": "counterbore"},
+    )
+    slot_elongation: float = param(
+        0.0,
+        label="Slot Elongation",
+        description="Extra slot length for adjusting the position; 0 makes round holes",
+        unit="mm",
+        min=0.0,
+        max=20.0,
+        step=0.5,
+    )
+
+
+@dataclass(frozen=True)
+class ResolvedFastener:
+    """Concrete fastener dimensions resolved from FastenerParams and profile defaults."""
+
+    hole_diameter: float
+    head_style: HeadStyle
+    head_diameter: float
+    head_depth: float
+    countersink_angle: float
+    slot_elongation: float
+
+
+def resolve_fastener(params: Any, *, auto_bolt: str = "5/16") -> ResolvedFastener:
+    """Resolve ``FastenerParams`` (or ``TSlotFastenerParams``) into concrete dimensions."""
+    screw = params.screw or load_preset(MachineScrewParams, BOLT_TO_SCREW_PRESET.get(auto_bolt, "5_16in"))
+    hole_d = screw.clearance_diameter if screw.clearance_diameter is not None else screw.major_diameter + 0.4
+    if params.head_style == "countersunk":
+        if screw.flat is not None:
+            head_d = screw.flat.diameter + 0.6
+            cs_angle = screw.flat.angle
+        else:
+            head_d = screw.major_diameter * 2.0 + 0.6
+            cs_angle = 90.0
+        default_head_depth = hole_d
+    elif params.head_style == "counterbore":
+        if screw.socket is not None:
+            head_d = screw.socket.diameter + 0.8
+            default_head_depth = screw.socket.height + 0.4
+        else:
+            head_d = screw.major_diameter * 1.75 + 0.8
+            default_head_depth = screw.major_diameter + 0.4
+        cs_angle = 90.0
+    else:  # through
+        head_d = (screw.socket.diameter + 0.8) if screw.socket is not None else hole_d + 3.0
+        default_head_depth = (screw.socket.height + 0.4) if screw.socket is not None else hole_d
+        cs_angle = 90.0
+
+    head_depth = params.head_depth if params.head_depth is not None else default_head_depth
+    return ResolvedFastener(
+        hole_diameter=hole_d,
+        head_style=params.head_style,
+        head_diameter=max(hole_d + 0.4, head_d),
+        head_depth=max(0.5, head_depth),
+        countersink_angle=cs_angle,
+        slot_elongation=max(0.0, params.slot_elongation),
+    )
+
+
+def _extrude_profile_along_neg_z(
+    *, diameter: float, z_top: float, height: float, slot_elongation: float, slot_axis: Literal["X", "Y"]
+) -> None:
+    """Create a round or slotted prism inside the active BuildPart from z_top downward."""
+    if height <= 0.0:
+        return
+    if slot_elongation <= 0.0:
+        with Locations((0, 0, z_top)):
+            Cylinder(radius=diameter / 2.0, height=height, align=(Align.CENTER, Align.CENTER, Align.MAX))
+        return
+
+    rot_z = 90.0 if slot_axis == "Y" else 0.0
+    with BuildSketch(Plane.XY.offset(z_top).rotated((0, 0, rot_z))) as sk:
+        SlotCenterToCenter(slot_elongation, diameter)
+    extrude(sk.sketch, amount=-height)
+
+
+def create_fastener_cutout(
+    resolved: ResolvedFastener,
+    *,
+    depth: float,
+    head_face_z: float = 0.0,
+    head_clearance_above: float = 0.5,
+    min_remaining_wall: float = 2.5,
+    slot_axis: Literal["X", "Y"] = "X",
+) -> Part:
+    """Build a single solid cutter for a through, counterbored, or countersunk fastener."""
+    through_bottom = head_face_z - depth - 0.5
+    through_top = head_face_z + head_clearance_above
+    through_height = through_top - through_bottom
+
+    with BuildPart() as cutter:
+        _extrude_profile_along_neg_z(
+            diameter=resolved.hole_diameter,
+            z_top=through_top,
+            height=through_height,
+            slot_elongation=resolved.slot_elongation,
+            slot_axis=slot_axis,
+        )
+
+        if resolved.head_style == "counterbore":
+            max_cb_depth = max(0.0, depth - min_remaining_wall)
+            cb_depth = min(resolved.head_depth, max_cb_depth)
+            cb_top = head_face_z + head_clearance_above
+            cb_height = cb_depth + head_clearance_above
+            if cb_height > 0.0 and cb_depth > 0.0:
+                _extrude_profile_along_neg_z(
+                    diameter=resolved.head_diameter,
+                    z_top=cb_top,
+                    height=cb_height,
+                    slot_elongation=resolved.slot_elongation,
+                    slot_axis=slot_axis,
+                )
+        elif resolved.head_style == "countersunk":
+            half_angle_rad = math.radians(resolved.countersink_angle / 2.0)
+            radial_delta = (resolved.head_diameter - resolved.hole_diameter) / 2.0
+            raw_cs_depth = radial_delta / max(0.1, math.tan(half_angle_rad))
+            cs_depth = min(raw_cs_depth, max(0.6, depth - 0.5))
+
+            if resolved.slot_elongation <= 0.0:
+                with Locations((0, 0, head_face_z - cs_depth)):
+                    Cone(
+                        bottom_radius=resolved.hole_diameter / 2.0,
+                        top_radius=resolved.head_diameter / 2.0,
+                        height=cs_depth,
+                        align=(Align.CENTER, Align.CENTER, Align.MIN),
+                    )
+            else:
+                rot_z = 90.0 if slot_axis == "Y" else 0.0
+                with BuildSketch(Plane.XY.offset(head_face_z).rotated((0, 0, rot_z))) as sk_top:
+                    SlotCenterToCenter(resolved.slot_elongation, resolved.head_diameter)
+                with BuildSketch(Plane.XY.offset(head_face_z - cs_depth).rotated((0, 0, rot_z))) as sk_bot:
+                    SlotCenterToCenter(resolved.slot_elongation, resolved.hole_diameter)
+                loft([sk_top.sketch, sk_bot.sketch])
+
+            if head_clearance_above > 0.0:
+                _extrude_profile_along_neg_z(
+                    diameter=resolved.head_diameter,
+                    z_top=head_face_z + head_clearance_above,
+                    height=head_clearance_above,
+                    slot_elongation=resolved.slot_elongation,
+                    slot_axis=slot_axis,
+                )
+        elif head_clearance_above > 0.5:
+            _extrude_profile_along_neg_z(
+                diameter=resolved.head_diameter,
+                z_top=head_face_z + head_clearance_above,
+                height=head_clearance_above,
+                slot_elongation=resolved.slot_elongation,
+                slot_axis=slot_axis,
+            )
+
+    return cutter.part
+
+
+def create_internal_thread_features(
+    *, major_diameter: float, pitch: float, z_bottom: float, z_top: float, clearance: float = 0.3
+) -> tuple[Part, Part]:
+    """Build ``(bore_cutter, thread_ridge)`` for a 3D-printable vertical ISO 60° internal thread.
+
+    Subtract ``bore_cutter`` (major-diameter cylinder + top/bottom lead-in chamfers)
+    from the host solid, then union ``thread_ridge`` (inward-pointing helical thread
+    coil overlapping into the bore wall) for reliable single-solid OCCT booleans.
+    """
+    eff_major = max(2.0, major_diameter + max(0.0, clearance))
+    safe_pitch = max(0.4, pitch)
+    height = max(safe_pitch * 3.0, z_top - z_bottom)
+    h_tri = safe_pitch * math.sqrt(3.0) / 2.0
+    minor_r = max(0.6, eff_major / 2.0 - 5.0 * h_tri / 8.0)
+    major_r = eff_major / 2.0
+    lead = min(safe_pitch * 0.9, 1.0, height * 0.2)
+
+    with BuildPart() as bore:
+        with Locations((0, 0, z_bottom - 0.5)):
+            Cylinder(radius=major_r, height=height + 1.0, align=(Align.CENTER, Align.CENTER, Align.MIN))
+        if lead > 0.1:
+            with Locations((0, 0, z_top - lead)):
+                Cone(
+                    bottom_radius=major_r,
+                    top_radius=major_r + 0.4,
+                    height=lead + 0.25,
+                    align=(Align.CENTER, Align.CENTER, Align.MIN),
+                )
+            with Locations((0, 0, z_bottom - 0.25)):
+                Cone(
+                    bottom_radius=major_r + 0.4,
+                    top_radius=major_r,
+                    height=lead + 0.25,
+                    align=(Align.CENTER, Align.CENTER, Align.MIN),
+                )
+
+    eps = 0.25
+    hw_crest = 0.125 * safe_pitch
+    hw_root = 0.42 * safe_pitch
+    z_start = z_bottom + lead + hw_root
+    z_end = z_top - lead - hw_root
+    thread_h = max(safe_pitch, z_end - z_start)
+
+    helix = Edge.make_helix(pitch=safe_pitch, height=thread_h, radius=major_r, center=(0, 0, z_start))
+    z_axis_edge = Edge.make_line((0, 0, z_start - safe_pitch), (0, 0, z_start + thread_h + safe_pitch))
+    # Profile normal points along +Y (matching helix start tangent) for valid outward solid orientation.
+    profile_face = Face(
+        Wire.make_polygon(
+            [
+                (minor_r, 0.0, z_start + hw_crest),
+                (major_r + eps, 0.0, z_start + hw_root),
+                (major_r + eps, 0.0, z_start - hw_root),
+                (minor_r, 0.0, z_start - hw_crest),
+            ]
+        )
+    )
+    # Build inside an isolated BuildPart so sweep() never leaks into a caller's active BuildPart.
+    with BuildPart() as ridge_part:
+        sweep(profile_face, path=helix, binormal=z_axis_edge)
+    # Rotate slightly around Z so the helical seam never coincides with the bore cylinder seam.
+    ridge = Rot(0, 0, 17.0) * ridge_part.part
+    return bore.part, ridge

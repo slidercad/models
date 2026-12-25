@@ -18,12 +18,13 @@ The rules below are specific to this repository.
      `presets.json` and `README.md` beside them. No folder name carries meaning to SliderCAD, so
      models sit where a reader looks first rather than behind a `models/` wrapper that contains
      everything and distinguishes nothing.
-   - Reusable sub-components live at `components/<component_name>/<component_name>.py`, and
-     specs at `specs/<spec_name>/<spec_name>.py`. Both earn a root slot because their names appear
-     in `import` statements, which makes them load-bearing in source rather than organisational.
+   - Reusable sub-components live at `components/<component_name>/<component_name>.py`, specs at
+     `specs/<spec_name>/<spec_name>.py`, and shared Python helpers (`__role__ = "helper"`) at
+     `helpers/<name>.py`. Each earns a root slot because its name appears in `import` statements,
+     which makes it load-bearing in source rather than organisational.
    - These folder names are this library's convention, not SliderCAD's: it gives `components/`,
-     `specs/` and every other folder no meaning. Files import each other by plain name, and those
-     imports keep resolving inside this library when another library imports a file as
+     `specs/`, `helpers/` and every other folder no meaning. Files import each other by plain name,
+     and those imports keep resolving inside this library when another library imports a file as
      `slidercad_models.<path>`, so components may link specs directly.
    - `library.json` at the root declares `"id": "slidercad_models"` and `"source": "github.com/slidercad/models"` so other libraries can import its components via `slidercad_models.*`.
    - Moving a model renames it, since its ID is its path. Moving a file that something imports
