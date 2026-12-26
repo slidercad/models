@@ -24,4 +24,4 @@ Turn these on for PLA, PETG or PCTG, which do not stretch over the rim the way T
 
 ## Printing
 
-The lid prints with its flat top on the bed. The **Stacking Rim** sticks out below the top, so a lid that has one needs supports.
+The lid prints with its flat top on the bed. With the **Stacking Rim** on, it rests on the ring instead, so it needs supports under the rest of the top and the pull tab.

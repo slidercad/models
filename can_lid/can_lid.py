@@ -145,7 +145,7 @@ class FlexSlotsParams:
 class StackingRimParams:
     """Raised ring on top for stacking cans."""
 
-    enabled: bool = param(False, description="Add the raised ring")
+    enabled: bool = param(False, description="Add the raised ring; the lid then needs supports under its top")
     height: float = param(
         1.5, description="How far the ring stands above the lid", unit="mm", min=0.5, max=4.0, step=0.2
     )
@@ -305,7 +305,8 @@ def create_can_lid(params: CanLidParams) -> Solid:
             extrude(amount=(z_rim + stack.height) * 2.0, both=True, mode=Mode.SUBTRACT)
 
     assert lid_part.part is not None, "Failed to generate can lid"
-    return lid_part.part
+    # The stacking rim stands out from the top, which faces the bed, so rest the lid on the rim.
+    return lid_part.part.moved(Location((0.0, 0.0, -lid_part.part.bounding_box().min.Z)))
 
 
 if __name__ == "__main__":
