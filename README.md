@@ -47,6 +47,7 @@ A spec holds the size of something real that a model has to fit. If what you hav
 | Spec | Description |
 | :--- | :--- |
 | [Equipment Rack](specs/equipment_rack/) | Dimensions of 19-inch and 10-inch racks |
+| [Heat-Set Insert](specs/heat_set_insert/) | Sizes of brass threaded inserts and the holes they go in |
 | [Machine Screw](specs/machine_screw/) | Thread, pilot and head dimensions for metric and inch machine screws |
 | [Magnet Disc](specs/magnet_disc/) | Sizes of round magnets |
 | [T-Slot Profile](specs/tslot_profile/) | Slot dimensions and usual bolt size of common T-slot extrusions |
@@ -57,7 +58,7 @@ Code helpers shared across models (`__role__ = "helper"`).
 
 | Helper | Description |
 | :--- | :--- |
-| [`helpers/fasteners.py`](helpers/fasteners.py) | Fastener hole cutouts, heat-set insert sizes and printed internal threads |
+| [`helpers/fasteners.py`](helpers/fasteners.py) | Fastener hole cutouts, nut sizes and printed internal threads |
 | [`helpers/tslot.py`](helpers/tslot.py) | T-slot cross-section geometry, auto-sized T-slot bolts, alignment tabs and slot spacing |
 
 ---

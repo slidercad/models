@@ -19,11 +19,10 @@
     },
     "heat_set_insert": {
       "label": "1/4\" Panel — M6 Heat-Set Insert",
-      "description": "Flush panel mount block sized for a standard M6 brass heat-set threaded insert",
+      "description": "Flush panel mount block for a Ruthex M6 brass heat-set insert",
       "params": {
         "fastener": {
-          "fastener_type": "heat_set_insert",
-          "insert_size": "M6"
+          "fastener_type": "heat_set_insert"
         }
       }
     },

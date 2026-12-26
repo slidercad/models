@@ -11,7 +11,7 @@ Holds a panel flush with the face of a T-slot frame. It locks into the slot with
 
 ## Measuring and Fit
 
-Print the [T-Slot Quarter-Turn Lug](../components/tslot_quarter_turn_lug/) test plug first to check the fit in your extrusion. Heat-set inserts vary by brand, so check yours against the hole size.
+Print the [T-Slot Quarter-Turn Lug](../components/tslot_quarter_turn_lug/) test plug first to check the fit in your extrusion. Heat-set inserts vary by brand: the [Heat-Set Insert](../specs/heat_set_insert/) sizes are Ruthex's, so measure yours and add it there if it differs.
 
 Narrower extrusions such as 10 and 20 series only fit thinner panels flush with the face; lower **Panel Thickness** first if your profile is greyed out.
 

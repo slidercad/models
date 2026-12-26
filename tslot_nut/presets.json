@@ -29,7 +29,7 @@
     },
     "heat_set_nut": {
       "label": "Slide-In Heat-Set Insert T-Nut",
-      "description": "Slide-in T-nut body for a bottom-inserted brass heat-set insert pulled against a solid plastic flange",
+      "description": "Slide-in T-nut for a Ruthex brass heat-set insert, with the bolt and insert picked to fit whole in the slot",
       "params": {
         "nut": {
           "fastener_type": "heat_set_insert"

@@ -5,6 +5,7 @@ from __future__ import annotations
 import itertools
 import math
 from dataclasses import dataclass, replace
+from functools import cache
 from typing import Literal
 
 from build123d import (
@@ -38,11 +39,14 @@ from components.tslot_extrusion import reference_extrusion
 from helpers.fasteners import (
     BOLT_TO_SCREW_PRESET,
     create_internal_thread_features,
-    resolve_heat_set_for_screw,
+    reference_insert,
     resolve_hex_nut,
     resolve_square_nut,
+    ruthex_inserts,
+    takes_screw,
 )
-from helpers.tslot import cavity_width_at_depth, compute_slot_geometry, slot_center_offsets
+from helpers.tslot import cavity_width_at_depth, compute_slot_geometry, height_to_clear, slot_center_offsets
+from specs.heat_set_insert import HeatSetInsertParams
 from specs.machine_screw import MachineScrewParams
 from specs.tslot_profile import TSlotProfileParams
 
@@ -54,6 +58,8 @@ _DROP_IN_MIN_WALL = 0.9  # fit settings may thin a drop-in wall down to here
 _SLIDE_IN_FIT_WALL = 0.9
 _SLIDE_IN_MIN_WALL = 0.45  # one printed line
 _DROP_IN_MIN_ROOF = 1.0  # over a captive nut, where the lips bear
+_INSERT_ROOF = 1.0  # over a heat-set insert, towards the lips
+_DROP_IN_EXTRA_CLEARANCE = 0.15  # a drop-in body is this much narrower than the cavity, so it can turn
 
 # Sizes Auto steps down through when the profile's bolt is too wide to drop in.
 _SMALLER_BOLTS = ("m8", "m6", "m5", "m4", "m3", "m2_5")
@@ -66,17 +72,24 @@ _FASTENER_NAMES = {
 }
 
 
+@cache
+def _screw_preset(key: str) -> MachineScrewParams:
+    # Auto is worked out on every slider move, for every profile and screw.
+    return load_preset(MachineScrewParams, key)
+
+
 def _auto_bolt_preset(p: TSlotNutParams) -> str:
-    """The profile's bolt, or for drop-in the largest one up to it that leaves sound walls."""
+    """The profile's bolt, or the largest one up to it that leaves sound walls or has an insert that fits."""
     default = BOLT_TO_SCREW_PRESET.get(p.profile.default_bolt, "5_16in")
-    if p.nut.insertion != "drop_in":
+    heat_set = p.nut.fastener_type == "heat_set_insert"
+    if p.nut.insertion != "drop_in" and not heat_set:
         return default
-    # Default fit, so tuning a clearance never swaps the bolt.
-    nominal = replace(p, fit=TSlotNutFitParams())
-    largest = load_preset(MachineScrewParams, default).major_diameter
+    # Default fit and insert, so tuning a clearance or picking an insert never swaps the bolt.
+    nominal = replace(p, fit=TSlotNutFitParams(), nut=replace(p.nut, insert=None))
+    largest = _screw_preset(default).major_diameter
     smallest = 2.5 if p.nut.fastener_type in ("hex_nut", "square_nut") else 3.0
     for key in (default, *_SMALLER_BOLTS):
-        screw = load_preset(MachineScrewParams, key)
+        screw = _screw_preset(key)
         if smallest <= screw.major_diameter <= largest and _nut_screw_compatible(screw, nominal) is None:
             return key
     return default
@@ -87,7 +100,31 @@ def _max_neck_height(p: TSlotNutParams) -> float:
 
 
 def _resolve_screw(params: TSlotNutParams) -> MachineScrewParams:
-    return params.nut.screw or load_preset(MachineScrewParams, _auto_bolt_preset(params))
+    return params.nut.screw or _screw_preset(_auto_bolt_preset(params))
+
+
+def _ruthex_for(screw: MachineScrewParams) -> list[str]:
+    """Keys of the Ruthex inserts with the thread of ``screw``, longest first."""
+    inserts = ruthex_inserts()
+    keys = [key for key, brass in inserts.items() if takes_screw(brass, screw)]
+    return sorted(keys, key=lambda key: -inserts[key].length)
+
+
+def _auto_insert_preset(p: TSlotNutParams) -> str:
+    """The longest Ruthex insert with the bolt's thread that fits the slot."""
+    inserts = ruthex_inserts()
+    screw = _resolve_screw(p)
+    keys = _ruthex_for(screw)
+    for key in keys:
+        if _insert_problem(inserts[key], screw, p, wall=_min_wall(p)) is None:
+            return key
+    # Nothing fits, so the model refuses: show the smallest of the thread, or of the nearest one.
+    keys = keys or list(inserts)
+    return min(keys, key=lambda k: (abs(inserts[k].thread_diameter - screw.major_diameter), inserts[k].length))
+
+
+def _resolve_insert(p: TSlotNutParams) -> HeatSetInsertParams:
+    return p.nut.insert or ruthex_inserts()[_auto_insert_preset(p)]
 
 
 def _resolve_feature_width(screw: MachineScrewParams, p: TSlotNutParams) -> float:
@@ -101,8 +138,7 @@ def _resolve_feature_width(screw: MachineScrewParams, p: TSlotNutParams) -> floa
         eff_af = p.fit.nut_width_override if p.fit.nut_width_override is not None else af
         return eff_af + p.fit.nut_clearance
     if ftype == "heat_set_insert":
-        ins_d, _, _ = resolve_heat_set_for_screw(screw)
-        return p.fit.insert_diameter_override if p.fit.insert_diameter_override is not None else ins_d
+        return _resolve_insert(p).hole_diameter
     return screw.major_diameter + p.fit.thread_clearance
 
 
@@ -113,6 +149,21 @@ def _resolve_nut_thickness(screw: MachineScrewParams, p: TSlotNutParams) -> floa
 
 def _neck_width(p: TSlotNutParams) -> float:
     return max(2.0, compute_slot_geometry(p.profile).slot_open - 2.0 * p.fit.neck_clearance)
+
+
+def _body_width(p: TSlotNutParams) -> float:
+    """The body's width where it is narrowest along a side wall, leaving aside the slope to the slot floor."""
+    if p.nut.insertion == "drop_in":
+        return _neck_width(p)  # the whole nut has to pass the slot opening
+    return compute_slot_geometry(p.profile).inner_w - 2.0 * p.fit.cavity_clearance
+
+
+def _fit_wall(p: TSlotNutParams) -> float:
+    return _DROP_IN_FIT_WALL if p.nut.insertion == "drop_in" else _SLIDE_IN_FIT_WALL
+
+
+def _min_wall(p: TSlotNutParams) -> float:
+    return _DROP_IN_MIN_WALL if p.nut.insertion == "drop_in" else _SLIDE_IN_MIN_WALL
 
 
 def _heights(p: TSlotNutParams) -> tuple[float, float]:
@@ -126,11 +177,81 @@ def _heights(p: TSlotNutParams) -> tuple[float, float]:
 
 def _side_wall(screw: MachineScrewParams, p: TSlotNutParams) -> float:
     """Wall left on each side of the pocket or hole where the body is narrowest."""
-    if p.nut.insertion == "drop_in":
-        body_w = _neck_width(p)  # the whole nut has to pass the slot opening
-    else:
-        body_w = compute_slot_geometry(p.profile).inner_w - 2.0 * p.fit.cavity_clearance
-    return (body_w - _resolve_feature_width(screw, p)) / 2.0
+    return (_body_width(p) - _resolve_feature_width(screw, p)) / 2.0
+
+
+def _insert_clear_width(brass: HeatSetInsertParams, p: TSlotNutParams) -> float:
+    """The cavity width, less the clearances, that the body needs around ``brass``."""
+    return brass.outer_diameter + (_DROP_IN_EXTRA_CLEARANCE if p.nut.insertion == "drop_in" else 0.0)
+
+
+def _insert_seat(brass: HeatSetInsertParams, p: TSlotNutParams) -> float | None:
+    """How far above the floor face ``brass`` sits, as low as it stays clear of the sloped walls.
+
+    The hole is open below it. None where the body is nowhere wide enough.
+    """
+    fit = p.fit
+    g = compute_slot_geometry(p.profile)
+    bottom = g.depth - fit.floor_clearance
+    width = _insert_clear_width(brass, p)
+    seat = height_to_clear(p.profile, width, floor_clearance=fit.floor_clearance, cavity_clearance=fit.cavity_clearance)
+    if seat is None:
+        return None
+    # The walls round in again just behind the lips.
+    top = min(seat + brass.length, _heights(p)[0])
+    if cavity_width_at_depth(p.profile, bottom - top, geom=g) - 2.0 * fit.cavity_clearance < width - 1e-6:
+        return None
+    return seat
+
+
+def _neck_takes(brass: HeatSetInsertParams, p: TSlotNutParams) -> bool:
+    """Whether the neck leaves the wall the maker asks for around ``brass``."""
+    neck_w = _neck_width(p)
+    return neck_w >= brass.outer_diameter and (neck_w - brass.hole_diameter) / 2.0 >= brass.min_wall - 1e-6
+
+
+def _insert_ceiling(brass: HeatSetInsertParams, p: TSlotNutParams) -> float:
+    """The height above the floor face that ``brass`` and the plastic over it may reach."""
+    body_h, neck_h = _heights(p)
+    return body_h + neck_h if _neck_takes(brass, p) else body_h
+
+
+def _insert_problem(
+    brass: HeatSetInsertParams, screw: MachineScrewParams, p: TSlotNutParams, *, wall: float
+) -> str | None:
+    """Why ``brass`` cannot sit whole in the nut with ``wall`` beside its hole, or None."""
+    if not takes_screw(brass, screw):
+        return f"For a {brass.thread_diameter:g} mm thread, not {screw.major_diameter:g} mm"
+    too_wide = "Too wide to drop through this slot" if p.nut.insertion == "drop_in" else "Too wide for this slot"
+    if (_body_width(p) - brass.hole_diameter) / 2.0 < wall - 1e-6:
+        return too_wide
+    seat = _insert_seat(brass, p)
+    if seat is None:
+        return too_wide
+    if seat + brass.length + _INSERT_ROOF > _insert_ceiling(brass, p) + 1e-4:
+        return "Too long for this slot"
+    return None
+
+
+def _insert_compatible(brass: HeatSetInsertParams, p: TSlotNutParams) -> str | None:
+    if p.nut.fastener_type != "heat_set_insert":
+        return None
+    return _insert_problem(brass, _resolve_screw(p), p, wall=_min_wall(p))
+
+
+def _screw_insert_problem(screw: MachineScrewParams, p: TSlotNutParams) -> str | None:
+    """Why no insert for ``screw`` fits: neither the one picked nor any from Ruthex."""
+    inserts = [ruthex_inserts()[key] for key in _ruthex_for(screw)]
+    if p.nut.insert is not None and takes_screw(p.nut.insert, screw):
+        inserts.append(p.nut.insert)
+    if not inserts:
+        return "No Ruthex insert listed for this thread"
+    problems = [_insert_problem(brass, screw, p, wall=_fit_wall(p)) for brass in inserts]
+    if None in problems:
+        return None
+    shortest = min(range(len(inserts)), key=lambda i: inserts[i].length)
+    problem = problems[shortest]
+    return f"Insert {problem[0].lower()}{problem[1:]}"
 
 
 def _nut_screw_compatible(screw: MachineScrewParams, p: TSlotNutParams) -> str | None:
@@ -143,9 +264,11 @@ def _nut_screw_compatible(screw: MachineScrewParams, p: TSlotNutParams) -> str |
             return "No thread pitch listed"
         if screw.major_diameter < 3.0:
             return "Too small for printed threads"
+    if ftype == "heat_set_insert":
+        return _screw_insert_problem(screw, p)
 
     drop_in = p.nut.insertion == "drop_in"
-    if _side_wall(screw, p) < (_DROP_IN_FIT_WALL if drop_in else _SLIDE_IN_FIT_WALL) - 1e-6:
+    if _side_wall(screw, p) < _fit_wall(p) - 1e-6:
         if drop_in:
             return f"Too wide to drop through the {profile.slot_opening:g} mm slot; use Slide-In or a smaller bolt"
         return f"Too wide for {profile.slot_inner_width - 2.0 * p.fit.cavity_clearance:.1f} mm slot cavity"
@@ -161,12 +284,51 @@ def _nut_screw_compatible(screw: MachineScrewParams, p: TSlotNutParams) -> str |
     return None
 
 
+def _advice(problem: str, fixes: list[str]) -> str:
+    text = ", or ".join(fixes)
+    return f"{problem} {text[0].upper()}{text[1:]}."
+
+
+def _insert_refusal(p: TSlotNutParams) -> str | None:
+    screw = _resolve_screw(p)
+    brass = _resolve_insert(p)
+    if _insert_problem(brass, screw, p, wall=_min_wall(p)) is None:
+        return None
+    chosen = p.nut.insert is not None
+    mismatch = not takes_screw(brass, screw)
+    fixes = []
+    if chosen and mismatch:
+        problem = (
+            f"The heat-set insert is for a {brass.thread_diameter:g} mm thread, "
+            f"not the {screw.major_diameter:g} mm bolt."
+        )
+        fixes.append("set Heat-Set Insert to Auto")
+    elif not chosen and not _ruthex_for(screw):
+        problem = f"No Ruthex insert is listed for a {screw.major_diameter:g} mm bolt."
+        fixes.append("pick your own in Heat-Set Insert")
+    elif chosen:
+        problem = f"The {brass.length:g} mm long heat-set insert does not fit whole in this slot."
+        fixes.append("set Heat-Set Insert to Auto or a smaller one")
+    elif p.nut.screw is not None:
+        problem = f"No Ruthex insert for a {screw.major_diameter:g} mm bolt fits whole in this slot."
+    else:
+        problem = "No Ruthex insert for a bolt of 3 mm or more fits whole in this slot."
+    if p.nut.screw is not None:
+        fixes.append("pick the bolt it takes" if chosen and mismatch else "set Bolt Size to Auto or a smaller bolt")
+    if p.nut.insertion == "drop_in" and not (chosen and mismatch):
+        fixes.append("use Slide-In")
+    fixes.append("change Thread Style")
+    return _advice(problem, fixes)
+
+
 def _refusal(p: TSlotNutParams) -> str | None:
     """Why these values cannot make a sound nut, and what to change."""
+    if p.nut.fastener_type == "heat_set_insert":
+        return _insert_refusal(p)
     screw = _resolve_screw(p)
     drop_in = p.nut.insertion == "drop_in"
     captive = p.nut.fastener_type in ("hex_nut", "square_nut")
-    too_wide = _side_wall(screw, p) < (_DROP_IN_MIN_WALL if drop_in else _SLIDE_IN_MIN_WALL) - 1e-6
+    too_wide = _side_wall(screw, p) < _min_wall(p) - 1e-6
     too_thick = (
         drop_in
         and captive
@@ -191,8 +353,7 @@ def _refusal(p: TSlotNutParams) -> str | None:
     if drop_in:
         fixes.append("use Slide-In")
     fixes.append("change Thread Style")
-    text = ", or ".join(fixes)
-    return f"{problem} {text[0].upper()}{text[1:]}."
+    return _advice(problem, fixes)
 
 
 def _profile_compatible(profile: TSlotProfileParams, p: TSlotNutParams) -> str | None:
@@ -208,14 +369,73 @@ def _up_to(value: float, spare: float, *, lo: float, hi: float) -> float:
 
 def _spare_width(p: TSlotNutParams) -> float:
     """How much wider the pocket or hole can get before its side walls are too thin."""
-    minimum = _DROP_IN_MIN_WALL if p.nut.insertion == "drop_in" else _SLIDE_IN_MIN_WALL
-    return 2.0 * (_side_wall(_resolve_screw(p), p) - minimum)
+    return 2.0 * (_side_wall(_resolve_screw(p), p) - _min_wall(p))
+
+
+def _inserts_in_play(p: TSlotNutParams) -> list[HeatSetInsertParams]:
+    """The inserts a fit setting may leave room for: the one picked, or any Auto could take."""
+    if p.nut.insert is not None:
+        return [p.nut.insert]
+    return [ruthex_inserts()[key] for key in _ruthex_for(_resolve_screw(p))]
 
 
 def _max_neck_clearance(p: TSlotNutParams) -> float:
-    if p.nut.insertion != "drop_in":
+    drop_in = p.nut.insertion == "drop_in"
+    if p.nut.fastener_type != "heat_set_insert":
+        return _up_to(p.fit.neck_clearance, _spare_width(p) / 2.0, lo=0.05, hi=0.8) if drop_in else 0.8
+    opening = compute_slot_geometry(p.profile).slot_open
+    widest = []
+    for brass in _inserts_in_play(p):
+        seat = _insert_seat(brass, p)
+        if seat is None:
+            continue
+        limit = (opening - brass.hole_diameter) / 2.0 - _min_wall(p) if drop_in else 0.8
+        if seat + brass.length + _INSERT_ROOF > _heights(p)[0]:  # it reaches into the neck
+            limit = min(limit, (opening - brass.hole_diameter) / 2.0 - brass.min_wall)
+            limit = min(limit, (opening - brass.outer_diameter) / 2.0)
+        widest.append(limit)
+    return _up_to(0.0, max(widest, default=0.0), lo=0.05, hi=0.8)
+
+
+def _max_cavity_clearance(p: TSlotNutParams) -> float:
+    if p.nut.fastener_type != "heat_set_insert":
         return 0.8
-    return _up_to(p.fit.neck_clearance, _spare_width(p) / 2.0, lo=0.05, hi=0.8)
+    g = compute_slot_geometry(p.profile)
+    bottom = g.depth - p.fit.floor_clearance
+    body_h = _heights(p)[0]
+    widest = []
+    for brass in _inserts_in_play(p):
+        highest = _insert_ceiling(brass, p) - _INSERT_ROOF - brass.length
+        if highest < 0.0:
+            continue
+        top = min(highest + brass.length, body_h)
+        room = min(cavity_width_at_depth(p.profile, bottom - z, geom=g) for z in (highest, top))
+        widest.append((room - _insert_clear_width(brass, p)) / 2.0)
+    return _up_to(0.0, max(widest, default=0.0), lo=0.05, hi=0.8)
+
+
+def _max_floor_clearance(p: TSlotNutParams) -> float:
+    if p.nut.fastener_type != "heat_set_insert":
+        return 1.5
+    spare = [_insert_ceiling(i, p) - _INSERT_ROOF - i.length for i in _inserts_in_play(p)]
+    return _up_to(p.fit.floor_clearance, max(spare, default=0.0), lo=0.05, hi=1.5)
+
+
+def _min_neck_height(p: TSlotNutParams) -> float:
+    """The lowest neck that still covers an insert reaching into it."""
+    if p.nut.fastener_type != "heat_set_insert":
+        return 0.0
+    body_h = _heights(p)[0]
+    needed = []
+    for brass in _inserts_in_play(p):
+        seat = _insert_seat(brass, p)
+        if seat is None:
+            continue
+        over = seat + brass.length + _INSERT_ROOF - body_h
+        if over <= 0.0 or _neck_takes(brass, p):
+            needed.append(max(0.0, over))
+    lowest = math.ceil(min(needed, default=0.0) * 10.0 - 1e-6) / 10.0
+    return min(lowest, _max_neck_height(p))
 
 
 def _max_nut_width(p: TSlotNutParams) -> float:
@@ -233,10 +453,6 @@ def _max_nut_thickness(p: TSlotNutParams) -> float:
 
 def _max_nut_clearance(p: TSlotNutParams) -> float:
     return _up_to(p.fit.nut_clearance, _spare_width(p), lo=0.05, hi=0.8)
-
-
-def _max_insert_diameter(p: TSlotNutParams) -> float:
-    return _up_to(_resolve_feature_width(_resolve_screw(p), p), _spare_width(p), lo=3.0, hi=12.0)
 
 
 def _max_thread_clearance(p: TSlotNutParams) -> float:
@@ -264,10 +480,19 @@ class TSlotNutCoreParams:
     screw: MachineScrewParams | None = group(
         MachineScrewParams,
         label="Bolt Size",
-        description="Auto is the profile's bolt, or a smaller one if a drop-in nut needs it",
+        description="Auto is the profile's bolt, or a smaller one if a drop-in nut or an insert needs it",
         preset=_auto_bolt_preset,
         enabled=False,
         compatible=_nut_screw_compatible,
+    )
+    insert: HeatSetInsertParams | None = group(
+        HeatSetInsertParams,
+        label="Heat-Set Insert",
+        description="Auto is the longest Ruthex insert that fits; pick yours, or add it in Heat-Set Insert",
+        preset=_auto_insert_preset,
+        enabled=False,
+        compatible=_insert_compatible,
+        when={"fastener_type": "heat_set_insert"},
     )
     hole_count: int = param(
         1,
@@ -303,7 +528,7 @@ class TSlotNutCoreParams:
         label="Centering Neck Height",
         description="Ridge that rides in the slot mouth; Auto stops 0.5 mm below the outer face (0 removes it)",
         unit="mm",
-        min=0.0,
+        min=_min_neck_height,
         max=_max_neck_height,
         step=0.1,
     )
@@ -319,7 +544,7 @@ class TSlotNutFitParams:
         description="Gap per side inside the T-slot cavity; raise if the nut binds",
         unit="mm",
         min=0.05,
-        max=0.8,
+        max=_max_cavity_clearance,
         step=0.05,
     )
     neck_clearance: float = param(
@@ -337,7 +562,7 @@ class TSlotNutFitParams:
         description="Clearance between the nut bottom and the slot floor",
         unit="mm",
         min=0.05,
-        max=1.5,
+        max=_max_floor_clearance,
         step=0.05,
     )
     anti_slide_ribs: bool = param(
@@ -376,26 +601,6 @@ class TSlotNutFitParams:
         step=0.05,
         when={"nut.fastener_type": ["hex_nut", "square_nut"]},
     )
-    insert_diameter_override: float | None = param(
-        None,
-        label="Insert Hole Override",
-        description="Auto uses the standard brass heat-set hole size for the bolt",
-        unit="mm",
-        min=3.0,
-        max=_max_insert_diameter,
-        step=0.1,
-        when={"nut.fastener_type": "heat_set_insert"},
-    )
-    insert_depth_override: float | None = param(
-        None,
-        label="Insert Depth Override",
-        description="Auto fills the nut height up to a solid top retention flange",
-        unit="mm",
-        min=2.5,
-        max=15.0,
-        step=0.1,
-        when={"nut.fastener_type": "heat_set_insert"},
-    )
     thread_clearance: float = param(
         0.3,
         label="Thread Fit Clearance",
@@ -431,6 +636,8 @@ class _Layout:
     nut_af: float
     nut_h: float
     bolt_clear: float
+    insert: HeatSetInsertParams | None = None
+    insert_z: float = 0.0
 
 
 def _layout(params: TSlotNutParams) -> _Layout:
@@ -439,6 +646,8 @@ def _layout(params: TSlotNutParams) -> _Layout:
     fit = params.fit
     g = compute_slot_geometry(profile)
     screw = _resolve_screw(params)
+    insert_spec = None
+    insert_z = 0.0
 
     body_h, neck_h = _heights(params)
     total_h = body_h + neck_h
@@ -460,13 +669,13 @@ def _layout(params: TSlotNutParams) -> _Layout:
         pocket_h = min(nut_h + fit.nut_clearance, max(1.0, total_h - 1.0))
         feat_len = pocket_af
     elif nut.fastener_type == "heat_set_insert":
-        ins_d, _, _ = resolve_heat_set_for_screw(screw)
-        eff_d = fit.insert_diameter_override if fit.insert_diameter_override is not None else ins_d
-        nut_af = eff_d
+        insert_spec = _resolve_insert(params)
+        insert_z = _insert_seat(insert_spec, params) or 0.0
+        nut_af = insert_spec.hole_diameter
         nut_h = 0.0
-        pocket_af = eff_d
+        pocket_af = nut_af
         pocket_h = 0.0
-        feat_len = eff_d
+        feat_len = nut_af
     else:  # printed_thread
         eff_d = screw.major_diameter + fit.thread_clearance
         nut_af = eff_d
@@ -490,6 +699,8 @@ def _layout(params: TSlotNutParams) -> _Layout:
             nut_af=nut_af,
             nut_h=nut_h,
             bolt_clear=bolt_clear,
+            insert=insert_spec,
+            insert_z=insert_z,
         )
 
     spacing = nut.hole_spacing if nut.hole_spacing is not None else profile.profile_width
@@ -511,6 +722,8 @@ def _layout(params: TSlotNutParams) -> _Layout:
         nut_af=nut_af,
         nut_h=nut_h,
         bolt_clear=bolt_clear,
+        insert=insert_spec,
+        insert_z=insert_z,
     )
 
 
@@ -731,36 +944,31 @@ def create_tslot_nut(params: TSlotNutParams) -> Part:
                     )
 
             elif nut.fastener_type == "heat_set_insert":
-                ins_d, std_depth, bolt_clear = resolve_heat_set_for_screw(lay.screw)
-                eff_d = fit.insert_diameter_override if fit.insert_diameter_override is not None else ins_d
-                # Keep inserts wider than the neck fully enclosed inside the wider T-nut body.
-                enclosing_h = lay.body_h if eff_d > lay.neck_w - 1.2 else lay.total_h
-                max_depth = max(1.5, enclosing_h - 1.2)
-                eff_depth = min(
-                    fit.insert_depth_override if fit.insert_depth_override is not None else std_depth, max_depth
-                )
-                # Press insert in from the bottom (Z=0) so tightening pulls it against the solid top flange.
+                hole_r = lay.insert.hole_diameter / 2.0
+                hole_top = lay.insert_z + lay.insert.length
+                # The insert goes in from the floor face until it stops at the top of the hole, so the
+                # bolt pulls it against solid plastic.
                 with Locations((hx, 0.0, -0.3)):
                     Cylinder(
-                        radius=eff_d / 2.0,
-                        height=eff_depth + 0.3,
+                        radius=hole_r,
+                        height=hole_top + 0.3,
                         align=(Align.CENTER, Align.CENTER, Align.MIN),
                         mode=Mode.SUBTRACT,
                     )
                 # Lead-in chamfer at Z=0 for straight insert alignment.
                 with Locations((hx, 0.0, -0.1)):
                     Cone(
-                        bottom_radius=eff_d / 2.0 + 0.55,
-                        top_radius=eff_d / 2.0,
+                        bottom_radius=hole_r + 0.55,
+                        top_radius=hole_r,
                         height=0.65,
                         align=(Align.CENTER, Align.CENTER, Align.MIN),
                         mode=Mode.SUBTRACT,
                     )
-                # Through bolt clearance bore in the top flange.
-                with Locations((hx, 0.0, eff_depth - 0.1)):
+                # Through bolt clearance bore in the plastic over the insert.
+                with Locations((hx, 0.0, hole_top - 0.1)):
                     Cylinder(
-                        radius=bolt_clear / 2.0,
-                        height=lay.total_h - eff_depth + 0.7,
+                        radius=lay.bolt_clear / 2.0,
+                        height=lay.total_h - hole_top + 0.7,
                         align=(Align.CENTER, Align.CENTER, Align.MIN),
                         mode=Mode.SUBTRACT,
                     )
@@ -788,7 +996,7 @@ def create_tslot_nut(params: TSlotNutParams) -> Part:
 
 
 def preview_tslot_nut(params: TSlotNutParams) -> Compound | Part:
-    """Context T-slot extrusion bar (plus captive metal nut in its pocket when applicable)."""
+    """Context T-slot extrusion bar, plus the captive metal nut or heat-set insert in its pocket."""
     profile = params.profile
     lay = _layout(params)
     g = compute_slot_geometry(profile)
@@ -801,10 +1009,14 @@ def preview_tslot_nut(params: TSlotNutParams) -> Compound | Part:
     ref_bar = Pos(0, 0, z_ext_center) * Rot(0, 90, 0) * reference_extrusion(profile, bar_len)
     ref_bar.label = "Reference Extrusion"
 
-    if params.nut.fastener_type not in ("hex_nut", "square_nut"):
+    if params.nut.fastener_type == "printed_thread":
         return ref_bar
-
     shapes: list[Part | Solid] = [ref_bar]
+    if params.nut.fastener_type == "heat_set_insert":
+        for hx in lay.hole_xs:
+            shapes.append(Pos(hx, 0, lay.insert_z) * reference_insert(lay.insert))
+        return Compound(children=shapes)
+
     for idx, hx in enumerate(lay.hole_xs):
         with BuildPart() as ref_nut_b:
             with BuildSketch(Plane.XY.offset(0.1)):
