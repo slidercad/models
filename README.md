@@ -23,6 +23,7 @@ The official model library for [SliderCAD](https://slidercad.com): parametric pa
 | [T-Slot Joining Plate](tslot_joining_plate/) | Flat straight, L, T or cross plate for joining T-slot extrusions |
 | [T-Slot Nut](tslot_nut/) | Slide-in or drop-in T-nut with captive nut, heat-set insert, or printed thread |
 | [T-Slot Panel Mount Block](tslot_panel_mount_block/) | Holds a panel flush with a T-slot frame using a quarter-turn lug |
+| [T-Slot Tube & Box Mount](tslot_tube_box_mount/) | Holds a round tube, power brick or small enclosure on a T-slot extrusion |
 | [T-Slot Utility Hook](tslot_hook/) | Quarter-turn or bolted hook for hanging cables, hoses and tools from an extrusion |
 
 ### Shared Components

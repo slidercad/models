@@ -1,0 +1,65 @@
+{
+  "tags": [
+    "T-Slot",
+    "Clamp",
+    "Mount"
+  ],
+  "base": {
+    "label": "Quarter-Turn Tube Clamp (25 mm)",
+    "description": "Support-free 2-piece quarter-turn snap-in ring for a 25 mm tube or hose parallel to the extrusion"
+  },
+  "presets": {
+    "bolted_tube_clamp": {
+      "label": "Bolted Pinch Tube Clamp (25 mm)",
+      "description": "Bolted split clamp with M4 pinch screw and captive hex nut for securely clamping a 25 mm rod or pipe",
+      "params": {
+        "mount": {
+          "mount_type": "bolted"
+        },
+        "clamp": {
+          "retention": "bolted"
+        }
+      }
+    },
+    "perpendicular_tube": {
+      "label": "Perpendicular Tube Clamp (20 mm)",
+      "description": "Quarter-turn snap-in clamp holding a 20 mm rod perpendicular across the T-slot extrusion",
+      "params": {
+        "mount": {
+          "orientation": "perpendicular"
+        },
+        "clamp": {
+          "tube_diameter": 20.0
+        }
+      }
+    },
+    "power_brick_mount": {
+      "label": "Power Brick Cradle (50 × 30 mm)",
+      "description": "Bolted rectangular cradle with a front keeper strap for mounting a power supply brick or controller",
+      "params": {
+        "mount": {
+          "mount_type": "bolted"
+        },
+        "clamp": {
+          "shape": "rectangular",
+          "retention": "bolted",
+          "brick_width": 50.0,
+          "brick_depth": 30.0,
+          "clamp_width": 22.0
+        }
+      }
+    },
+    "snap_brick_mount": {
+      "label": "Snap-In Brick Holder (45 × 25 mm)",
+      "description": "Quarter-turn U-cradle with front snap lips for holding a small enclosure or hub",
+      "params": {
+        "clamp": {
+          "shape": "rectangular",
+          "retention": "snap_in",
+          "brick_width": 45.0,
+          "brick_depth": 25.0
+        }
+      }
+    }
+  }
+}
