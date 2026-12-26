@@ -14,7 +14,7 @@
       "params": {
         "mount": {
           "mount_type": "bolted",
-          "base_height": 46.0
+          "base_height": 48.0
         },
         "hook": {
           "reach": 45.0,

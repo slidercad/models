@@ -195,7 +195,9 @@ class TSlotHookParams:
         hide=("test_plug", "test_label", "dovetail_entry"),
         when={"mount.mount_type": "quarter_turn"},
     )
-    fastener: TSlotFastenerParams = group(TSlotFastenerParams, when={"mount.mount_type": "bolted"})
+    fastener: TSlotFastenerParams = group(
+        TSlotFastenerParams, params={"head_style": "flanged_button"}, when={"mount.mount_type": "bolted"}
+    )
     tabs: AlignmentTabParams = group(AlignmentTabParams, when={"mount.mount_type": "bolted"})
     hook: HookBodyParams = group(HookBodyParams)
 
