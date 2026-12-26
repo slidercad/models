@@ -18,6 +18,7 @@ The official model library for [SliderCAD](https://slidercad.com): parametric pa
 | [Shaft End Cap](shaft_end_cap/) | Push-on cap that stops spools sliding off a rod |
 | [Spacer](spacer/) | Straight, L, T and cross spacers for drawers and enclosures |
 | [T-Slot Corner Gusset](tslot_gusset/) | 90° bracket for joining two T-slot extrusions |
+| [T-Slot End Cap](tslot_end_cap/) | Friction-fit end cap for single and multi-unit T-slot extrusions |
 | [T-Slot Joining Plate](tslot_joining_plate/) | Flat straight, L, T or cross plate for joining T-slot extrusions |
 | [T-Slot Nut](tslot_nut/) | Slide-in or drop-in T-nut with captive nut, heat-set insert, or printed thread |
 | [T-Slot Panel Mount Block](tslot_panel_mount_block/) | Holds a panel flush with a T-slot frame using a quarter-turn lug |

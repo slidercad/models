@@ -1,0 +1,54 @@
+{
+  "tags": [
+    "T-Slot",
+    "End Cap"
+  ],
+  "base": {
+    "label": "1×1 Flush End Cap",
+    "description": "Friction-fit end cap for a single 1×1 extrusion with crush ribs and a chamfered face"
+  },
+  "presets": {
+    "double_1x2": {
+      "label": "1×2 Double End Cap",
+      "description": "Friction-fit end cap for 1×2 double extrusions such as 1530, 2040 or 4080",
+      "params": {
+        "cap": {
+          "units_x": 2,
+          "units_y": 1
+        }
+      }
+    },
+    "quad_2x2": {
+      "label": "2×2 Heavy End Cap",
+      "description": "Friction-fit end cap for 2×2 extrusions such as 1530×2, 4040×2 or 8080",
+      "params": {
+        "cap": {
+          "units_x": 2,
+          "units_y": 2
+        }
+      }
+    },
+    "cable_passthrough": {
+      "label": "1×1 Cable Pass-Through",
+      "description": "End cap with a chamfered center opening for routing wires through the extrusion bore",
+      "params": {
+        "pass_through": {
+          "style": "round",
+          "hole_diameter": 10.0
+        }
+      }
+    },
+    "bolted_end_cap": {
+      "label": "1×1 End-Tap Bolted Cap",
+      "description": "Thicker end cap with a countersunk center bolt hole for screwing into an end-tapped extrusion",
+      "params": {
+        "cap": {
+          "cap_thickness": 6.5
+        },
+        "pass_through": {
+          "style": "bolt"
+        }
+      }
+    }
+  }
+}
