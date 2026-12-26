@@ -60,10 +60,11 @@ _DROP_IN_FIT_WALL = 1.15  # a bolt size is offered for drop-in from here up
 _DROP_IN_MIN_WALL = 0.9  # fit settings may thin a drop-in wall down to here
 _SLIDE_IN_FIT_WALL = 0.9
 _SLIDE_IN_MIN_WALL = 0.45  # one printed line
-# A captive nut or insert sits where the sloped walls leave this beside it, over its whole height: more than
-# one line, and enough for an insert's knurls, which are pressed in hot.
-_BESIDE = 0.6
+# An insert sits where the sloped walls leave this beside its knurls, as it is pressed in hot. A captive nut only has
+# to clear the extrusion: its pocket may open through the slope, and the body holds it by the flats further up.
+_BESIDE_INSERT = 0.6
 _ROOF = 1.0  # over a captive nut or insert, towards the lips
+_SLIDE_IN_NUT_ROOF = 0.8  # less will do where a wide nut clamps it flat against both lips
 _DROP_IN_EXTRA_CLEARANCE = 0.15  # a drop-in body is this much narrower than the cavity, so it can turn
 
 # Sizes Auto steps down through when the profile's bolt does not fit. Inch profiles try 1/4" too.
@@ -197,13 +198,15 @@ class _Room:
     widest: float  # between the narrow sides: an insert's knurls, or the pocket
     across: float  # across the slot, where a drop-in nut turns a pocket's corners
     depth: float  # from where it sits up to the end of the hole
+    beside: float  # plastic it needs on each side where the sloped walls are closest
+    roof: float  # plastic it needs over it
     neck_wall: float  # wall the neck must leave around the hole for it to reach in there
 
 
 def _room(hardware: _Hardware, p: TSlotNutParams) -> _Room:
     if isinstance(hardware, HeatSetInsertParams):
         knurls = hardware.outer_diameter
-        return _Room(hardware.hole_diameter, knurls, knurls, hardware.length, hardware.min_wall)
+        return _Room(hardware.hole_diameter, knurls, knurls, hardware.length, _BESIDE_INSERT, _ROOF, hardware.min_wall)
     drop_in = p.nut.insertion == "drop_in"
     hole = hardware.width + p.fit.nut_clearance
     corners = hole * (math.sqrt(2.0) if hardware.shape == "square" else 2.0 / math.sqrt(3.0))
@@ -212,6 +215,8 @@ def _room(hardware: _Hardware, p: TSlotNutParams) -> _Room:
         widest=hole,
         across=corners if drop_in else hole,
         depth=hardware.height + p.fit.nut_clearance,
+        beside=0.0,
+        roof=_ROOF if drop_in else _SLIDE_IN_NUT_ROOF,
         # A drop-in nut pulls on the lips beside the neck, so the neck does not add to its roof.
         neck_wall=math.inf if drop_in else _SLIDE_IN_FIT_WALL,
     )
@@ -225,7 +230,7 @@ def _seat(room: _Room, p: TSlotNutParams) -> float | None:
     fit = p.fit
     g = compute_slot_geometry(p.profile)
     extra = _DROP_IN_EXTRA_CLEARANCE if p.nut.insertion == "drop_in" else 0.0
-    width = max(room.across, room.widest + extra) + 2.0 * _BESIDE
+    width = max(room.across, room.widest + extra) + 2.0 * room.beside
     seat = height_to_clear(p.profile, width, floor_clearance=fit.floor_clearance, cavity_clearance=fit.cavity_clearance)
     if seat is None:
         return None
@@ -239,7 +244,7 @@ def _seat(room: _Room, p: TSlotNutParams) -> float | None:
 def _ceiling(room: _Room, p: TSlotNutParams) -> float:
     """The height above the floor face that the hole and the plastic over it may reach."""
     body_h, neck_h = _heights(p)
-    needed = max(room.widest + 2.0 * _BESIDE, room.hole + 2.0 * room.neck_wall)
+    needed = max(room.widest + 2.0 * room.beside, room.hole + 2.0 * room.neck_wall)
     return body_h + neck_h if _neck_width(p) >= needed - 1e-6 else body_h
 
 
@@ -253,12 +258,12 @@ def _hardware_problem(hardware: _Hardware, screw: MachineScrewParams, p: TSlotNu
             return f"A {hardware.shape} nut, not {shape}"
     room = _room(hardware, p)
     too_wide = "Too wide to drop through this slot" if p.nut.insertion == "drop_in" else "Too wide for this slot"
-    if _body_width(p) < max(room.hole + 2.0 * wall, room.widest + 2.0 * _BESIDE) - 1e-6:
+    if _body_width(p) < max(room.hole + 2.0 * wall, room.widest + 2.0 * room.beside) - 1e-6:
         return too_wide
     seat = _seat(room, p)
     if seat is None:
         return too_wide
-    if seat + room.depth + _ROOF > _ceiling(room, p) + 1e-4:
+    if seat + room.depth + room.roof > _ceiling(room, p) + 1e-4:
         return "Too deep for this slot"
     return None
 

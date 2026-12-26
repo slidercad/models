@@ -4,12 +4,12 @@ Printable slide-in or drop-in T-nut that holds a **jam nut**, the thin hex nut a
 
 ## What to Buy
 
-Pick your extrusion and read **Bolt Size** and **Nut**: Auto shows what fits. On 15 series that is a `1/4"-20` bolt and a `1/4"` jam nut (`7/16"` across the flats, `5/32"` thick), not the slot's usual `5/16"`, whose nut does not fit whole.
+Pick your extrusion and read **Bolt Size** and **Nut**: Auto shows what fits. On 15 series that is the usual `5/16"-18` bolt with a `5/16"` jam nut (`1/2"` across the flats, `3/16"` thick). 80/20 1515 has a narrower slot floor and takes a `1/4"-20` bolt with a `1/4"` jam nut (`7/16"` across, `5/32"` thick). Smaller slots often take a smaller bolt than usual too.
 
 ## Uses
 
 - **Captive jam nut**: the default. The nut is pushed in from the floor side, and the bolt pulls it up against a solid roof.
-- **Square or full hex nut**: **Thread Style**. Their `1/4"` sizes are too thick for 15 series, so Auto takes an M6 there, or an M5 for a full hex nut on 80/20 1515.
+- **Square or full hex nut**: **Thread Style**. A full nut is thicker, so Auto usually takes a smaller bolt: `1/4"` on 15 series and M6 on 80/20 1515.
 - **Brass insert**: **heat_set_insert** is melted in from the floor side, so tightening pulls the brass body against solid plastic.
 - **No hardware**: **printed_thread** prints an ISO 60° internal thread for light-duty prototyping or plastic screws.
 - **Multi-hole bar**: raise **Hole Count** on a **slide_in** nut to build a 2- or 3-hole bar for corner brackets and joining plates.
