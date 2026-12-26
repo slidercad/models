@@ -1,0 +1,359 @@
+{
+  "preferred": "m5_jam",
+  "tags": [
+    "Fastener",
+    "Nut"
+  ],
+  "presets": {
+    "m2_jam": {
+      "label": "M2 Jam",
+      "description": "Jam (thin) nut, DIN 439 / ISO 4035",
+      "params": {
+        "thread_diameter": 2.0,
+        "shape": "hex",
+        "width": 4.0,
+        "height": 1.2
+      }
+    },
+    "m2_hex": {
+      "label": "M2 Hex",
+      "description": "Full hex nut, DIN 934",
+      "params": {
+        "thread_diameter": 2.0,
+        "shape": "hex",
+        "width": 4.0,
+        "height": 1.6
+      }
+    },
+    "m2_square": {
+      "label": "M2 Square",
+      "description": "Thin square nut, DIN 562",
+      "params": {
+        "thread_diameter": 2.0,
+        "shape": "square",
+        "width": 4.0,
+        "height": 1.2
+      }
+    },
+    "m2_5_jam": {
+      "label": "M2.5 Jam",
+      "description": "Jam (thin) nut, DIN 439 / ISO 4035",
+      "params": {
+        "thread_diameter": 2.5,
+        "shape": "hex",
+        "width": 5.0,
+        "height": 1.6
+      }
+    },
+    "m2_5_hex": {
+      "label": "M2.5 Hex",
+      "description": "Full hex nut, DIN 934",
+      "params": {
+        "thread_diameter": 2.5,
+        "shape": "hex",
+        "width": 5.0,
+        "height": 2.0
+      }
+    },
+    "m2_5_square": {
+      "label": "M2.5 Square",
+      "description": "Thin square nut, DIN 562",
+      "params": {
+        "thread_diameter": 2.5,
+        "shape": "square",
+        "width": 5.0,
+        "height": 1.6
+      }
+    },
+    "m3_jam": {
+      "label": "M3 Jam",
+      "description": "Jam (thin) nut, DIN 439 / ISO 4035",
+      "params": {
+        "thread_diameter": 3.0,
+        "shape": "hex",
+        "width": 5.5,
+        "height": 1.8
+      }
+    },
+    "m3_hex": {
+      "label": "M3 Hex",
+      "description": "Full hex nut, DIN 934",
+      "params": {
+        "thread_diameter": 3.0,
+        "shape": "hex",
+        "width": 5.5,
+        "height": 2.4
+      }
+    },
+    "m3_square": {
+      "label": "M3 Square",
+      "description": "Thin square nut, DIN 562",
+      "params": {
+        "thread_diameter": 3.0,
+        "shape": "square",
+        "width": 5.5,
+        "height": 1.8
+      }
+    },
+    "m4_jam": {
+      "label": "M4 Jam",
+      "description": "Jam (thin) nut, DIN 439 / ISO 4035",
+      "params": {
+        "thread_diameter": 4.0,
+        "shape": "hex",
+        "width": 7.0,
+        "height": 2.2
+      }
+    },
+    "m4_hex": {
+      "label": "M4 Hex",
+      "description": "Full hex nut, DIN 934",
+      "params": {
+        "thread_diameter": 4.0,
+        "shape": "hex",
+        "width": 7.0,
+        "height": 3.2
+      }
+    },
+    "m4_square": {
+      "label": "M4 Square",
+      "description": "Thin square nut, DIN 562",
+      "params": {
+        "thread_diameter": 4.0,
+        "shape": "square",
+        "width": 7.0,
+        "height": 2.2
+      }
+    },
+    "m5_jam": {
+      "label": "M5 Jam",
+      "description": "Jam (thin) nut, DIN 439 / ISO 4035",
+      "params": {
+        "thread_diameter": 5.0,
+        "shape": "hex",
+        "width": 8.0,
+        "height": 2.7
+      }
+    },
+    "m5_hex": {
+      "label": "M5 Hex",
+      "description": "Full hex nut, DIN 934",
+      "params": {
+        "thread_diameter": 5.0,
+        "shape": "hex",
+        "width": 8.0,
+        "height": 4.0
+      }
+    },
+    "m5_square": {
+      "label": "M5 Square",
+      "description": "Thin square nut, DIN 562",
+      "params": {
+        "thread_diameter": 5.0,
+        "shape": "square",
+        "width": 8.0,
+        "height": 2.7
+      }
+    },
+    "m6_jam": {
+      "label": "M6 Jam",
+      "description": "Jam (thin) nut, DIN 439 / ISO 4035",
+      "params": {
+        "thread_diameter": 6.0,
+        "shape": "hex",
+        "width": 10.0,
+        "height": 3.2
+      }
+    },
+    "m6_hex": {
+      "label": "M6 Hex",
+      "description": "Full hex nut, DIN 934",
+      "params": {
+        "thread_diameter": 6.0,
+        "shape": "hex",
+        "width": 10.0,
+        "height": 5.0
+      }
+    },
+    "m6_square": {
+      "label": "M6 Square",
+      "description": "Thin square nut, DIN 562",
+      "params": {
+        "thread_diameter": 6.0,
+        "shape": "square",
+        "width": 10.0,
+        "height": 3.2
+      }
+    },
+    "m8_jam": {
+      "label": "M8 Jam",
+      "description": "Jam (thin) nut, DIN 439 / ISO 4035",
+      "params": {
+        "thread_diameter": 8.0,
+        "shape": "hex",
+        "width": 13.0,
+        "height": 4.0
+      }
+    },
+    "m8_hex": {
+      "label": "M8 Hex",
+      "description": "Full hex nut, DIN 934",
+      "params": {
+        "thread_diameter": 8.0,
+        "shape": "hex",
+        "width": 13.0,
+        "height": 6.5
+      }
+    },
+    "m8_square": {
+      "label": "M8 Square",
+      "description": "Thin square nut, DIN 562",
+      "params": {
+        "thread_diameter": 8.0,
+        "shape": "square",
+        "width": 13.0,
+        "height": 4.0
+      }
+    },
+    "m10_jam": {
+      "label": "M10 Jam",
+      "description": "Jam (thin) nut, DIN 439 (ISO 4035 is 16 across)",
+      "params": {
+        "thread_diameter": 10.0,
+        "shape": "hex",
+        "width": 17.0,
+        "height": 5.0
+      }
+    },
+    "m10_hex": {
+      "label": "M10 Hex",
+      "description": "Full hex nut, DIN 934",
+      "params": {
+        "thread_diameter": 10.0,
+        "shape": "hex",
+        "width": 17.0,
+        "height": 8.0
+      }
+    },
+    "m10_square": {
+      "label": "M10 Square",
+      "description": "Thin square nut, DIN 562",
+      "params": {
+        "thread_diameter": 10.0,
+        "shape": "square",
+        "width": 17.0,
+        "height": 5.0
+      }
+    },
+    "no4_hex": {
+      "label": "#4 Hex",
+      "description": "Full hex nut, ASME B18.6.3 machine screw nut",
+      "params": {
+        "thread_diameter": 2.84,
+        "shape": "hex",
+        "width": 6.35,
+        "height": 2.49
+      }
+    },
+    "no6_hex": {
+      "label": "#6 Hex",
+      "description": "Full hex nut, ASME B18.6.3 machine screw nut",
+      "params": {
+        "thread_diameter": 3.51,
+        "shape": "hex",
+        "width": 7.94,
+        "height": 2.9
+      }
+    },
+    "no8_hex": {
+      "label": "#8 Hex",
+      "description": "Full hex nut, ASME B18.6.3 machine screw nut",
+      "params": {
+        "thread_diameter": 4.17,
+        "shape": "hex",
+        "width": 8.73,
+        "height": 3.3
+      }
+    },
+    "no10_hex": {
+      "label": "#10 Hex",
+      "description": "Full hex nut, ASME B18.6.3 machine screw nut",
+      "params": {
+        "thread_diameter": 4.83,
+        "shape": "hex",
+        "width": 9.53,
+        "height": 3.3
+      }
+    },
+    "no12_hex": {
+      "label": "#12 Hex",
+      "description": "Full hex nut, ASME B18.6.3 machine screw nut",
+      "params": {
+        "thread_diameter": 5.49,
+        "shape": "hex",
+        "width": 11.11,
+        "height": 4.09
+      }
+    },
+    "1_4in_jam": {
+      "label": "1/4\" Jam",
+      "description": "Jam (thin) nut, ASME B18.2.2",
+      "params": {
+        "thread_diameter": 6.35,
+        "shape": "hex",
+        "width": 11.11,
+        "height": 3.97
+      }
+    },
+    "1_4in_hex": {
+      "label": "1/4\" Hex",
+      "description": "Full hex nut, ASME B18.2.2",
+      "params": {
+        "thread_diameter": 6.35,
+        "shape": "hex",
+        "width": 11.11,
+        "height": 5.56
+      }
+    },
+    "1_4in_square": {
+      "label": "1/4\" Square",
+      "description": "Square nut, ASME B18.2.2",
+      "params": {
+        "thread_diameter": 6.35,
+        "shape": "square",
+        "width": 11.11,
+        "height": 5.56
+      }
+    },
+    "5_16in_jam": {
+      "label": "5/16\" Jam",
+      "description": "Jam (thin) nut, ASME B18.2.2",
+      "params": {
+        "thread_diameter": 7.94,
+        "shape": "hex",
+        "width": 12.7,
+        "height": 4.76
+      }
+    },
+    "5_16in_hex": {
+      "label": "5/16\" Hex",
+      "description": "Full hex nut, ASME B18.2.2",
+      "params": {
+        "thread_diameter": 7.94,
+        "shape": "hex",
+        "width": 12.7,
+        "height": 6.75
+      }
+    },
+    "5_16in_square": {
+      "label": "5/16\" Square",
+      "description": "Square nut, ASME B18.2.2",
+      "params": {
+        "thread_diameter": 7.94,
+        "shape": "square",
+        "width": 14.29,
+        "height": 6.75
+      }
+    }
+  }
+}

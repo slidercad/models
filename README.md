@@ -50,6 +50,7 @@ A spec holds the size of something real that a model has to fit. If what you hav
 | [Heat-Set Insert](specs/heat_set_insert/) | Sizes of brass threaded inserts and the holes they go in |
 | [Machine Screw](specs/machine_screw/) | Thread, pilot and head dimensions for metric and inch machine screws |
 | [Magnet Disc](specs/magnet_disc/) | Sizes of round magnets |
+| [Nut](specs/nut/) | Sizes of jam, hex and square nuts |
 | [T-Slot Profile](specs/tslot_profile/) | Slot dimensions and usual bolt size of common T-slot extrusions |
 
 ### Shared Helpers

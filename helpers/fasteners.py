@@ -1,4 +1,4 @@
-"""Bolt, nut and insert sizes, and cutters for fastener holes and printed threads."""
+"""Bolt heads, the listed nuts and inserts, and cutters for fastener holes and printed threads."""
 
 from __future__ import annotations
 
@@ -33,6 +33,7 @@ from slidercad import group, load_preset, param
 
 from specs.heat_set_insert import HeatSetInsertParams
 from specs.machine_screw import MachineScrewParams
+from specs.nut import NutParams
 
 HeadStyle = Literal["through", "counterbore", "flanged_button", "countersunk"]
 
@@ -67,6 +68,17 @@ _RUTHEX_PRESETS: tuple[str, ...] = (
     "ruthex_1_4in",
     "ruthex_5_16in",
 )
+
+NutKind = Literal["jam", "hex", "square"]
+
+_NUT_THREADS: tuple[str, ...] = ("m2", "m2_5", "m3", "m4", "m5", "m6", "m8", "m10", "1_4in", "5_16in")
+# The threads with a nut of each kind in the library's Nut spec; #4 to #12 only come as full hex nuts.
+_NUT_SIZES: dict[NutKind, tuple[str, ...]] = {
+    "jam": _NUT_THREADS,
+    "hex": (*_NUT_THREADS, "no4", "no6", "no8", "no10", "no12"),
+    "square": _NUT_THREADS,
+}
+
 
 # Standard DIN 934 / ASME B18.2.2 hex nut (across_flats_mm, thickness_mm) keyed by nominal major diameter (mm).
 HEX_NUT_SPECS: dict[float, tuple[float, float]] = {
@@ -126,10 +138,22 @@ def ruthex_inserts() -> dict[str, HeatSetInsertParams]:
     return {key: load_preset(HeatSetInsertParams, key) for key in _RUTHEX_PRESETS}
 
 
-def takes_screw(insert: HeatSetInsertParams, screw: MachineScrewParams) -> bool:
-    """Whether ``insert`` has the thread of ``screw``."""
+@cache
+def listed_nuts(kind: NutKind) -> dict[str, NutParams]:
+    """The library's nuts of one kind by preset key, read from the spec once."""
+    keys = (f"{size}_{kind}" for size in _NUT_SIZES[kind])
+    return {key: load_preset(NutParams, key) for key in keys}
+
+
+def listed_nut(screw: MachineScrewParams, kind: NutKind) -> NutParams | None:
+    """The library's nut of ``kind`` for ``screw``, if it lists one."""
+    return next((nut for nut in listed_nuts(kind).values() if takes_screw(nut, screw)), None)
+
+
+def takes_screw(hardware: NutParams | HeatSetInsertParams, screw: MachineScrewParams) -> bool:
+    """Whether the nut or insert has the thread of ``screw``."""
     # Tight, as M8 and 5/16" are only 0.06 mm apart.
-    return abs(insert.thread_diameter - screw.major_diameter) < 0.02
+    return abs(hardware.thread_diameter - screw.major_diameter) < 0.02
 
 
 def reference_insert(insert: HeatSetInsertParams) -> Solid:

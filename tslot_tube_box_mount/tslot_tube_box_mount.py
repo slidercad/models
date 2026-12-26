@@ -49,15 +49,10 @@ from components.tslot_quarter_turn_lug import (
     min_z_top_for_vertical_dovetail,
     orient_lug_for_print,
 )
-from helpers.fasteners import (
-    ResolvedFastener,
-    countersink_depth,
-    create_fastener_cutout,
-    resolve_fastener,
-    resolve_hex_nut,
-)
+from helpers.fasteners import ResolvedFastener, countersink_depth, create_fastener_cutout, listed_nut, resolve_fastener
 from helpers.tslot import AlignmentTabParams, TSlotFastenerParams, create_alignment_tab
 from specs.machine_screw import MachineScrewParams
+from specs.nut import NutParams
 from specs.tslot_profile import TSlotProfileParams
 
 MODEL_NAME: str = "T-Slot Tube & Box Mount"
@@ -74,10 +69,19 @@ def _pinch_screw_compatible(screw: MachineScrewParams, p: TSlotTubeBoxMountParam
         return "Too small for a structural clamp screw"
     if screw.major_diameter > 8.0:
         return "Too large for clamp ears"
-    af, _ = resolve_hex_nut(screw)
-    if af + 4.0 > p.clamp.clamp_width:
-        return f"Hex nut ({af:g} mm) too wide for {p.clamp.clamp_width:g} mm clamp width"
+    nut = listed_nut(screw, "hex")
+    if nut is None:
+        return "No hex nut listed for this bolt"
+    if nut.width + 4.0 > p.clamp.clamp_width:
+        return f"Hex nut ({nut.width:g} mm) too wide for {p.clamp.clamp_width:g} mm clamp width"
     return None
+
+
+def _pinch_nut(screw: MachineScrewParams) -> NutParams:
+    nut = listed_nut(screw, "hex")
+    if nut is None:
+        raise ValueError("No hex nut listed for this bolt. Pick another Clamp Screw.")
+    return nut
 
 
 def _has_multi_part(p: TSlotTubeBoxMountParams) -> bool:
@@ -318,7 +322,8 @@ def _layout(params: TSlotTubeBoxMountParams) -> _Layout:
     min_w_for_pinch = 12.0
     min_base_for_nut = 0.0
     if clamp.retention == "bolted":
-        pinch_af, pinch_nut_h = resolve_hex_nut(clamp.clamp_screw)
+        pinch_nut = _pinch_nut(clamp.clamp_screw)
+        pinch_af, pinch_nut_h = pinch_nut.width, pinch_nut.height
         pinch_head_d = (
             clamp.clamp_screw.socket.diameter + 0.8
             if clamp.clamp_screw.socket is not None
@@ -513,14 +518,14 @@ def _build_clamp_body(params: TSlotTubeBoxMountParams, lay: _Layout) -> Part:
             x_c = lay.base_t + r_in
             gap = clamp.pinch_gap
             screw = clamp.clamp_screw
-            nut_af, nut_h = resolve_hex_nut(screw)
+            nut = _pinch_nut(screw)
             head_d = screw.socket.diameter + 0.8 if screw.socket is not None else screw.major_diameter * 1.75 + 0.8
             head_h = screw.socket.height + 0.5 if screw.socket is not None else screw.major_diameter + 0.5
             bolt_clear = (
                 screw.clearance_diameter if screw.clearance_diameter is not None else screw.major_diameter + 0.4
             )
 
-            ear_t = max(wall + 1.0, nut_h + 2.5, head_h + 2.2)
+            ear_t = max(wall + 1.0, nut.height + 2.5, head_h + 2.2)
             y_pinch = lay.pinch_y
             y_ear_end = y_pinch + lay.pinch_ear_len * 0.48
             x_ear_front = x_c + gap / 2.0 + ear_t
@@ -571,8 +576,8 @@ def _build_clamp_body(params: TSlotTubeBoxMountParams, lay: _Layout) -> Part:
                     align=(Align.CENTER, Align.CENTER, Align.MIN),
                     mode=Mode.SUBTRACT,
                 )
-            pocket_af = nut_af + 0.3
-            pocket_depth = min(nut_h + 0.4, x_c - gap / 2.0 - x_ear_back - 2.2)
+            pocket_af = nut.width + 0.3
+            pocket_depth = min(nut.height + 0.4, x_c - gap / 2.0 - x_ear_back - 2.2)
             # Open the pocket all the way to X=0 so the nut still goes in where a small tube puts the ear beside the base.
             with BuildSketch(Plane.YZ.offset(-0.5)):
                 with Locations((y_pinch, z_mid)):
@@ -594,8 +599,7 @@ def _build_clamp_body(params: TSlotTubeBoxMountParams, lay: _Layout) -> Part:
                 if clamp.retention == "bolted":
                     # Flanged front ears for bolting the keeper strap.
                     screw = clamp.clamp_screw
-                    _, nut_h = resolve_hex_nut(screw)
-                    ear_x = max(wall + 2.5, nut_h + 3.0)
+                    ear_x = max(wall + 2.5, _pinch_nut(screw).height + 3.0)
                     ear_span_y = 2.0 * lay.strap_bolt_y + lay.strap_ear_w
                     with Locations((x_front - ear_x / 2.0, 0.0)):
                         Rectangle(ear_x, ear_span_y)
@@ -636,15 +640,15 @@ def _build_clamp_body(params: TSlotTubeBoxMountParams, lay: _Layout) -> Part:
             # Bolt holes and rear captive hex nut pockets in the two front ears.
             if clamp.retention == "bolted":
                 screw = clamp.clamp_screw
-                nut_af, nut_h = resolve_hex_nut(screw)
+                nut = _pinch_nut(screw)
                 bolt_clear = (
                     screw.clearance_diameter if screw.clearance_diameter is not None else screw.major_diameter + 0.4
                 )
-                ear_x = max(wall + 2.5, nut_h + 3.0)
+                ear_x = max(wall + 2.5, nut.height + 3.0)
                 x_ear_back = x_front - ear_x
                 z_mid = lay.clamp_w / 2.0
-                pocket_af = nut_af + 0.3
-                pocket_d = min(nut_h + 0.4, ear_x - 2.2)
+                pocket_af = nut.width + 0.3
+                pocket_d = min(nut.height + 0.4, ear_x - 2.2)
 
                 for sign in (-1.0, 1.0):
                     by = sign * lay.strap_bolt_y
