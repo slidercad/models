@@ -54,6 +54,77 @@ HEAT_SET_SPECS: dict[str, tuple[float, float, float]] = {
     "5/16-18": (9.9, 12.7, 8.4),
 }
 
+# Standard DIN 934 / ASME B18.2.2 hex nut (across_flats_mm, thickness_mm) keyed by nominal major diameter (mm).
+HEX_NUT_SPECS: dict[float, tuple[float, float]] = {
+    2.0: (4.0, 1.6),
+    2.5: (5.0, 2.0),
+    2.84: (6.35, 2.49),
+    3.0: (5.5, 2.4),
+    3.51: (7.94, 2.90),
+    4.0: (7.0, 3.2),
+    4.17: (8.73, 3.30),
+    4.83: (9.53, 3.30),
+    5.0: (8.0, 4.0),
+    5.49: (11.11, 4.09),
+    6.0: (10.0, 5.0),
+    6.35: (11.11, 5.56),
+    7.94: (12.70, 6.75),
+    8.0: (13.0, 6.5),
+    10.0: (17.0, 8.0),
+}
+
+# Standard DIN 562 (thin metric) / ASME B18.2.2 (inch) square nut (across_flats_mm, thickness_mm).
+SQUARE_NUT_SPECS: dict[float, tuple[float, float]] = {
+    2.0: (4.0, 1.2),
+    2.5: (5.0, 1.6),
+    3.0: (5.5, 1.8),
+    4.0: (7.0, 2.2),
+    5.0: (8.0, 2.7),
+    6.0: (10.0, 3.2),
+    6.35: (11.11, 5.56),
+    7.94: (12.70, 6.75),
+    8.0: (13.0, 4.0),
+    10.0: (17.0, 5.0),
+}
+
+_HEAT_SET_BY_MAJOR: dict[float, tuple[float, float, float]] = {
+    3.0: HEAT_SET_SPECS["M3"],
+    4.0: HEAT_SET_SPECS["M4"],
+    5.0: HEAT_SET_SPECS["M5"],
+    6.0: HEAT_SET_SPECS["M6"],
+    6.35: HEAT_SET_SPECS["1/4-20"],
+    7.94: HEAT_SET_SPECS["5/16-18"],
+    8.0: (9.9, 12.7, 8.5),
+}
+
+
+def resolve_hex_nut(screw: MachineScrewParams) -> tuple[float, float]:
+    """Return ``(across_flats, thickness)`` in mm for a standard hex nut matching ``screw``."""
+    d = screw.major_diameter
+    for nom_d, spec in HEX_NUT_SPECS.items():
+        if abs(d - nom_d) <= 0.08:
+            return spec
+    return (round(d * 1.65, 1), round(d * 0.8, 1))
+
+
+def resolve_square_nut(screw: MachineScrewParams) -> tuple[float, float]:
+    """Return ``(across_flats, thickness)`` in mm for a standard thin square nut matching ``screw``."""
+    d = screw.major_diameter
+    for nom_d, spec in SQUARE_NUT_SPECS.items():
+        if abs(d - nom_d) <= 0.08:
+            return spec
+    return (round(d * 1.65, 1), round(d * 0.55, 1))
+
+
+def resolve_heat_set_for_screw(screw: MachineScrewParams) -> tuple[float, float, float]:
+    """Return ``(hole_diameter, insert_depth, bolt_clearance)`` for a brass heat-set insert matching ``screw``."""
+    d = screw.major_diameter
+    for nom_d, spec in _HEAT_SET_BY_MAJOR.items():
+        if abs(d - nom_d) <= 0.08:
+            return spec
+    clear = screw.clearance_diameter if screw.clearance_diameter is not None else round(d + 0.4, 2)
+    return (round(d * 1.32, 1), round(max(4.0, d * 1.6), 1), clear)
+
 
 def _head_compatible(screw: MachineScrewParams, p: Any) -> str | None:
     fastener = getattr(p, "fastener", None)
