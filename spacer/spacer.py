@@ -11,7 +11,7 @@ from slidercad import group, param, param_list
 class SpacerCutout:
     """One notch, pocket or hole in a leg of the spacer."""
 
-    leg: Literal["x", "y"] = param("x", description="Which leg to cut")
+    leg: Literal["x", "y"] = param("x", description="Which leg to cut; a straight spacer has only the one")
     align: Literal["start", "center", "end"] = param(
         "start", description="Where to measure from along the leg; on a corner piece, start is the corner end"
     )
@@ -67,19 +67,79 @@ class SpacerCutout:
     )
 
 
+def _min_leg_length(other_length: float) -> float:
+    """A leg can be left out only while the other one is there."""
+    return 0.0 if other_length > 0 else 1.0
+
+
+def _legs(core: "CoreParams") -> tuple[float, float]:
+    """The lengths of the legs that are built; 0 for one that is left out.
+
+    A leg no longer than the other is wide does not stick out past it. When neither does, the longer one stays.
+    """
+    lx = max(0.0, core.leg_x_length)
+    ly = max(0.0, core.leg_y_length)
+    x_hidden = lx <= core.leg_y_width
+    y_hidden = ly <= core.leg_x_width
+    if lx > 0 and ly > 0 and (x_hidden or y_hidden):
+        if x_hidden and (not y_hidden or ly >= lx):
+            lx = 0.0
+        else:
+            ly = 0.0
+    return lx, ly
+
+
+def _align_position(align: str, max_pos: float, leg_name: str) -> float:
+    """Where a leg starts along the other one before its offset."""
+    mode = align.strip().lower()
+    if mode == "start":
+        return 0.0
+    if mode == "center":
+        return max_pos / 2.0
+    if mode == "end":
+        return max_pos
+    raise ValueError(f"Invalid {leg_name}_align '{align}'. Expected 'start', 'center', or 'end'.")
+
+
+def _offset_range(core: "CoreParams", align: str, leg_name: str) -> tuple[float, float]:
+    """The offsets that still move a leg: it slides no further than the ends of the other one."""
+    lx, ly = _legs(core)
+    if lx <= 0 or ly <= 0:
+        return -350.0, 350.0  # A straight spacer ignores the offsets.
+    max_pos = lx - core.leg_y_width if leg_name == "leg_y" else ly - core.leg_x_width
+    base = _align_position(align, max_pos, leg_name)
+    return -base, max_pos - base
+
+
+def _leg_position(core: "CoreParams", align: str, offset: float, leg_name: str) -> float:
+    """Where a leg of a two-leg spacer starts along the other one."""
+    low, high = _offset_range(core, align, leg_name)
+    return max(low, min(offset, high)) - low
+
+
 @dataclass
 class CoreParams:
     """Size of the spacer and its two legs."""
 
     height: float = param(56.0, description="How tall the spacer stands", unit="mm", min=2.0, max=150.0, step=1.0)
     leg_x_length: float = param(
-        0.0, description="Length along the X wall; 0 leaves this leg out", unit="mm", min=0.0, max=350.0, step=1.0
+        0.0,
+        description="Length along the X wall; 0 leaves this leg out",
+        unit="mm",
+        min=lambda p: _min_leg_length(p.core.leg_y_length),
+        max=350.0,
+        step=1.0,
     )
     leg_x_width: float = param(
         15.0, description="Width of the gap this leg fills", unit="mm", min=3.0, max=80.0, step=0.5
     )
     leg_y_length: float = param(
-        238.0, description="Length along the Y wall; 0 leaves this leg out", unit="mm", min=0.0, max=350.0, step=1.0
+        238.0,
+        description="Length along the Y wall; 0 leaves this leg out",
+        unit="mm",
+        min=lambda p: _min_leg_length(p.core.leg_x_length),
+        max=350.0,
+        step=1.0,
     )
     leg_y_width: float = param(
         15.0, description="Width of the gap this leg fills", unit="mm", min=3.0, max=80.0, step=0.5
@@ -95,11 +155,23 @@ class JunctionParams:
     leg_y_align: Literal["start", "center", "end"] = param(
         "start", description="Where Leg Y joins Leg X; center makes a T"
     )
-    leg_y_offset: float = param(0.0, description="Moves Leg Y along Leg X from that position", unit="mm")
+    leg_y_offset: float = param(
+        0.0,
+        description="Moves Leg Y along Leg X from that position",
+        unit="mm",
+        min=lambda p: _offset_range(p.core, p.junction.leg_y_align, "leg_y")[0],
+        max=lambda p: _offset_range(p.core, p.junction.leg_y_align, "leg_y")[1],
+    )
     leg_x_align: Literal["start", "center", "end"] = param(
         "start", description="Where Leg X joins Leg Y; center makes a T"
     )
-    leg_x_offset: float = param(0.0, description="Moves Leg X along Leg Y from that position", unit="mm")
+    leg_x_offset: float = param(
+        0.0,
+        description="Moves Leg X along Leg Y from that position",
+        unit="mm",
+        min=lambda p: _offset_range(p.core, p.junction.leg_x_align, "leg_x")[0],
+        max=lambda p: _offset_range(p.core, p.junction.leg_x_align, "leg_x")[1],
+    )
 
 
 @dataclass
@@ -203,20 +275,14 @@ def _apply_cutout(
 ) -> None:
     """Subtract a single SpacerCutout inside an active BuildPart context."""
     leg = cutout.leg.strip().lower()
-    if leg == "x":
-        if lx <= 0:
-            raise ValueError("Cannot apply cutout to leg 'x' when leg_x_length is 0.")
-        leg_len = lx
-        leg_w = wx
-        leg_base = y0
-    elif leg == "y":
-        if ly <= 0:
-            raise ValueError("Cannot apply cutout to leg 'y' when leg_y_length is 0.")
-        leg_len = ly
-        leg_w = wy
-        leg_base = x0
-    else:
+    if leg not in ("x", "y"):
         raise ValueError(f"Invalid cutout leg '{cutout.leg}'. Expected 'x' or 'y'.")
+    # A straight spacer has one leg, so every cutout goes on it.
+    if lx <= 0:
+        leg = "y"
+    elif ly <= 0:
+        leg = "x"
+    leg_len, leg_w, leg_base = (lx, wx, y0) if leg == "x" else (ly, wy, x0)
 
     if cutout.length <= 0:
         raise ValueError(f"Cutout length must be positive: got {cutout.length}")
@@ -436,28 +502,6 @@ def _apply_cutout(
     extrude(sk_cut.sketch, amount=extrude_amount, mode=Mode.SUBTRACT)
 
 
-def _resolve_leg_position(align: str, offset: float, span: float, width: float, leg_name: str) -> float:
-    """Resolve a leg's junction position along the perpendicular leg from align + offset."""
-    max_pos = span - width
-    mode = align.strip().lower()
-    if mode == "start":
-        base = 0.0
-    elif mode == "center":
-        base = max_pos / 2.0
-    elif mode == "end":
-        base = max_pos
-    else:
-        raise ValueError(f"Invalid {leg_name}_align '{align}'. Expected 'start', 'center', or 'end'.")
-
-    pos = base + offset
-    if pos < -1e-6 or pos > max_pos + 1e-6:
-        raise ValueError(
-            f"Resolved {leg_name} position ({pos:.2f}mm from align='{align}', offset={offset}mm) "
-            f"must be between 0 and {max_pos:.2f}mm."
-        )
-    return max(0.0, min(pos, max_pos))
-
-
 def create_spacer(params: SpacerParams) -> Solid:
     """Build the spacer: straight with one leg, or an L, T or cross with two."""
     core = params.core
@@ -467,9 +511,8 @@ def create_spacer(params: SpacerParams) -> Solid:
     notch = params.finger_notch
     cutouts = params.cutouts
 
-    lx = max(0.0, core.leg_x_length)
+    lx, ly = _legs(core)
     wx = core.leg_x_width
-    ly = max(0.0, core.leg_y_length)
     wy = core.leg_y_width
     h = core.height
 
@@ -486,12 +529,8 @@ def create_spacer(params: SpacerParams) -> Solid:
     if is_junction:
         if wx <= 0 or wy <= 0:
             raise ValueError(f"Both leg widths must be positive: got leg_x_width={wx}, leg_y_width={wy}")
-        if lx <= wy:
-            raise ValueError(f"leg_x_length ({lx}mm) must be strictly greater than leg_y_width ({wy}mm)")
-        if ly <= wx:
-            raise ValueError(f"leg_y_length ({ly}mm) must be strictly greater than leg_x_width ({wx}mm)")
-        x0 = _resolve_leg_position(junc.leg_y_align, junc.leg_y_offset, lx, wy, "leg_y")
-        y0 = _resolve_leg_position(junc.leg_x_align, junc.leg_x_offset, ly, wx, "leg_x")
+        x0 = _leg_position(core, junc.leg_y_align, junc.leg_y_offset, "leg_y")
+        y0 = _leg_position(core, junc.leg_x_align, junc.leg_x_offset, "leg_x")
     elif lx > 0 and wx <= 0:
         raise ValueError(f"leg_x_width must be positive: got {wx}")
     elif ly > 0 and wy <= 0:
@@ -502,6 +541,8 @@ def create_spacer(params: SpacerParams) -> Solid:
     r_inner = edges.inner_corner_radius if edges.inner_corner_radius is not None else edges.corner_radius
     r_end = edges.end_corner_radius
     r_top = edges.edge_radius
+    # The narrowest side of the piece, which limits the hollow and the top edge; a short leg can be it.
+    min_side = min(wx, wy) if is_junction else (min(lx, wx) if lx > 0 else min(ly, wy))
 
     with BuildPart() as builder:
         # Base 2D profile
@@ -531,8 +572,7 @@ def create_spacer(params: SpacerParams) -> Solid:
 
         # Hollow underside pocket (if enabled)
         if hollow.enabled and h > hollow.top_thickness + 1.0:
-            min_dim = min(wx, wy) if is_junction else (wx if lx > 0 else wy)
-            eff_wall = min(hollow.wall_thickness, min_dim / 2.0 - 0.5)
+            eff_wall = min(hollow.wall_thickness, min_side / 2.0 - 0.5)
             if eff_wall > 0.5:
                 with BuildSketch(Plane.XY) as sk_inner:
                     offset(sk.sketch, amount=-eff_wall)
@@ -600,8 +640,7 @@ def create_spacer(params: SpacerParams) -> Solid:
 
         # Top perimeter edge treatment (fillet or chamfer)
         if r_top > 0.05 and h > r_top:
-            min_edge = min(wx, wy) if is_junction else (wx if lx > 0 else wy)
-            max_er = min(h * 0.8, min_edge * 0.45)
+            max_er = min(h * 0.8, min_side * 0.45)
             if hollow.enabled:
                 max_er = min(max_er, hollow.wall_thickness * 0.8)
             er = min(r_top, max_er)
@@ -654,24 +693,24 @@ def create_spacer(params: SpacerParams) -> Solid:
 def export_filename(params: SpacerParams) -> str:
     """Return standardized lowercase filename stem (without extension) for exports."""
     c, j = params.core, params.junction
-    is_junction = c.leg_x_length > 0 and c.leg_y_length > 0
-    if is_junction:
-        dim_str = f"{int(c.leg_x_length)}x{int(c.leg_y_length)}x{int(c.height)}mm"
-        x0 = _resolve_leg_position(j.leg_y_align, j.leg_y_offset, c.leg_x_length, c.leg_y_width, "leg_y")
-        y0 = _resolve_leg_position(j.leg_x_align, j.leg_x_offset, c.leg_y_length, c.leg_x_width, "leg_x")
-        mid_x = 1e-3 < x0 < (c.leg_x_length - c.leg_y_width - 1e-3)
-        mid_y = 1e-3 < y0 < (c.leg_y_length - c.leg_x_width - 1e-3)
+    lx, ly = _legs(c)
+    if lx > 0 and ly > 0:
+        dim_str = f"{int(lx)}x{int(ly)}x{int(c.height)}mm"
+        x0 = _leg_position(c, j.leg_y_align, j.leg_y_offset, "leg_y")
+        y0 = _leg_position(c, j.leg_x_align, j.leg_x_offset, "leg_x")
+        mid_x = 1e-3 < x0 < (lx - c.leg_y_width - 1e-3)
+        mid_y = 1e-3 < y0 < (ly - c.leg_x_width - 1e-3)
         if mid_x and mid_y:
             variant = "cross"
         elif mid_x or mid_y:
             variant = "t_shape"
         else:
             variant = "corner"
-    elif c.leg_x_length > 0:
-        dim_str = f"{int(c.leg_x_length)}x{int(c.leg_x_width)}x{int(c.height)}mm"
+    elif lx > 0:
+        dim_str = f"{int(lx)}x{int(c.leg_x_width)}x{int(c.height)}mm"
         variant = "straight"
     else:
-        dim_str = f"{int(c.leg_y_length)}x{int(c.leg_y_width)}x{int(c.height)}mm"
+        dim_str = f"{int(ly)}x{int(c.leg_y_width)}x{int(c.height)}mm"
         variant = "straight"
 
     if j.mirror_x or j.mirror_y:
