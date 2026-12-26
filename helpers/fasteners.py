@@ -240,6 +240,12 @@ def resolve_fastener(params: Any, *, auto_bolt: str = "5/16") -> ResolvedFastene
     )
 
 
+def countersink_depth(resolved: ResolvedFastener) -> float:
+    """How deep the cone for a countersunk head reaches below the surface."""
+    half_angle = math.radians(resolved.countersink_angle / 2.0)
+    return (resolved.head_diameter - resolved.hole_diameter) / 2.0 / max(0.1, math.tan(half_angle))
+
+
 def _extrude_profile_along_neg_z(
     *, diameter: float, z_top: float, height: float, slot_elongation: float, slot_axis: Literal["X", "Y"]
 ) -> None:
@@ -294,10 +300,7 @@ def create_fastener_cutout(
                     slot_axis=slot_axis,
                 )
         elif resolved.head_style == "countersunk":
-            half_angle_rad = math.radians(resolved.countersink_angle / 2.0)
-            radial_delta = (resolved.head_diameter - resolved.hole_diameter) / 2.0
-            raw_cs_depth = radial_delta / max(0.1, math.tan(half_angle_rad))
-            cs_depth = min(raw_cs_depth, max(0.6, depth - 0.5))
+            cs_depth = min(countersink_depth(resolved), max(0.6, depth - 0.5))
 
             if resolved.slot_elongation <= 0.0:
                 with Locations((0, 0, head_face_z - cs_depth)):
