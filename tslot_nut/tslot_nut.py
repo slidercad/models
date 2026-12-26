@@ -65,6 +65,7 @@ _SLIDE_IN_MIN_WALL = 0.45  # one printed line
 _BESIDE_INSERT = 0.6
 _ROOF = 1.0  # over a captive nut or insert, towards the lips
 _SLIDE_IN_NUT_ROOF = 0.8  # less will do where a wide nut clamps it flat against both lips
+_MIN_NECK_WALL = 0.8  # two printed lines; the neck is left open beside a bolt that leaves less
 _DROP_IN_EXTRA_CLEARANCE = 0.15  # a drop-in body is this much narrower than the cavity, so it can turn
 
 # Sizes Auto steps down through when the profile's bolt does not fit. Inch profiles try 1/4" too.
@@ -789,6 +790,15 @@ def _nut_outline(width: float, params: TSlotNutParams) -> None:
         RegularPolygon(radius=width / math.sqrt(3.0), side_count=6, rotation=rotation)
 
 
+def _neck_opening(hole_radius: float, neck_w: float) -> float:
+    """Half the length of the gap that a bolt hole needs in the neck, or 0 where the neck can close around it.
+
+    The slot's usual bolt is about as wide as the slot, so the neck would be left with slivers beside it.
+    """
+    solid_to = neck_w / 2.0 - _MIN_NECK_WALL
+    return math.sqrt(hole_radius**2 - max(0.0, solid_to) ** 2) if hole_radius > solid_to + 1e-6 else 0.0
+
+
 def create_tslot_nut(params: TSlotNutParams) -> Part:
     """Build a slide-in or drop-in T-slot nut lying floor-side down on Z=0."""
     problem = _refusal(params)
@@ -869,6 +879,19 @@ def create_tslot_nut(params: TSlotNutParams) -> Part:
 
         if nut.fastener_type == "printed_thread":
             insert(blank, mode=Mode.INTERSECT)  # the ridge would stick out where the body is narrow
+            hole_d = lay.screw.major_diameter + fit.thread_clearance
+        else:
+            hole_d = lay.bolt_clear
+        opening = _neck_opening(hole_d / 2.0, lay.neck_w)
+        if opening > 0.0 and lay.neck_h > 0.0:
+            with Locations(*[(hx, 0.0, lay.body_h) for hx in lay.hole_xs]):
+                Box(
+                    2.0 * opening,
+                    lay.neck_w + 2.0,
+                    lay.neck_h + 1.0,
+                    align=(Align.CENTER, Align.CENTER, Align.MIN),
+                    mode=Mode.SUBTRACT,
+                )
     out = part_builder.part
     out.label = "T-Slot Nut"
     return out

@@ -23,7 +23,7 @@ Pick your extrusion and read **Bolt Size** and **Nut**: Auto shows what fits. On
 
 ## Measuring and Fit
 
-Pick your extrusion in **T-Slot Profile**; **Bolt Size** and **Nut** default to Auto and follow it. The nut sits high enough to clear the slot's sloped walls, so near the floor its pocket may be open at the sides. If your nut differs from the standard, save its size as a preset in [Nut](../specs/nut/) and pick it in **Nut**.
+Pick your extrusion in **T-Slot Profile**; **Bolt Size** and **Nut** default to Auto and follow it. The nut sits high enough to clear the slot's sloped walls, so near the floor its pocket may be open at the sides. The tab that keeps the nut straight in the slot closes around small bolts only. The slot's usual bolt is about as wide as the slot, so there the tab is two blocks, one on each side of the bolt along the slot. If your nut differs from the standard, save its size as a preset in [Nut](../specs/nut/) and pick it in **Nut**.
 
 ### Heat-Set Inserts
 
