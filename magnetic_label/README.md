@@ -20,7 +20,7 @@ Lower **Clearance** for a tighter press fit, or raise it if you plan to glue the
 
 ### Auto Size
 
-With this off, text that runs off the plate is an error rather than being shrunk to fit. Use a smaller **Font Size**, a larger plate, or turn it on.
+With this off, text is never shrunk to fit: the sliders stop where it would run off the plate, and longer words than that are an error. Use a smaller **Font Size**, a larger plate, or turn it on.
 
 ### Base Thickness
 
