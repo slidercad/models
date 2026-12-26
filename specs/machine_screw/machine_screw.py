@@ -63,6 +63,12 @@ class MachineScrewParams:
     socket: ScrewHead | None = group(
         ScrewHead, enabled=False, label="Socket Head (SHCS)", description="ISO 4762 / ASME B18.3 socket head cap screw"
     )
+    flanged_button: ScrewHead | None = group(
+        ScrewHead,
+        enabled=False,
+        label="Flanged Button Head",
+        description="ISO 7380-2 button head with a built-in washer, common in T-slot kits; measure across the flange",
+    )
     pan: ScrewHead | None = group(
         ScrewHead, enabled=False, label="Pan Head", description="ISO 7045 / ASME B18.6.3 pan head machine screw"
     )

@@ -30,7 +30,7 @@ from slidercad import group, load_preset, param
 
 from specs.machine_screw import MachineScrewParams
 
-HeadStyle = Literal["through", "counterbore", "countersunk"]
+HeadStyle = Literal["through", "counterbore", "flanged_button", "countersunk"]
 HeatSetSize = Literal["M3", "M4", "M5", "M6", "1/4-20", "5/16-18", "custom"]
 
 BOLT_TO_SCREW_PRESET: dict[str, str] = {
@@ -126,14 +126,19 @@ def resolve_heat_set_for_screw(screw: MachineScrewParams) -> tuple[float, float,
     return (round(d * 1.32, 1), round(max(4.0, d * 1.6), 1), clear)
 
 
-def _head_compatible(screw: MachineScrewParams, p: Any) -> str | None:
-    fastener = getattr(p, "fastener", None)
-    head_style = getattr(fastener, "head_style", None)
+def head_style_compatible(screw: MachineScrewParams, head_style: HeadStyle | None) -> str | None:
+    """Return a reason if ``screw`` does not list the head that ``head_style`` needs, else ``None``."""
     if head_style == "counterbore" and screw.socket is None:
         return "No socket head listed"
+    if head_style == "flanged_button" and screw.flanged_button is None:
+        return "No flanged button head listed"
     if head_style == "countersunk" and screw.flat is None:
         return "No flat head listed"
     return None
+
+
+def _head_compatible(screw: MachineScrewParams, p: Any) -> str | None:
+    return head_style_compatible(screw, getattr(getattr(p, "fastener", None), "head_style", None))
 
 
 @dataclass
@@ -148,17 +153,19 @@ class FastenerParams:
         compatible=_head_compatible,
     )
     head_style: HeadStyle = param(
-        "counterbore", label="Head Style", description="Plain through hole, SHCS counterbore, or flat-head countersink"
+        "counterbore",
+        label="Head Style",
+        description="Plain through hole, recess for a socket or flanged button head, or flat-head countersink",
     )
     head_depth: float | None = param(
         None,
         label="Counterbore Depth",
-        description="How deep the bolt head sits; Auto matches a standard socket-head screw",
+        description="How deep the bolt head sits; Auto sinks it flush",
         unit="mm",
         min=1.0,
         max=20.0,
         step=0.1,
-        when={"head_style": "counterbore"},
+        when={"head_style": ["counterbore", "flanged_button"]},
     )
     slot_elongation: float = param(
         0.0,
@@ -182,6 +189,11 @@ class ResolvedFastener:
     countersink_angle: float
     slot_elongation: float
 
+    @property
+    def recessed(self) -> bool:
+        """Whether the head sits in a flat-bottomed recess."""
+        return self.head_style in ("counterbore", "flanged_button")
+
 
 def resolve_fastener(params: Any, *, auto_bolt: str = "5/16") -> ResolvedFastener:
     """Resolve ``FastenerParams`` (or ``TSlotFastenerParams``) into concrete dimensions."""
@@ -202,6 +214,15 @@ def resolve_fastener(params: Any, *, auto_bolt: str = "5/16") -> ResolvedFastene
         else:
             head_d = screw.major_diameter * 1.75 + 0.8
             default_head_depth = screw.major_diameter + 0.4
+        cs_angle = 90.0
+    elif params.head_style == "flanged_button":
+        # Roomier than a socket head, as the flange size varies between makers.
+        if screw.flanged_button is not None:
+            head_d = screw.flanged_button.diameter + 1.2
+            default_head_depth = screw.flanged_button.height + 0.6
+        else:
+            head_d = screw.major_diameter * 2.3 + 1.2
+            default_head_depth = screw.major_diameter * 0.55 + 0.6
         cs_angle = 90.0
     else:  # through
         head_d = (screw.socket.diameter + 0.8) if screw.socket is not None else hole_d + 3.0
@@ -245,7 +266,7 @@ def create_fastener_cutout(
     min_remaining_wall: float = 2.5,
     slot_axis: Literal["X", "Y"] = "X",
 ) -> Part:
-    """Build a single solid cutter for a through, counterbored, or countersunk fastener."""
+    """Build a single solid cutter for a through, recessed, or countersunk fastener."""
     through_bottom = head_face_z - depth - 0.5
     through_top = head_face_z + head_clearance_above
     through_height = through_top - through_bottom
@@ -259,7 +280,7 @@ def create_fastener_cutout(
             slot_axis=slot_axis,
         )
 
-        if resolved.head_style == "counterbore":
+        if resolved.recessed:
             max_cb_depth = max(0.0, depth - min_remaining_wall)
             cb_depth = min(resolved.head_depth, max_cb_depth)
             cb_top = head_face_z + head_clearance_above

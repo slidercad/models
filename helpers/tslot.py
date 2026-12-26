@@ -11,7 +11,7 @@ from typing import Any
 from build123d import Align, Axis, Box, BuildPart, Locations, Part, chamfer
 from slidercad import group, param
 
-from helpers.fasteners import BOLT_TO_SCREW_PRESET, HeadStyle
+from helpers.fasteners import BOLT_TO_SCREW_PRESET, HeadStyle, head_style_compatible
 from specs.machine_screw import MachineScrewParams
 from specs.tslot_profile import TSlotProfileParams
 
@@ -226,12 +226,7 @@ def _auto_bolt_preset(p: Any) -> str:
 def _tslot_bolt_compatible(screw: MachineScrewParams, p: Any) -> str | None:
     if screw.major_diameter > p.profile.slot_opening:
         return f"Exceeds {p.profile.slot_opening:g} mm slot opening"
-    head_style = p.fastener.head_style
-    if head_style == "counterbore" and screw.socket is None:
-        return "No socket head listed"
-    if head_style == "countersunk" and screw.flat is None:
-        return "No flat head listed"
-    return None
+    return head_style_compatible(screw, p.fastener.head_style)
 
 
 @dataclass
@@ -247,17 +242,19 @@ class TSlotFastenerParams:
         compatible=_tslot_bolt_compatible,
     )
     head_style: HeadStyle = param(
-        "counterbore", label="Head Style", description="Plain through hole, SHCS counterbore, or flat-head countersink"
+        "counterbore",
+        label="Head Style",
+        description="Plain through hole, recess for a socket or flanged button head, or flat-head countersink",
     )
     head_depth: float | None = param(
         None,
         label="Counterbore Depth",
-        description="How deep the bolt head sits; Auto matches a standard socket-head screw",
+        description="How deep the bolt head sits; Auto sinks it flush",
         unit="mm",
         min=1.0,
         max=20.0,
         step=0.1,
-        when={"head_style": "counterbore"},
+        when={"head_style": ["counterbore", "flanged_button"]},
     )
     slot_elongation: float = param(
         0.0,

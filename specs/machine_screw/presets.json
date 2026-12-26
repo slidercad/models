@@ -71,6 +71,10 @@
           "diameter": 5.5,
           "height": 3.0
         },
+        "flanged_button": {
+          "diameter": 6.9,
+          "height": 1.65
+        },
         "pan": {
           "diameter": 5.6,
           "height": 2.4
@@ -97,6 +101,10 @@
         "socket": {
           "diameter": 7.0,
           "height": 4.0
+        },
+        "flanged_button": {
+          "diameter": 9.4,
+          "height": 2.2
         },
         "pan": {
           "diameter": 8.0,
@@ -125,6 +133,10 @@
           "diameter": 8.5,
           "height": 5.0
         },
+        "flanged_button": {
+          "diameter": 11.8,
+          "height": 2.75
+        },
         "pan": {
           "diameter": 9.5,
           "height": 3.7
@@ -151,6 +163,10 @@
         "socket": {
           "diameter": 10.0,
           "height": 6.0
+        },
+        "flanged_button": {
+          "diameter": 13.6,
+          "height": 3.3
         },
         "pan": {
           "diameter": 12.0,
@@ -179,6 +195,10 @@
           "diameter": 13.0,
           "height": 8.0
         },
+        "flanged_button": {
+          "diameter": 17.8,
+          "height": 4.4
+        },
         "pan": {
           "diameter": 16.0,
           "height": 6.0
@@ -205,6 +225,10 @@
         "socket": {
           "diameter": 16.0,
           "height": 10.0
+        },
+        "flanged_button": {
+          "diameter": 21.9,
+          "height": 5.5
         },
         "pan": {
           "diameter": 20.0,
@@ -348,6 +372,10 @@
           "diameter": 9.53,
           "height": 6.35
         },
+        "flanged_button": {
+          "diameter": 14.22,
+          "height": 3.35
+        },
         "pan": {
           "diameter": 12.5,
           "height": 4.45
@@ -370,6 +398,10 @@
         "socket": {
           "diameter": 11.91,
           "height": 7.94
+        },
+        "flanged_button": {
+          "diameter": 16.76,
+          "height": 4.22
         },
         "pan": {
           "diameter": 15.62,
