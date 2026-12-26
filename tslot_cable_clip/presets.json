@@ -1,0 +1,52 @@
+{
+  "tags": [
+    "T-Slot",
+    "Cable Management"
+  ],
+  "base": {
+    "label": "Quarter-Turn Cable Clip (8 mm)",
+    "description": "Support-free 2-piece quarter-turn C-clip for snapping an 8 mm cable or wire bundle onto an extrusion"
+  },
+  "presets": {
+    "snap_in_clip": {
+      "label": "Snap-In Cable Clip (8 mm)",
+      "description": "Single-piece flexible C-clip with barbed legs that presses straight into the T-slot",
+      "params": {
+        "mount": {
+          "mount_type": "snap_in"
+        }
+      }
+    },
+    "dual_cable_clip": {
+      "label": "Dual-Channel Snap-In Clip (6 mm)",
+      "description": "Two side-by-side 6 mm channels on a single snap-in mount for separating power and signal cables",
+      "params": {
+        "clip": {
+          "cable_diameter": 6.0,
+          "channel_count": 2
+        },
+        "mount": {
+          "mount_type": "snap_in"
+        }
+      }
+    },
+    "zip_tie_saddle": {
+      "label": "Quarter-Turn Zip-Tie Saddle",
+      "description": "Low-profile 4-way zip-tie anchor block that locks into the slot with a quarter turn",
+      "params": {
+        "clip": {
+          "style": "zip_tie"
+        }
+      }
+    },
+    "slot_cover": {
+      "label": "Snap-In Slot Cover (80 mm)",
+      "description": "Flush snap-in channel cover with flex relief notches for hiding wires inside the T-slot",
+      "params": {
+        "clip": {
+          "style": "slot_cover"
+        }
+      }
+    }
+  }
+}

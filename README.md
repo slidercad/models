@@ -17,6 +17,7 @@ The official model library for [SliderCAD](https://slidercad.com): parametric pa
 | [Rack Panel](rack_panel/) | Blank or vented front panel for a 19-inch or 10-inch rack |
 | [Shaft End Cap](shaft_end_cap/) | Push-on cap that stops spools sliding off a rod |
 | [Spacer](spacer/) | Straight, L, T and cross spacers for drawers and enclosures |
+| [T-Slot Cable Clip](tslot_cable_clip/) | Quarter-turn or snap-in cable clip, zip-tie saddle, and flush slot cover |
 | [T-Slot Corner Gusset](tslot_gusset/) | 90° bracket for joining two T-slot extrusions |
 | [T-Slot End Cap](tslot_end_cap/) | Friction-fit end cap for single and multi-unit T-slot extrusions |
 | [T-Slot Joining Plate](tslot_joining_plate/) | Flat straight, L, T or cross plate for joining T-slot extrusions |
