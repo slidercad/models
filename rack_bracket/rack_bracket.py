@@ -94,6 +94,7 @@ class SideHolesParams:
         min=5.0,
         max=20.0,
         step=0.5,
+        when=lambda p: p.core.u_count > 1,
     )
     rows: list[float] | None = param(
         None,
@@ -226,7 +227,7 @@ class RackSlotsParams:
         label="Slot Length",
         description="A longer slot leaves more room to line the bracket up with the rail",
         unit="mm",
-        min=5.0,
+        min=lambda p: _min_slot_length(p),
         max=15.0,
         step=0.5,
     )
@@ -467,6 +468,16 @@ def _snap_window_to_cells(
     return width, height
 
 
+def _slot_height(rack: EquipmentRackParams, slots: RackSlotsParams) -> float:
+    """Height of each front slot: the rack screw plus its clearance."""
+    return rack.screw_diameter + slots.clearance
+
+
+def _min_slot_length(p: RackBracketParams) -> float:
+    """The first half millimetre longer than the slot is tall."""
+    return max(5.0, math.floor(_slot_height(p.rack, p.rack_slots) * 2.0 + 1.0) / 2.0)
+
+
 def _side_hole_columns(core: CoreParams, side: SideHolesParams) -> list[float]:
     """X positions of the side hole columns, walked forward from the rear-most column."""
     if not side.enabled or side.diameter <= 0:
@@ -534,7 +545,9 @@ def create_rack_bracket(params: RackBracketParams) -> Part:
     #    shift down by half of it. The outermost holes carry the load; each unit in between
     #    adds its centre hole.
     rail_holes = [z - core.height_margin / 2.0 for z in rack.hole_heights(core.u_count)]
-    slot_height = rack.screw_diameter + slots.clearance
+    slot_height = _slot_height(rack, slots)
+    # A slot has to be longer than it is tall.
+    slot_length = max(slots.width, slot_height + 0.1)
     if slots.z_positions:
         slot_z_positions = [float(z) for z in slots.z_positions]
     elif core.u_count == 1 and slots.single_slot_1u:
@@ -686,7 +699,7 @@ def create_rack_bracket(params: RackBracketParams) -> Part:
         if slot_z_positions:
             with BuildSketch(Plane.YZ) as slots_sk:
                 with Locations([(slots.x_center, z_pos) for z_pos in slot_z_positions]):
-                    SlotOverall(slots.width, slot_height, rotation=0)
+                    SlotOverall(slot_length, slot_height, rotation=0)
             if len(slots_sk.faces()) > 0:
                 slot_cut = extrude(slots_sk.sketch, amount=core.thickness * 4, dir=(1, 0, 0))
                 front_solid = front_solid - slot_cut
@@ -717,7 +730,7 @@ def create_rack_bracket(params: RackBracketParams) -> Part:
     if slot_z_positions:
         with BuildSketch(Plane.YZ) as slots_sk:
             with Locations([(slots.x_center, z_pos) for z_pos in slot_z_positions]):
-                SlotOverall(slots.width, slot_height, rotation=0)
+                SlotOverall(slot_length, slot_height, rotation=0)
         if len(slots_sk.faces()) > 0:
             slot_cut = extrude(slots_sk.sketch, amount=core.thickness * 4, dir=(1, 0, 0))
             bracket_solid = bracket_solid - slot_cut
