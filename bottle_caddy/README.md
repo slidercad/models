@@ -35,7 +35,7 @@ With `interchangeable`, load every half the same way: one pole up in the plain p
 
 ### Magnet Count
 
-Every pocket has to land on another pocket when the caddy is flipped, so pockets come in mirrored sets, usually of two or four. That is why only some counts work.
+Every pocket has to land on another pocket when the caddy is flipped, so pockets come in mirrored sets, usually of two or four. That is why only some counts work: a count in between uses the next lower one, so check the pockets before you press in magnets.
 
 ### Staggered Row Ends
 
@@ -44,3 +44,5 @@ A caddy with magnets only closes if its layout looks the same when mirrored. Str
 ### Divider Thickness
 
 Magnets need plastic around them. In a staggered layout, 6 mm magnets need dividers of about 4.2 mm; with thinner ones, use 4 × 2 mm magnets. Straight rows only have room for magnets with the `rectangular` **Outer Silhouette**.
+
+With **Case Magnets** on, the sliders that shape the caddy stop where the pockets would no longer fit. To go further, such as to a smaller bottle, thicken the dividers first.

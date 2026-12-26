@@ -7,7 +7,8 @@ from __future__ import annotations
 
 import itertools
 import math
-from dataclasses import dataclass
+from collections.abc import Callable
+from dataclasses import dataclass, replace
 from typing import Literal
 
 from build123d import *
@@ -22,9 +23,11 @@ from components.gridfinity_base import (
     compute_gridfinity_footprint,
     create_gridfinity_base,
 )
+from helpers.limits import fitting_range
 from specs.magnet_disc import MagnetDiscParams
 
 MODEL_NAME: str = "Bottle Caddy"
+_BRIDGE_WIDTH_RATIO = 0.65  # Of the well's diameter.
 
 
 @dataclass(frozen=True)
@@ -37,6 +40,27 @@ class _Well:
     col: int
 
 
+@dataclass(frozen=True)
+class _Plan:
+    """The caddy seen from above."""
+
+    well_d: float
+    wells: list[_Well]
+    grid_x: int
+    grid_y: int
+    outer_x: float
+    outer_y: float
+    corner_r: float
+    scalloped: bool
+    lead_in: float
+    window: tuple[float, float] | None
+
+
+def _range(path: str, low: float, high: float, step: float) -> dict:
+    """The ``min`` and ``max`` of a slider that stops where the case magnets no longer fit."""
+    return fitting_range(lambda p: _magnets_fit(p), path, low, high, step)
+
+
 @dataclass
 class BottleParams:
     """The bottle and how it sits in its well."""
@@ -45,7 +69,7 @@ class BottleParams:
         35.0,
         description="Measure the widest part of the bottle that goes into the well",
         unit="mm",
-        min=10.0,
+        min=_range("bottle.diameter", 10.0, 120.0, 0.1)["min"],
         max=120.0,
         step=0.1,
     )
@@ -54,9 +78,8 @@ class BottleParams:
         label="Diametral Fit Clearance",
         description="Extra diameter added to each well; raise it if the bottles are hard to drop in",
         unit="mm",
-        min=0.0,
-        max=4.0,
         step=0.1,
+        **_range("bottle.clearance", 0.0, 4.0, 0.1),
     )
     wall_height: float = param(
         42.0, description="How far the well walls rise above the floor", unit="mm", min=10.0, max=120.0, step=0.5
@@ -71,8 +94,10 @@ class LayoutParams:
         "grid",
         description="grid: rows line up. staggered: every other row shifts by half a bottle, which packs tighter",
     )
-    columns: int = param(3, description="Bottles in each row, left to right", min=1, max=12, step=1)
-    rows: int = param(2, description="Rows of bottles, front to back", min=1, max=8, step=1)
+    columns: int = param(
+        3, description="Bottles in each row, left to right", step=1, **_range("layout.columns", 1, 12, 1)
+    )
+    rows: int = param(2, description="Rows of bottles, front to back", step=1, **_range("layout.rows", 1, 8, 1))
     stagger_row_ends: Literal["offset", "trim", "extend"] = param(
         "offset",
         label="Staggered Row Ends",
@@ -94,15 +119,18 @@ class StructureParams:
     """Walls, floor and edges."""
 
     outer_wall_thickness: float = param(
-        2.6, description="Thinnest point of the outside wall", unit="mm", min=1.6, max=8.0, step=0.1
+        2.6,
+        description="Thinnest point of the outside wall",
+        unit="mm",
+        step=0.1,
+        **_range("structure.outer_wall_thickness", 1.6, 8.0, 0.1),
     )
     divider_thickness: float = param(
         2.4,
         description="Thinnest point between neighboring wells; thicker dividers make room for case magnets",
         unit="mm",
-        min=1.2,
-        max=8.0,
         step=0.1,
+        **_range("structure.divider_thickness", 1.2, 8.0, 0.1),
     )
     floor_thickness: float = param(
         3.0, description="Solid floor under the bottles", unit="mm", min=1.2, max=8.0, step=0.1
@@ -111,10 +139,9 @@ class StructureParams:
         5.0,
         description="Rounds the vertical corners of the block",
         unit="mm",
-        min=0.0,
-        max=20.0,
         step=0.1,
         when={"gridfinity_base": None, "layout.contour": "rectangular"},
+        **_range("structure.outer_corner_radius", 0.0, 20.0, 0.1),
     )
     top_lead_in_chamfer: float = param(
         1.2,
@@ -122,7 +149,7 @@ class StructureParams:
         description="Bevel around the top of each well that guides the bottle in",
         unit="mm",
         min=0.0,
-        max=3.0,
+        max=_range("structure.top_lead_in_chamfer", 0.0, 3.0, 0.1)["max"],
         step=0.1,
     )
     bottom_chamfer: float = param(
@@ -149,10 +176,9 @@ class FeaturesParams:
         0.7,
         label="Window Width Ratio",
         description="Window width as a fraction of the well diameter",
-        min=0.25,
-        max=0.75,
         step=0.05,
         when={"viewing_windows": True},
+        **_range("features.window_width_ratio", 0.25, 0.75, 0.05),
     )
     window_depth_ratio: float = param(
         0.7,
@@ -205,6 +231,7 @@ class CaseMagnetParams:
         MagnetDiscParams,
         preset="disc_6x2",
         description="The magnets you are using: pick a size, or add your own measured size to the Magnet Disc spec",
+        compatible=lambda s, p: _magnet_compatible(s, p),
     )
     clearance: float = param(
         0.2,
@@ -212,7 +239,7 @@ class CaseMagnetParams:
         description="Extra pocket diameter over the magnet (lower for a press fit, higher for glue)",
         unit="mm",
         min=-0.2,
-        max=0.6,
+        max=_range("magnets.clearance", -0.2, 0.6, 0.05)["max"],
         step=0.05,
     )
     recess: float = param(
@@ -234,10 +261,10 @@ class CaseMagnetParams:
         None,
         label="Magnet Count",
         description=(
-            "Magnets in each half (Auto = every spot that fits). Only some counts are possible; any other count is an error that lists them"
+            "Magnets in each half (Auto = every spot that fits). Only some counts are possible; one in between takes the next lower one"
         ),
-        min=1,
-        max=40,
+        min=lambda p: _count_limit(p, upper=False),
+        max=lambda p: _count_limit(p, upper=True),
         step=1,
     )
 
@@ -341,37 +368,47 @@ def _build_test_fit_collar(params: BottleCaddyParams) -> Part:
     return bp.part
 
 
-def _outline_sketch(
-    wells: list[_Well],
-    well_d: float,
-    s: StructureParams,
-    use_scalloped: bool,
-    outer_x: float,
-    outer_y: float,
-    corner_r: float,
-) -> Sketch:
+def _bridge_limit(well_d: float, divider: float) -> float:
+    """The furthest apart two wells can be and still count as neighbors."""
+    return (well_d + divider) * 1.15
+
+
+def _bridges(wells: list[_Well], well_d: float, divider: float) -> list[tuple[_Well, _Well]]:
+    """Neighboring wells that a scalloped outline joins, even where their circles of wall do not meet."""
+    pitch_limit = _bridge_limit(well_d, divider)
+    return [
+        (a, b)
+        for a, b in itertools.combinations(wells, 2)
+        if 1e-3 < math.hypot(b.cx - a.cx, b.cy - a.cy) <= pitch_limit
+    ]
+
+
+def _webs(bridges: list[tuple[_Well, _Well]]) -> list[tuple[_Well, _Well, _Well]]:
+    """Threes of wells that all neighbor each other; the middle is filled, or thick dividers leave a pinhole."""
+    after: dict[_Well, list[_Well]] = {}
+    for a, b in bridges:
+        after.setdefault(a, []).append(b)
+    return [(a, b, c) for a, b in bridges for c in after.get(b, []) if c in after[a]]
+
+
+def _outline_sketch(plan: _Plan, s: StructureParams) -> Sketch:
     """Build the caddy's plan-view silhouette on Plane.XY."""
     with BuildSketch() as sk:
-        if use_scalloped:
-            outer_r = well_d / 2.0 + s.outer_wall_thickness
-            with Locations([(w.cx, w.cy) for w in wells]):
-                Circle(outer_r)
-            # Ensure adjacent wells are solidly bridged even if outer_wall <= divider/2
-            pitch_limit = (well_d + s.divider_thickness) * 1.15
-            bridge_w = well_d * 0.65
-            for i, w1 in enumerate(wells):
-                for w2 in wells[i + 1 :]:
-                    dist = math.hypot(w2.cx - w1.cx, w2.cy - w1.cy)
-                    if 1e-3 < dist <= pitch_limit:
-                        mx = (w1.cx + w2.cx) / 2.0
-                        my = (w1.cy + w2.cy) / 2.0
-                        ang = math.degrees(math.atan2(w2.cy - w1.cy, w2.cx - w1.cx))
-                        with Locations(Location((mx, my, 0.0), (0.0, 0.0, ang))):
-                            Rectangle(dist, bridge_w)
-        elif corner_r > 0.05:
-            RectangleRounded(outer_x, outer_y, corner_r)
+        if plan.scalloped:
+            with Locations([(w.cx, w.cy) for w in plan.wells]):
+                Circle(plan.well_d / 2.0 + s.outer_wall_thickness)
+            bridges = _bridges(plan.wells, plan.well_d, s.divider_thickness)
+            for w1, w2 in bridges:
+                middle = ((w1.cx + w2.cx) / 2.0, (w1.cy + w2.cy) / 2.0, 0.0)
+                angle = math.degrees(math.atan2(w2.cy - w1.cy, w2.cx - w1.cx))
+                with Locations(Location(middle, (0.0, 0.0, angle))):
+                    Rectangle(math.hypot(w2.cx - w1.cx, w2.cy - w1.cy), plan.well_d * _BRIDGE_WIDTH_RATIO)
+            for web in _webs(bridges):
+                Polygon(*[(w.cx, w.cy) for w in web], align=None)
+        elif plan.corner_r > 0.05:
+            RectangleRounded(plan.outer_x, plan.outer_y, plan.corner_r)
         else:
-            Rectangle(outer_x, outer_y)
+            Rectangle(plan.outer_x, plan.outer_y)
     return sk.sketch
 
 
@@ -396,11 +433,129 @@ def _window_sides(w: _Well, rows: int) -> list[int]:
     return sides
 
 
+def _plan(params: BottleCaddyParams) -> _Plan:
+    """Lay out the caddy from above."""
+    b = params.bottle
+    lay = params.layout
+    s = params.structure
+    gf = params.gridfinity_base
+
+    well_d = b.diameter + b.clearance
+    wells = _build_wells(well_d, lay, s.divider_thickness)
+    outer_x = max(w.cx for w in wells) - min(w.cx for w in wells) + well_d + 2.0 * s.outer_wall_thickness
+    outer_y = max(w.cy for w in wells) - min(w.cy for w in wells) + well_d + 2.0 * s.outer_wall_thickness
+    if gf is not None:
+        grid_x, grid_y, outer_x, outer_y = compute_gridfinity_footprint(
+            outer_x, outer_y, grid_x=gf.grid_x, grid_y=gf.grid_y
+        )
+        corner_r = GRIDFINITY_CORNER_RADIUS
+    else:
+        grid_x, grid_y = 0, 0
+        corner_r = min(s.outer_corner_radius, outer_x / 2.0 - 0.2, outer_y / 2.0 - 0.2)
+
+    # Clamp lead-in chamfer so it never breaks through walls or dividers
+    min_wall = min(s.outer_wall_thickness, s.divider_thickness / 2.0)
+    lead_in = min(s.top_lead_in_chamfer, max(0.0, min_wall - 0.25), b.wall_height * 0.25)
+
+    return _Plan(
+        well_d=well_d,
+        wells=wells,
+        grid_x=grid_x,
+        grid_y=grid_y,
+        outer_x=outer_x,
+        outer_y=outer_y,
+        corner_r=corner_r,
+        scalloped=gf is None and lay.contour == "scalloped",
+        lead_in=lead_in,
+        window=_window_size(b, params.features, well_d),
+    )
+
+
+def _material_test(params: BottleCaddyParams, plan: _Plan) -> Callable[[float, float, float], bool]:
+    """Return a test of whether a disc at (x, y) with radius r is all plastic at the rim.
+
+    Plain arithmetic rather than a boolean of sketches, because the slider limits run it too.
+    """
+    s = params.structure
+    slack = 0.004  # Ignore a sliver of overlap; pockets set in from a corner often just touch a well.
+    hole_r = plan.well_d / 2.0 + plan.lead_in + 0.05  # A well, widened by its chamfer.
+    wall_r = plan.well_d / 2.0 + s.outer_wall_thickness
+    half_bridge = plan.well_d * _BRIDGE_WIDTH_RATIO / 2.0
+    bridges = _bridges(plan.wells, plan.well_d, s.divider_thickness) if plan.scalloped else []
+    webs = _webs(bridges)
+
+    # Each window as the rectangle it takes out of the rim, from the well's center outward.
+    windows: list[tuple[float, float, float, float]] = []
+    if plan.window is not None:
+        half_w = plan.window[0] / 2.0
+        for w in plan.wells:
+            for side in _window_sides(w, params.layout.rows):
+                y0, y1 = sorted((w.cy, w.cy + side * plan.outer_y))
+                windows.append((w.cx - half_w, w.cx + half_w, y0, y1))
+
+    def in_bridge(px: float, py: float, a: _Well, b: _Well) -> bool:
+        length = math.hypot(b.cx - a.cx, b.cy - a.cy)
+        ux, uy = (b.cx - a.cx) / length, (b.cy - a.cy) / length
+        along = (px - a.cx) * ux + (py - a.cy) * uy
+        across = (py - a.cy) * ux - (px - a.cx) * uy
+        return -slack <= along <= length + slack and abs(across) <= half_bridge + slack
+
+    def in_web(px: float, py: float, web: tuple[_Well, _Well, _Well]) -> bool:
+        sides = [
+            (b.cx - a.cx) * (py - a.cy) - (b.cy - a.cy) * (px - a.cx)
+            for a, b in zip(web, web[1:] + web[:1], strict=True)
+        ]
+        return all(v >= 0 for v in sides) or all(v <= 0 for v in sides)
+
+    def in_scalloped(x: float, y: float, r: float) -> bool:
+        # Sample the disc: the outline is a union of shapes, which can leave gaps between wells.
+        near_wells = [w for w in plan.wells if math.hypot(w.cx - x, w.cy - y) <= wall_r + r]
+        near_bridges = [
+            (a, b)
+            for a, b in bridges
+            if math.hypot((a.cx + b.cx) / 2.0 - x, (a.cy + b.cy) / 2.0 - y)
+            <= math.hypot(b.cx - a.cx, b.cy - a.cy) / 2.0 + half_bridge + r
+        ]
+        reach = _bridge_limit(plan.well_d, s.divider_thickness) + r
+        near_webs = [web for web in webs if any(math.hypot(w.cx - x, w.cy - y) <= reach for w in web)]
+        points = [(x, y)] + [
+            (x + ring * math.cos(i * math.tau / 48), y + ring * math.sin(i * math.tau / 48))
+            for ring in (r, r / 2.0)
+            for i in range(48)
+        ]
+        return all(
+            any(math.hypot(w.cx - px, w.cy - py) <= wall_r + slack for w in near_wells)
+            or any(in_bridge(px, py, a, b) for a, b in near_bridges)
+            or any(in_web(px, py, web) for web in near_webs)
+            for px, py in points
+        )
+
+    def in_block(x: float, y: float, r: float) -> bool:
+        ax, ay = abs(x), abs(y)
+        if ax + r > plan.outer_x / 2.0 + slack or ay + r > plan.outer_y / 2.0 + slack:
+            return False
+        if plan.corner_r <= 0.05:
+            return True
+        dx = ax - (plan.outer_x / 2.0 - plan.corner_r)
+        dy = ay - (plan.outer_y / 2.0 - plan.corner_r)
+        return dx <= 0 or dy <= 0 or math.hypot(dx, dy) + r <= plan.corner_r + slack
+
+    def test(x: float, y: float, r: float) -> bool:
+        if any(math.hypot(w.cx - x, w.cy - y) < hole_r + r - slack for w in plan.wells):
+            return False
+        if any(math.hypot(x - min(max(x, x0), x1), y - min(max(y, y0), y1)) < r - slack for x0, x1, y0, y1 in windows):
+            return False
+        return in_scalloped(x, y, r) if plan.scalloped else in_block(x, y, r)
+
+    return test
+
+
 # Minimum plastic between a magnet pocket and a well, window or outer face. Measured at
 # the rim, where the top lead-in chamfer has already widened the wells.
 _MAGNET_WALL = 0.8
 _MAGNET_MARKER_DIAMETER = 1.6
 _MAGNET_MARKER_DEPTH = 0.8
+_MAX_MAGNETS = 40
 
 
 def _is_mirror_image(wells: list[_Well], sx: float, sy: float) -> bool:
@@ -408,19 +563,11 @@ def _is_mirror_image(wells: list[_Well], sx: float, sy: float) -> bool:
     return all(any(abs(w.cx * sx - o.cx) < 1e-6 and abs(w.cy * sy - o.cy) < 1e-6 for o in wells) for w in wells)
 
 
-def _magnet_sites(
-    wells: list[_Well],
-    pitch: float,
-    material: Sketch,
-    rectangular: bool,
-    outer_x: float,
-    outer_y: float,
-    corner_r: float,
-    pocket_r: float,
-    polarity: str,
-    count: int | None,
-) -> list[tuple[float, float, bool]]:
-    """Choose top-face magnet pockets as (x, y, flipped).
+def _magnet_sets(params: BottleCaddyParams, plan: _Plan) -> tuple[list[list[tuple[float, float]]], bool, bool]:
+    """Group the places a pocket fits into sets that are each other's mirror images, outermost first.
+
+    Also returns whether the sets are mirrored left to right and front to back. Raises ``ValueError``
+    if no pocket has a place.
 
     Closing the case turns one copy face down onto the other, which mirrors it about
     the X or Y axis, so every pocket must land on a pocket: they are placed in sets
@@ -429,11 +576,18 @@ def _magnet_sites(
     both center lines brings three others with it.
 
     With a matched pair, each half has all its magnets one way up, so polarity needs
-    nothing more. Interchangeable halves instead flip one pocket of each mirror pair
-    (`flipped`, marked by a dot), so the poles that meet across the seam attract. A
-    pocket on a mirror axis would then meet its own twin, which always repels, so none
-    are placed there.
+    nothing more. Interchangeable halves instead flip one pocket of each mirror pair,
+    so the poles that meet across the seam attract. A pocket on a mirror axis would
+    then meet its own twin, which always repels, so none are placed there.
     """
+    mag = params.magnets
+    assert mag is not None
+    wells = plan.wells
+    pitch = plan.well_d + params.structure.divider_thickness
+    pocket_r = (mag.magnet.diameter + mag.clearance) / 2.0
+    rectangular = not plan.scalloped
+    outer_x, outer_y, corner_r = plan.outer_x, plan.outer_y, plan.corner_r
+
     mirror_lr = _is_mirror_image(wells, -1.0, 1.0)
     mirror_fb = _is_mirror_image(wells, 1.0, -1.0)
     if not (mirror_lr or mirror_fb):
@@ -488,13 +642,13 @@ def _magnet_sites(
             cx, cy = ex, ey
         candidates += [(cx, cy), (-cx, cy), (cx, -cy), (-cx, -cy)]
 
+    has_material = _material_test(params, plan)
     fits: dict[tuple[float, float], bool] = {}
 
     def fits_at(x: float, y: float) -> bool:
         key = (round(x, 4), round(y, 4))
         if key not in fits:
-            keep_out = Pos(x, y) * Circle(pocket_r + _MAGNET_WALL)
-            fits[key] = (keep_out - material).area < 1e-3
+            fits[key] = has_material(x, y, pocket_r + _MAGNET_WALL)
         return fits[key]
 
     def mirror_sets(use_lr: bool, use_fb: bool, off_axis: bool) -> list[list[tuple[float, float]]]:
@@ -519,39 +673,7 @@ def _magnet_sites(
                 sets[key] = members
         return [sets[k] for k in sorted(sets, key=lambda k: (-math.hypot(*k), k))]
 
-    spacing = 2.0 * pocket_r + _MAGNET_WALL
-
-    def clashes(members: list[tuple[float, float]], chosen: list[tuple[float, float]]) -> bool:
-        return any(math.hypot(px - qx, py - qy) < spacing for px, py in members for qx, qy in chosen)
-
-    def pick(sets: list[list[tuple[float, float]]], target: int | None) -> list[tuple[float, float]] | None:
-        """Take every set that fits, or the outermost combination of exactly `target` magnets."""
-        if target is None:
-            chosen: list[tuple[float, float]] = []
-            for members in sets:
-                if not clashes(members, chosen):
-                    chosen += members
-            return chosen
-        # Totals reachable from each suffix of `sets`, ignoring clashes, to prune the search.
-        reachable = [{0} for _ in range(len(sets) + 1)]
-        for i in range(len(sets) - 1, -1, -1):
-            reachable[i] = reachable[i + 1] | {t + len(sets[i]) for t in reachable[i + 1]}
-
-        def search(i: int, left: int, chosen: list[tuple[float, float]]) -> list[tuple[float, float]] | None:
-            if left == 0:
-                return chosen
-            if i == len(sets) or left not in reachable[i]:
-                return None
-            members = sets[i]
-            if len(members) <= left and not clashes(members, chosen):
-                found = search(i + 1, left - len(members), chosen + members)
-                if found is not None:
-                    return found
-            return search(i + 1, left, chosen)
-
-        return search(0, target, [])
-
-    if polarity == "matched_pair":
+    if mag.polarity == "matched_pair":
         # Every magnet in a half faces the same way, so a pocket only has to land on
         # another pocket: one on a center line lands on itself, which is fine.
         modes = [(mirror_lr, mirror_fb, False)]
@@ -566,28 +688,111 @@ def _magnet_sites(
 
     for use_lr, use_fb, off_axis in modes:
         sets = mirror_sets(use_lr, use_fb, off_axis)
-        if not sets:
-            continue
-        chosen = pick(sets, count)
-        if chosen is None:
-            total = sum(len(m) for m in sets)
-            possible = [n for n in range(1, total + 1) if pick(sets, n) is not None]
-            hint = (
-                " The matched_pair polarity style also uses the center lines, which allows more."
-                if polarity == "interchangeable"
-                else ""
-            )
-            raise ValueError(
-                f"{count} magnets cannot be placed as mirror images on this layout. "
-                f"Possible counts: {', '.join(str(n) for n in possible)}.{hint}"
-            )
-        flip = polarity == "interchangeable"
-        return [(x, y, flip and ((use_lr and x < 0.0) != (use_fb and y < 0.0))) for x, y in chosen]
+        if sets:
+            return sets, use_lr, use_fb
     raise ValueError(
         f"No room for {2.0 * pocket_r:g} mm magnet pockets with {_MAGNET_WALL:g} mm of wall "
         "around them: thicken the dividers, use smaller magnets, or use a rectangular "
         "silhouette."
     )
+
+
+def _pick_magnets(
+    sets: list[list[tuple[float, float]]], spacing: float, target: int | None
+) -> list[tuple[float, float]] | None:
+    """Take every set that fits, or the outermost combination of exactly ``target`` magnets."""
+
+    def clashes(members: list[tuple[float, float]], chosen: list[tuple[float, float]]) -> bool:
+        return any(math.hypot(px - qx, py - qy) < spacing for px, py in members for qx, qy in chosen)
+
+    if target is None:
+        chosen: list[tuple[float, float]] = []
+        for members in sets:
+            if not clashes(members, chosen):
+                chosen += members
+        return chosen
+    # Totals reachable from each suffix of `sets`, ignoring clashes, to prune the search.
+    reachable = [{0} for _ in range(len(sets) + 1)]
+    for i in range(len(sets) - 1, -1, -1):
+        reachable[i] = reachable[i + 1] | {t + len(sets[i]) for t in reachable[i + 1]}
+
+    def search(i: int, left: int, chosen: list[tuple[float, float]]) -> list[tuple[float, float]] | None:
+        if left == 0:
+            return chosen
+        if i == len(sets) or left not in reachable[i]:
+            return None
+        members = sets[i]
+        if len(members) <= left and not clashes(members, chosen):
+            found = search(i + 1, left - len(members), chosen + members)
+            if found is not None:
+                return found
+        return search(i + 1, left, chosen)
+
+    return search(0, target, [])
+
+
+def _magnet_sites(params: BottleCaddyParams, plan: _Plan) -> list[tuple[float, float, bool]]:
+    """Choose top-face magnet pockets as (x, y, flipped); a dot marks the flipped ones.
+
+    A count that cannot be placed as mirror images takes the next lower one that can.
+    """
+    mag = params.magnets
+    assert mag is not None
+    sets, use_lr, use_fb = _magnet_sets(params, plan)
+    spacing = mag.magnet.diameter + mag.clearance + _MAGNET_WALL
+    if mag.count is None:
+        chosen = _pick_magnets(sets, spacing, None)
+    else:
+        total = sum(len(members) for members in sets)
+        picks = (_pick_magnets(sets, spacing, n) for n in range(min(mag.count, total), 0, -1))
+        chosen = next((picked for picked in picks if picked is not None), None)
+    if chosen is None:
+        total = sum(len(members) for members in sets)
+        possible = [n for n in range(1, total + 1) if _pick_magnets(sets, spacing, n) is not None]
+        hint = (
+            " The matched_pair polarity style also uses the center lines, which allows more."
+            if mag.polarity == "interchangeable"
+            else ""
+        )
+        raise ValueError(
+            f"{mag.count} magnets cannot be placed as mirror images on this layout. "
+            f"Possible counts: {', '.join(str(n) for n in possible)}.{hint}"
+        )
+    flip = mag.polarity == "interchangeable"
+    return [(x, y, flip and ((use_lr and x < 0.0) != (use_fb and y < 0.0))) for x, y in chosen]
+
+
+def _magnets_fit(params: BottleCaddyParams) -> bool:
+    """True if the case magnets can be placed, or none are being cut."""
+    if params.magnets is None or params.test_fit.enabled:
+        return True
+    try:
+        _magnet_sites(params, _plan(params))
+    except ValueError:
+        return False
+    return True
+
+
+def _magnet_compatible(magnet: MagnetDiscParams, params: BottleCaddyParams) -> bool | str:
+    if params.magnets is None:
+        return True
+    changed = replace(params, magnets=replace(params.magnets, magnet=magnet))
+    return _magnets_fit(changed) or "No room for its pockets on this layout"
+
+
+def _count_limit(params: BottleCaddyParams, *, upper: bool) -> int:
+    """The most or fewest magnets that can be placed, within the slider's own ends."""
+    end = _MAX_MAGNETS if upper else 1
+    if params.magnets is None or params.test_fit.enabled:
+        return end
+    try:
+        sets, _, _ = _magnet_sets(params, _plan(params))
+    except ValueError:
+        return end
+    spacing = params.magnets.magnet.diameter + params.magnets.clearance + _MAGNET_WALL
+    total = min(_MAX_MAGNETS, sum(len(members) for members in sets))
+    counts = range(total, 0, -1) if upper else range(1, total + 1)
+    return next((n for n in counts if _pick_magnets(sets, spacing, n) is not None), end)
 
 
 def create_bottle_caddy(params: BottleCaddyParams) -> Part:
@@ -596,83 +801,35 @@ def create_bottle_caddy(params: BottleCaddyParams) -> Part:
         return _build_test_fit_collar(params)
 
     b = params.bottle
-    lay = params.layout
     s = params.structure
     feat = params.features
     gf = params.gridfinity_base
     use_gf = gf is not None
 
-    well_d = b.diameter + b.clearance
+    plan = _plan(params)
+    well_d, wells, window = plan.well_d, plan.wells, plan.window
+    outer_y, lead_in = plan.outer_y, plan.lead_in
+    use_scalloped = plan.scalloped
     well_r = well_d / 2.0
-    wells = _build_wells(well_d, lay, s.divider_thickness)
-
-    min_cx = min(w.cx for w in wells)
-    max_cx = max(w.cx for w in wells)
-    min_cy = min(w.cy for w in wells)
-    max_cy = max(w.cy for w in wells)
-
-    min_outer_x = (max_cx - min_cx) + well_d + 2.0 * s.outer_wall_thickness
-    min_outer_y = (max_cy - min_cy) + well_d + 2.0 * s.outer_wall_thickness
-
-    if use_gf:
-        assert gf is not None
-        gx, gy, outer_x, outer_y = compute_gridfinity_footprint(
-            min_outer_x, min_outer_y, grid_x=gf.grid_x, grid_y=gf.grid_y
-        )
-        base_z = GRIDFINITY_FOOT_HEIGHT
-        corner_r = GRIDFINITY_CORNER_RADIUS
-        use_scalloped = False
-    else:
-        gx, gy = 0, 0
-        outer_x = min_outer_x
-        outer_y = min_outer_y
-        base_z = 0.0
-        corner_r = min(s.outer_corner_radius, outer_x / 2.0 - 0.2, outer_y / 2.0 - 0.2)
-        use_scalloped = lay.contour == "scalloped"
-
+    base_z = GRIDFINITY_FOOT_HEIGHT if use_gf else 0.0
     floor_top_z = base_z + s.floor_thickness
     top_z = floor_top_z + b.wall_height
     body_h = s.floor_thickness + b.wall_height
 
-    # Clamp lead-in chamfer so it never breaks through walls or dividers
-    min_wall = min(s.outer_wall_thickness, s.divider_thickness / 2.0)
-    lead_in = min(s.top_lead_in_chamfer, max(0.0, min_wall - 0.25), b.wall_height * 0.25)
-
-    outline = _outline_sketch(wells, well_d, s, use_scalloped, outer_x, outer_y, corner_r)
-    window = _window_size(b, feat, well_d)
+    outline = _outline_sketch(plan, s)
 
     mag = params.magnets
     magnet_sites: list[tuple[float, float, bool]] = []
     pocket_r = 0.0
     if mag is not None:
         pocket_r = (mag.magnet.diameter + mag.clearance) / 2.0
-        # Plastic left at the rim: the outline less the chamfer-widened wells and windows.
-        material = outline - (Sketch() + [Pos(w.cx, w.cy) * Circle(well_r + lead_in + 0.05) for w in wells])
-        if window is not None:
-            reach = outer_y
-            material -= Sketch() + [
-                Pos(w.cx, w.cy + side * reach / 2.0) * Rectangle(window[0], reach)
-                for w in wells
-                for side in _window_sides(w, lay.rows)
-            ]
-        magnet_sites = _magnet_sites(
-            wells,
-            well_d + s.divider_thickness,
-            material,
-            rectangular=not use_scalloped,
-            outer_x=outer_x,
-            outer_y=outer_y,
-            corner_r=corner_r,
-            pocket_r=pocket_r,
-            polarity=mag.polarity,
-            count=mag.count,
-        )
+        magnet_sites = _magnet_sites(params, plan)
 
     with BuildPart() as bp:
         # 1. Optional Gridfinity base feet (z = 0 -> 4.75 mm)
         if use_gf:
             assert gf is not None
-            insert(create_gridfinity_base(gf, grid_x=gx, grid_y=gy))
+            insert(create_gridfinity_base(gf, grid_x=plan.grid_x, grid_y=plan.grid_y))
 
         # 2. Main caddy body blank (z = base_z -> top_z)
         with BuildSketch(Plane.XY.offset(base_z)):
@@ -713,7 +870,7 @@ def create_bottle_caddy(params: BottleCaddyParams) -> Part:
             win_r = win_w / 2.0
             cut_y_depth = outer_y / 2.0 + 2.0
             for w in wells:
-                for side in _window_sides(w, lay.rows):
+                for side in _window_sides(w, params.layout.rows):
                     # Cut from well center outward past the exterior wall
                     y_span = (
                         (outer_y / 2.0 - side * w.cy) + 2.0

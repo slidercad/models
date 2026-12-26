@@ -59,6 +59,8 @@ def fitting_range(
 
     def limit(params: Any, upper: bool) -> float:
         group = getattr(params, group_name)
+        if group is None:  # An optional group that is switched off.
+            return high if upper else low
         value = getattr(group, field_name)
         if value is None:
             value = auto(params)
@@ -67,6 +69,11 @@ def fitting_range(
             changed = replace(group, **{field_name: type(value)(x)})
             return fits(replace(params, **{group_name: changed}))
 
+        if isinstance(value, int):
+            # Few enough to try them all, so a gap never hides the values beyond it.
+            found = [x for x in range(int(low), int(high) + 1) if fits_at(x)]
+            end = max if upper else min
+            return end(found, default=int(high if upper else low))
         return type(value)(furthest(fits_at, value, low, high, step, upper=upper))
 
     return {"min": lambda p: limit(p, False), "max": lambda p: limit(p, True)}
