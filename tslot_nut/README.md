@@ -11,7 +11,7 @@ Printable slide-in or drop-in T-slot nut using a captive hex or square nut, a br
 
 ## Features
 
-- Fits any extrusion in the [T-Slot Profile](../specs/tslot_profile/) spec and auto-selects the matching bolt from [Machine Screw](../specs/machine_screw/)
+- Takes its slot shape from the [T-Slot Profile](../specs/tslot_profile/) spec and auto-selects a bolt from [Machine Screw](../specs/machine_screw/)
 - **slide_in** nuts mirror the T-slot cavity walls and include optional anti-slide friction ribs for vertical rails
 - **drop_in** hammer-head nuts drop straight through the slot mouth and lock at 90°
 - Prints floor-side down without supports
@@ -26,4 +26,6 @@ Prints flat on its slot-floor face with no supports. Captive nut pockets include
 
 ## Notes
 
-**drop_in** nuts must fit through the slot opening, so full-size captive nuts typically require **slide_in** insertion. Dimensions are nominal and have not yet been test-printed across every extrusion series.
+A **drop_in** nut has to pass the slot opening. Where the profile's bolt is too wide for that, **Auto** picks a smaller one: on 15 series an M5 printed thread, an M3 insert or an M2.5 captive nut. 6 to 6.5 mm slots take only an M3 printed thread, and the 5.26 mm and 3 mm slots take no drop-in nut. Use **slide_in** for the full-size bolt.
+
+Dimensions are nominal and have not yet been test-printed across every extrusion series.

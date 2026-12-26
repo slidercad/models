@@ -20,9 +20,6 @@
     "drop_in_printed": {
       "label": "Drop-In Printed-Thread T-Nut (M5)",
       "description": "Quarter-turn drop-in hammer-head T-nut with printed M5 internal threads that twists 90° to lock",
-      "component_presets": {
-        "nut.screw": "m5"
-      },
       "params": {
         "nut": {
           "insertion": "drop_in",
