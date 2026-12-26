@@ -4,13 +4,13 @@
     "Hardware"
   ],
   "base": {
-    "label": "Slide-In Captive Hex Nut",
-    "description": "Slide-in T-nut carrier for a standard hex nut, auto-sized to the extrusion's default bolt"
+    "label": "Slide-In Captive Jam Nut",
+    "description": "Slide-in T-nut for a jam (thin) nut, DIN 439 or ASME, with the bolt picked so the nut fits whole in the slot"
   },
   "presets": {
     "captive_square_nut": {
       "label": "Slide-In Captive Square Nut",
-      "description": "Slide-in T-nut carrier for a thin DIN 562 or ASME square nut",
+      "description": "Slide-in T-nut for a square nut, thin DIN 562 in metric sizes",
       "params": {
         "nut": {
           "fastener_type": "square_nut"
@@ -36,9 +36,9 @@
         }
       }
     },
-    "double_hex_nut": {
-      "label": "Double-Hole Slide-In T-Nut",
-      "description": "Two-hole slide-in T-nut bar for mounting corner gussets and joining plates",
+    "double_jam_nut": {
+      "label": "Double-Hole Jam Nut T-Nut",
+      "description": "Two-hole slide-in T-nut bar for two jam (thin) nuts, for corner gussets and joining plates",
       "params": {
         "nut": {
           "hole_count": 2
