@@ -5,6 +5,7 @@ Prints as two parts, the block and its lug, joined by a sliding dovetail.
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from typing import Literal
 
@@ -49,10 +50,21 @@ from specs.tslot_profile import TSlotProfileParams
 
 MODEL_NAME: str = "T-Slot Panel Mount Block"
 
+_MIN_DOVETAIL_DEPTH: float = 2.2
+# Solid kept between the dovetail socket and the bolt hole or nut pocket, and in front of a pocket.
+_WALL: float = 2.0
+# Solid kept in front of a round hole.
+_HOLE_WALL: float = 1.0
+
+
+def _flush_room(profile: TSlotProfileParams, p: TSlotPanelMountBlockParams) -> float:
+    """The most that panel thickness and setback can add up to with room left for the dovetail above the lug."""
+    min_z_top = min_z_top_for_vertical_dovetail(p.lug, profile, depth=_MIN_DOVETAIL_DEPTH)
+    return profile.profile_width / 2.0 - min_z_top - 0.05
+
 
 def _max_flush_panel_thickness(profile: TSlotProfileParams, p: TSlotPanelMountBlockParams) -> float:
-    min_z_top = min_z_top_for_vertical_dovetail(p.lug, profile, depth=2.2)
-    return profile.profile_width / 2.0 - min_z_top - p.panel.flush_offset - 0.05
+    return _flush_room(profile, p) - p.panel.flush_offset
 
 
 def _profile_compatible(profile: TSlotProfileParams, p: TSlotPanelMountBlockParams) -> str | None:
@@ -81,15 +93,48 @@ def _panel_screw_compatible(screw: MachineScrewParams, p: TSlotPanelMountBlockPa
     return None
 
 
+def _floor_tenth(value: float) -> float:
+    return math.floor(value * 10.0 + 1e-6) / 10.0
+
+
+def _ceil_tenth(value: float) -> float:
+    return math.ceil(value * 10.0 - 1e-6) / 10.0
+
+
+def _max_bolt_center(p: TSlotPanelMountBlockParams) -> float:
+    """The furthest the bolt can be from the slot face with a wall left in front of its hole or nut pocket."""
+    wall = _WALL if p.fastener.fastener_type == "square_nut" else _HOLE_WALL
+    return p.panel.block_depth - _hole_radius(p.fastener) - wall
+
+
+def _min_bolt_slider(p: TSlotPanelMountBlockParams) -> float:
+    # Nearer than this, the bolt stays put to clear the dovetail socket.
+    return max(8.5, _ceil_tenth(_MIN_DOVETAIL_DEPTH + _WALL + _hole_radius(p.fastener)))
+
+
+def _max_bolt_slider(p: TSlotPanelMountBlockParams) -> float:
+    return max(_min_bolt_slider(p), min(30.0, _floor_tenth(_max_bolt_center(p))))
+
+
 def _min_block_depth(p: TSlotPanelMountBlockParams) -> float:
     if p.fastener.fastener_type == "square_nut":
         pocket_w = p.fastener.nut_width + p.fastener.nut_clearance
-        return round(max(18.0, 2.4 + pocket_w + 4.0), 1)
+        return max(18.0, _ceil_tenth(_MIN_DOVETAIL_DEPTH + pocket_w + 2.0 * _WALL))
     return 18.0
+
+
+def _max_nut_width(p: TSlotPanelMountBlockParams) -> float:
+    room = p.panel.block_depth - _MIN_DOVETAIL_DEPTH - 2.0 * _WALL - p.fastener.nut_clearance
+    return max(5.0, min(16.0, _floor_tenth(room)))
 
 
 def _max_panel_slider(p: TSlotPanelMountBlockParams) -> float:
     return round(max(1.5, min(15.0, _max_flush_panel_thickness(p.profile, p))), 2)
+
+
+def _max_flush_offset_slider(p: TSlotPanelMountBlockParams) -> float:
+    room = _flush_room(p.profile, p) - p.panel.panel_thickness
+    return max(-5.0, min(10.0, _floor_tenth(room)))
 
 
 @dataclass
@@ -114,7 +159,7 @@ class PanelBlockCoreParams:
         description="Sets the panel further in, for a gasket or recess",
         unit="mm",
         min=-5.0,
-        max=10.0,
+        max=_max_flush_offset_slider,
         step=0.1,
     )
     block_length: float = param(
@@ -140,8 +185,8 @@ class PanelBlockCoreParams:
         label="Bolt Center Offset",
         description="Distance from the extrusion slot face to the panel bolt centerline",
         unit="mm",
-        min=8.5,
-        max=30.0,
+        min=_min_bolt_slider,
+        max=_max_bolt_slider,
         step=0.1,
     )
     top_wall_thickness: float = param(
@@ -237,7 +282,7 @@ class PanelFastenerParams:
         description="Measure the nut across its flats",
         unit="mm",
         min=5.0,
-        max=16.0,
+        max=_max_nut_width,
         step=0.1,
         when={"fastener_type": "square_nut"},
     )
@@ -311,6 +356,18 @@ def _resolve_heat_set(fastener: PanelFastenerParams) -> tuple[float, float, floa
     return HEAT_SET_SPECS[fastener.insert_size]
 
 
+def _hole_radius(fastener: PanelFastenerParams) -> float:
+    """Half the width of the hole or nut pocket, measured towards the front of the block."""
+    if fastener.fastener_type == "square_nut":
+        return (fastener.nut_width + fastener.nut_clearance) / 2.0
+    if fastener.fastener_type == "heat_set_insert":
+        return _resolve_heat_set(fastener)[0] / 2.0
+    if fastener.fastener_type == "self_tapping":
+        return _resolve_self_tap(fastener) / 2.0
+    maj_d, _ = _resolve_thread(fastener)
+    return (maj_d + fastener.thread_clearance) / 2.0
+
+
 @dataclass(frozen=True)
 class _Layout:
     z_mount: float
@@ -329,25 +386,20 @@ def _layout(params: TSlotPanelMountBlockParams) -> _Layout:
     z_mount = (profile.profile_width / 2.0) - panel.panel_thickness - panel.flush_offset
     neck_w = max(2.5, profile.slot_opening - 2.0 * params.lug.width_clearance)
     lug_half_z = max(neck_w + 1.2, profile.slot_inner_width - 2.0 * params.lug.cavity_clearance) / 2.0
+    radius = _hole_radius(fastener)
+    x_center = min(panel.bolt_edge_offset, _max_bolt_center(params))
+    x_feature_min = x_center - radius
 
     if fastener.fastener_type == "square_nut":
         pocket_h = fastener.nut_thickness + fastener.nut_clearance
         pocket_w = fastener.nut_width + fastener.nut_clearance
         nut_z_bottom = z_mount - panel.top_wall_thickness - pocket_h
         z_bottom = min(-lug_half_z, nut_z_bottom - 2.0)
-        x_feature_min = panel.bolt_edge_offset - pocket_w / 2.0
     elif fastener.fastener_type == "heat_set_insert":
-        ins_d, ins_depth, _ = _resolve_heat_set(fastener)
+        _, ins_depth, _ = _resolve_heat_set(fastener)
         z_bottom = min(-lug_half_z, z_mount - ins_depth - 2.5)
-        x_feature_min = panel.bolt_edge_offset - ins_d / 2.0
-    elif fastener.fastener_type == "self_tapping":
-        pilot_d = _resolve_self_tap(fastener)
+    else:  # self_tapping, printed_thread
         z_bottom = min(-lug_half_z, z_mount - 12.0)
-        x_feature_min = panel.bolt_edge_offset - pilot_d / 2.0
-    else:  # printed_thread
-        maj_d, _ = _resolve_thread(fastener)
-        z_bottom = min(-lug_half_z, z_mount - 12.0)
-        x_feature_min = panel.bolt_edge_offset - (maj_d + fastener.thread_clearance) / 2.0
 
     if z_mount <= z_bottom + 6.0:
         raise ValueError("Panel thickness + flush setback leaves insufficient block height inside the extrusion width.")
@@ -356,7 +408,7 @@ def _layout(params: TSlotPanelMountBlockParams) -> _Layout:
         params.lug,
         profile,
         slide_axis="Z",
-        max_depth=min(4.2, max(2.2, x_feature_min - 2.0)),
+        max_depth=min(4.2, max(_MIN_DOVETAIL_DEPTH, x_feature_min - 2.0)),
         max_flare=min(3.2, max(1.2, (panel.block_length - neck_w) / 2.0 - 2.5)),
         z_bottom=z_bottom,
         max_z_top=z_mount,
@@ -364,16 +416,16 @@ def _layout(params: TSlotPanelMountBlockParams) -> _Layout:
 
     if fastener.fastener_type == "square_nut":
         pocket_w = fastener.nut_width + fastener.nut_clearance
-        min_x = dt.depth + 2.0
-        max_x = panel.block_depth - pocket_w - 2.0
-        if max_x < min_x:
+        min_x = dt.depth + _WALL
+        max_x = panel.block_depth - pocket_w - _WALL
+        if max_x < min_x - 1e-6:
             raise ValueError(
                 "Block depth is too shallow for a closed-front side-entry square nut pocket; increase block_depth."
             )
-        x_pocket_min = min(max_x, max(min_x, panel.bolt_edge_offset - pocket_w / 2.0))
+        x_pocket_min = min(max_x, max(min_x, x_feature_min))
         x_bolt = x_pocket_min + pocket_w / 2.0
     else:
-        x_bolt = max(dt.depth + 2.0 + (panel.bolt_edge_offset - x_feature_min), panel.bolt_edge_offset)
+        x_bolt = max(dt.depth + _WALL + radius, x_center)
         x_pocket_min = x_bolt
 
     return _Layout(z_mount=z_mount, z_bottom=z_bottom, dovetail=dt, x_bolt=x_bolt, x_pocket_min=x_pocket_min)
