@@ -59,6 +59,7 @@ _SLIDE_IN_FIT_WALL = 0.9
 _SLIDE_IN_MIN_WALL = 0.45  # one printed line
 _DROP_IN_MIN_ROOF = 1.0  # over a captive nut, where the lips bear
 _INSERT_ROOF = 1.0  # over a heat-set insert, towards the lips
+_BESIDE_INSERT = 0.6  # beside its widest knurls, as it is pressed in hot
 _DROP_IN_EXTRA_CLEARANCE = 0.15  # a drop-in body is this much narrower than the cavity, so it can turn
 
 # Sizes Auto steps down through when the profile's bolt is too wide to drop in.
@@ -181,8 +182,9 @@ def _side_wall(screw: MachineScrewParams, p: TSlotNutParams) -> float:
 
 
 def _insert_clear_width(brass: HeatSetInsertParams, p: TSlotNutParams) -> float:
-    """The cavity width, less the clearances, that the body needs around ``brass``."""
-    return brass.outer_diameter + (_DROP_IN_EXTRA_CLEARANCE if p.nut.insertion == "drop_in" else 0.0)
+    """The cavity width, less the clearances, that the body needs for ``brass`` and the plastic beside it."""
+    extra = _DROP_IN_EXTRA_CLEARANCE if p.nut.insertion == "drop_in" else 0.0
+    return brass.outer_diameter + 2.0 * _BESIDE_INSERT + extra
 
 
 def _insert_seat(brass: HeatSetInsertParams, p: TSlotNutParams) -> float | None:
@@ -205,9 +207,12 @@ def _insert_seat(brass: HeatSetInsertParams, p: TSlotNutParams) -> float | None:
 
 
 def _neck_takes(brass: HeatSetInsertParams, p: TSlotNutParams) -> bool:
-    """Whether the neck leaves the wall the maker asks for around ``brass``."""
+    """Whether the neck leaves ``brass`` the wall the maker asks for, and plastic beside its knurls."""
     neck_w = _neck_width(p)
-    return neck_w >= brass.outer_diameter and (neck_w - brass.hole_diameter) / 2.0 >= brass.min_wall - 1e-6
+    return (
+        neck_w >= brass.outer_diameter + 2.0 * _BESIDE_INSERT - 1e-6
+        and (neck_w - brass.hole_diameter) / 2.0 >= brass.min_wall - 1e-6
+    )
 
 
 def _insert_ceiling(brass: HeatSetInsertParams, p: TSlotNutParams) -> float:
@@ -223,7 +228,8 @@ def _insert_problem(
     if not takes_screw(brass, screw):
         return f"For a {brass.thread_diameter:g} mm thread, not {screw.major_diameter:g} mm"
     too_wide = "Too wide to drop through this slot" if p.nut.insertion == "drop_in" else "Too wide for this slot"
-    if (_body_width(p) - brass.hole_diameter) / 2.0 < wall - 1e-6:
+    body_w = _body_width(p)
+    if body_w < max(brass.hole_diameter + 2.0 * wall, brass.outer_diameter + 2.0 * _BESIDE_INSERT) - 1e-6:
         return too_wide
     seat = _insert_seat(brass, p)
     if seat is None:
@@ -389,10 +395,10 @@ def _max_neck_clearance(p: TSlotNutParams) -> float:
         seat = _insert_seat(brass, p)
         if seat is None:
             continue
-        limit = (opening - brass.hole_diameter) / 2.0 - _min_wall(p) if drop_in else 0.8
+        knurls = (opening - brass.outer_diameter) / 2.0 - _BESIDE_INSERT
+        limit = min(knurls, (opening - brass.hole_diameter) / 2.0 - _min_wall(p)) if drop_in else 0.8
         if seat + brass.length + _INSERT_ROOF > _heights(p)[0]:  # it reaches into the neck
-            limit = min(limit, (opening - brass.hole_diameter) / 2.0 - brass.min_wall)
-            limit = min(limit, (opening - brass.outer_diameter) / 2.0)
+            limit = min(limit, knurls, (opening - brass.hole_diameter) / 2.0 - brass.min_wall)
         widest.append(limit)
     return _up_to(0.0, max(widest, default=0.0), lo=0.05, hi=0.8)
 
@@ -776,8 +782,9 @@ def _build_slide_in_body(params: TSlotNutParams, lay: _Layout) -> Part:
         pts_r: list[tuple[float, float]] = []
         for d in reversed(depths):
             z = d_bot - d
-            raw_hw = (cavity_width_at_depth(profile, d, geom=g) - 2.0 * fit.cavity_clearance) / 2.0
-            hw = max(1.0, max(lay.neck_w / 2.0 + 0.4, raw_hw) - inset)
+            # Follow the slot: its floor is narrower than the neck on several profiles.
+            hw = (cavity_width_at_depth(profile, d, geom=g) - 2.0 * fit.cavity_clearance) / 2.0
+            hw = max(0.2, hw - inset)
             pts_r.append((hw, z))
         if lay.neck_h > 0.15:
             neck_hw = max(0.8, lay.neck_w / 2.0 - inset)
@@ -871,8 +878,8 @@ def _build_drop_in_body(params: TSlotNutParams, lay: _Layout) -> Part:
         for (z0, d0), (z1, d1) in itertools.pairwise(z_depths):
             cav0 = cavity_width_at_depth(profile, d0, geom=g)
             cav1 = cavity_width_at_depth(profile, d1, geom=g)
-            w0 = min(lay.neck_w, max(2.0, cav0 - 2.0 * fit.cavity_clearance - 0.15))
-            w1 = min(lay.neck_w, max(2.0, cav1 - 2.0 * fit.cavity_clearance - 0.15))
+            w0 = min(lay.neck_w, max(0.4, cav0 - 2.0 * fit.cavity_clearance - _DROP_IN_EXTRA_CLEARANCE))
+            w1 = min(lay.neck_w, max(0.4, cav1 - 2.0 * fit.cavity_clearance - _DROP_IN_EXTRA_CLEARANCE))
             sk0 = _draw_drop_in_section(
                 Plane.XY.offset(z0), width_x=w0, cavity_w=cav0, sweep_clear=fit.cavity_clearance
             )
@@ -990,6 +997,8 @@ def create_tslot_nut(params: TSlotNutParams) -> Part:
                     insert(bore_cutter, mode=Mode.SUBTRACT)
                     insert(thread_ridge, mode=Mode.ADD)
 
+        if nut.fastener_type == "printed_thread":
+            insert(blank, mode=Mode.INTERSECT)  # the ridge would stick out where the body is narrow
     out = part_builder.part
     out.label = "T-Slot Nut"
     return out

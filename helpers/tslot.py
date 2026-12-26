@@ -200,7 +200,8 @@ def cavity_width_at_depth(
     if g.r_cav > 0.15:
         if g.has_side_wall:
             d_from_back = g.x_lip_back - x
-            if 0.0 <= d_from_back < g.r_cav:
+            if -1e-6 <= d_from_back < g.r_cav:  # a depth at the lip itself may round to just past it
+                d_from_back = max(0.0, d_from_back)
                 y_arc = (g.inner_w / 2.0 - g.r_cav) + math.sqrt(max(0.0, g.r_cav**2 - (g.r_cav - d_from_back) ** 2))
                 y = min(y, y_arc)
         else:
