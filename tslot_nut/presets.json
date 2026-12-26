@@ -1,0 +1,52 @@
+{
+  "tags": [
+    "T-Slot",
+    "Hardware"
+  ],
+  "base": {
+    "label": "Slide-In Captive Hex Nut",
+    "description": "Slide-in T-nut carrier for a standard hex nut, auto-sized to the extrusion's default bolt"
+  },
+  "presets": {
+    "captive_square_nut": {
+      "label": "Slide-In Captive Square Nut",
+      "description": "Slide-in T-nut carrier for a thin DIN 562 or ASME square nut",
+      "params": {
+        "nut": {
+          "fastener_type": "square_nut"
+        }
+      }
+    },
+    "drop_in_printed": {
+      "label": "Drop-In Printed-Thread T-Nut (M5)",
+      "description": "Quarter-turn drop-in hammer-head T-nut with printed M5 internal threads that twists 90° to lock",
+      "component_presets": {
+        "nut.screw": "m5"
+      },
+      "params": {
+        "nut": {
+          "insertion": "drop_in",
+          "fastener_type": "printed_thread"
+        }
+      }
+    },
+    "heat_set_nut": {
+      "label": "Slide-In Heat-Set Insert T-Nut",
+      "description": "Slide-in T-nut body for a bottom-inserted brass heat-set insert pulled against a solid plastic flange",
+      "params": {
+        "nut": {
+          "fastener_type": "heat_set_insert"
+        }
+      }
+    },
+    "double_hex_nut": {
+      "label": "Double-Hole Slide-In T-Nut",
+      "description": "Two-hole slide-in T-nut bar for mounting corner gussets and joining plates",
+      "params": {
+        "nut": {
+          "hole_count": 2
+        }
+      }
+    }
+  }
+}
