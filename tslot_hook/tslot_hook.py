@@ -224,7 +224,8 @@ def _layout(params: TSlotHookParams) -> _Layout:
     if mount.mount_type == "bolted":
         resolved = resolve_fastener(params.fastener, auto_bolt=profile.default_bolt)
         hole_clear = resolved.hole_diameter + resolved.slot_elongation
-        min_w = resolved.head_diameter + 6.0
+        # The head recess is slotted too, so the walls beside it need the elongation added.
+        min_w = resolved.head_diameter + resolved.slot_elongation + 6.0
         if params.tabs.enabled:
             min_w = max(min_w, hole_clear + 2.0 * 4.5 + 4.0)
         plate_w = max(arm_span_y, min_w)
@@ -312,22 +313,26 @@ def _draw_hook_2d_profile(
     clear_x = max(0.5, (x_tip - t) - (base_t + (gx if has_gusset else 0.0)))
     clear_y = max(0.5, hook.lip_height - r_tip)
 
+    # The widest inner bend that the arm and lip leave room for; a wider fillet fails.
+    r_fit = min(clear_x * 0.85, clear_y * 0.88)
+
     if hook.bend_radius is not None:
-        r_inner = min(hook.bend_radius, clear_x * 0.85, clear_y * 0.88)
+        r_inner = min(hook.bend_radius, r_fit)
         r_outer = min(r_inner + t, hook.reach * 0.85, (t + hook.lip_height - r_tip) * 0.9)
     elif hook.style == "L":
         r_inner = min(2.0, clear_x * 0.3, clear_y * 0.3)
         r_outer = min(r_inner + t * 0.55, hook.reach * 0.32, (t + hook.lip_height - r_tip) * 0.45)
     else:
         # Sweeping concentric J-curve maintaining constant arm thickness around the bend.
-        r_inner = min(max(4.0, clear_x * 0.72), max(4.0, clear_y * 0.78))
+        r_inner = min(max(4.0, clear_x * 0.72), max(4.0, clear_y * 0.78), r_fit)
         r_outer = min(r_inner + t, hook.reach * 0.78, (t + hook.lip_height - r_tip) * 0.88)
 
     with BuildSketch(Plane.XY) as sk:
         Polygon(*pts, align=Align.NONE)
 
         # 1. Semicircular rounded tip.
-        v_tip = [v for v in sk.vertices() if abs(v.Y - y_lip_top) < 0.05]
+        # By X too: the gusset's top corner is as high as the tip when the lip is as tall as the gusset.
+        v_tip = [v for v in sk.vertices() if abs(v.Y - y_lip_top) < 0.05 and v.X > x_tip - t - 0.05]
         if v_tip and r_tip > 0.1:
             fillet(v_tip, radius=r_tip)
 
@@ -407,6 +412,9 @@ def _build_hook_body(params: TSlotHookParams, lay: _Layout) -> Part:
                 top_face = body.faces().sort_by(Axis.Z)[-1]
                 fillet(top_face.outer_wire().edges(), radius=safe_fillet)
                 bot_chamfer = min(safe_fillet * 0.5, 0.8)
+                if hook.corner_radius > 0.1:
+                    # The chamfer cannot run around a corner rounded tighter than itself.
+                    bot_chamfer = min(bot_chamfer, hook.corner_radius - 0.05)
                 if bot_chamfer > 0.08:
                     bot_face = body.faces().sort_by(Axis.Z)[0]
                     chamfer(bot_face.outer_wire().edges(), length=bot_chamfer)
