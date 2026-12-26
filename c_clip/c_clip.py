@@ -7,9 +7,38 @@ import math
 from dataclasses import dataclass, replace
 
 from build123d import *
-from slidercad import group, param
+from slidercad import group, param, register_libraries
+
+register_libraries(__file__)
+
+from helpers.limits import fitting_range
 
 MODEL_NAME: str = "C-Clip"
+
+# Thinner than this the ring is two perimeters or less and snaps.
+_MIN_WALL = 0.8
+
+
+def _fits(params: "CClipParams") -> bool:
+    """True if the clip can be built."""
+    try:
+        _solve(params)
+    except ValueError:
+        return False
+    return True
+
+
+def _range(path: str, low: float, high: float, step: float) -> dict:
+    """The ``min`` and ``max`` of a slider that stops where the clip can no longer be built."""
+    group_name, name = path.split(".")
+
+    def auto(params: "CClipParams") -> float:
+        core, notch = _resolve_auto(params)
+        if name == "spine_wall":
+            return (core.outside_diameter - core.inside_diameter - core.fit_clearance) / 2.0
+        return getattr(core if group_name == "core" else notch, name)
+
+    return fitting_range(_fits, path, low, high, step, auto=auto)
 
 
 @dataclass
@@ -20,23 +49,25 @@ class CoreParams:
         12.0, description="How much of the shaft's length the clip covers", unit="mm", min=2.0, max=60.0, step=0.1
     )
     inside_diameter: float = param(
-        44.0, description="Measure the diameter of the shaft", unit="mm", min=6.0, max=120.0, step=0.1
+        44.0,
+        description="Measure the diameter of the shaft",
+        unit="mm",
+        step=0.1,
+        **_range("core.inside_diameter", 6.0, 120.0, 0.1),
     )
     outside_diameter: float | None = param(
         None,
         description="A larger clip is stiffer and holds back wider parts (Auto = sized from the shaft)",
         unit="mm",
-        min=12.0,
-        max=180.0,
         step=0.1,
+        **_range("core.outside_diameter", 12.0, 180.0, 0.1),
     )
     fit_clearance: float = param(
         0.2,
         description="Added to the shaft diameter; lower it for a tighter grip",
         unit="mm",
-        min=-0.5,
-        max=1.0,
         step=0.01,
+        **_range("core.fit_clearance", -0.5, 1.0, 0.01),
     )
 
 
@@ -48,17 +79,15 @@ class JawParams:
         120.0,
         description="A wider opening snaps on more easily but holds less firmly",
         unit="°",
-        min=20.0,
-        max=165.0,
         step=1.0,
+        **_range("jaw.opening_angle", 20.0, 165.0, 1.0),
     )
     jaw_flare_angle: float = param(
         8.0,
         description="Angle of the jaw faces; 0 makes them parallel and higher values open them outward",
         unit="°",
-        min=-20.0,
-        max=45.0,
         step=1.0,
+        **_range("jaw.jaw_flare_angle", -20.0, 45.0, 1.0),
     )
     jaw_curve_depth: float = param(
         1.2, description="How deeply each jaw face curves in (0 = straight)", unit="mm", min=0.0, max=6.0, step=0.1
@@ -72,7 +101,11 @@ class JawParams:
         step=0.2,
     )
     outer_tip_fillet: float = param(
-        2.4, description="Rounds the outside corner of each jaw (0 = sharp)", unit="mm", min=0.0, max=10.0, step=0.2
+        2.4,
+        description="Rounds the outside corner of each jaw (0 = sharp)",
+        unit="mm",
+        step=0.2,
+        **_range("jaw.outer_tip_fillet", 0.0, 10.0, 0.2),
     )
 
 
@@ -85,25 +118,22 @@ class RemovalNotchParams:
         None,
         description="How wide the cutout is along the shaft's edge (Auto = sized from the shaft)",
         unit="mm",
-        min=4.0,
-        max=60.0,
         step=1.0,
+        **_range("removal_notch.width", 4.0, 60.0, 1.0),
     )
     depth: float | None = param(
         None,
         description="How far the cutout reaches out from the shaft (Auto = sized from the ring)",
         unit="mm",
-        min=1.0,
-        max=35.0,
         step=0.5,
+        **_range("removal_notch.depth", 0.5, 35.0, 0.5),
     )
     angle: float = param(
         180.0,
         description="Where the cutout sits around the clip; 180 is opposite the opening",
         unit="°",
-        min=0.0,
-        max=360.0,
         step=5.0,
+        **_range("removal_notch.angle", 0.0, 360.0, 5.0),
     )
     fillet: float = param(
         0.6,
@@ -123,10 +153,9 @@ class RemovalNotchParams:
         label="Spine Wall",
         description="Thickness left behind the cutout (Auto = same as the ring)",
         unit="mm",
-        min=1.5,
-        max=30.0,
         step=0.5,
         when={"reinforce_outer": True},
+        **_range("removal_notch.spine_wall", 1.5, 30.0, 0.5),
     )
 
 
@@ -408,7 +437,8 @@ def _solve_reinforced_lobe(
     xc, yc = r_out * u, r_out * v
     x1, y1 = x_e + t * u, b + t * v
 
-    n_ell = 33
+    # OpenCASCADE cannot chamfer the longer spline that this case gets with more points.
+    n_ell = 17
     pts = []
     for i in range(n_ell):
         th = -math.pi / 2.0 + math.pi * i / (n_ell - 1)
@@ -464,8 +494,29 @@ def _resolve_auto(params: CClipParams) -> tuple[CoreParams, RemovalNotchParams]:
     )
 
 
-def create_c_clip(params: CClipParams) -> Part:
-    """Build the C-clip."""
+@dataclass(frozen=True)
+class _Outline:
+    """The clip's plan-view sizes, solved and checked."""
+
+    core: CoreParams
+    notch: RemovalNotchParams
+    r_in: float
+    r_out: float
+    x_in: float
+    y_in: float
+    x_out: float
+    y_out: float
+    notch_x_entry: float
+    target_spine_wall: float
+    nose: dict | None
+    outer_arc_start_deg: float
+    lobe: dict | None
+    lobe_start_deg: float
+    lobe_end_deg: float
+
+
+def _solve(params: CClipParams) -> _Outline:
+    """Work out the outline, raising ``ValueError`` for a clip that cannot be built."""
     core, notch = _resolve_auto(params)
     jaw = params.jaw
     chamf = params.edge_chamfer
@@ -481,10 +532,10 @@ def create_c_clip(params: CClipParams) -> Part:
             f"Effective bore diameter ({bore_diameter:.3f}mm) must be positive "
             f"(inside_diameter={core.inside_diameter}, fit_clearance={core.fit_clearance})"
         )
-    if core.outside_diameter <= bore_diameter:
+    if core.outside_diameter < bore_diameter + 2.0 * _MIN_WALL - 1e-6:
         raise ValueError(
-            f"outside_diameter ({core.outside_diameter}mm) must be greater than "
-            f"effective bore diameter ({bore_diameter:.3f}mm)"
+            f"outside_diameter ({core.outside_diameter}mm) must leave a wall of at least {_MIN_WALL:g}mm around "
+            f"the effective bore diameter ({bore_diameter:.3f}mm)"
         )
     if not (0.0 < jaw.opening_angle < 180.0):
         raise ValueError(
@@ -522,7 +573,6 @@ def create_c_clip(params: CClipParams) -> Part:
             f"jaw_flare_angle ({jaw.jaw_flare_angle} deg) causes opposing jaws to cross "
             f"before reaching outside_diameter ({core.outside_diameter}mm)"
         )
-    jaw_length = t_out
 
     # Validate removal notch geometry before constructing CAD shapes
     notch_half_w = notch.width / 2.0
@@ -577,30 +627,9 @@ def create_c_clip(params: CClipParams) -> Part:
         requested_jaw_curve=jaw.jaw_curve_depth,
     )
 
-    t_in_arc_x, t_in_arc_y = -math.sin(half_open_rad), math.cos(half_open_rad)
     if nose_sol is not None:
-        eff_outer_fillet = float(nose_sol["r_tip"])
-        eff_jaw_curve = float(nose_sol["sag"])
-        jaw_chord_len = float(nose_sol["chord"])
-        dx_in_jaw, dy_in_jaw = nose_sol["in_dir"]  # type: ignore[misc]
         outer_arc_start_deg = math.degrees(float(nose_sol["outer_tan_rad"]))
     else:
-        eff_outer_fillet = 0.0
-        x_mid = 0.5 * (x_in + x_out)
-        y_mid = 0.5 * (y_in + y_out)
-        eff_jaw_curve = (
-            min(jaw.jaw_curve_depth, jaw_length * 0.22, wall_thickness * 0.45) if jaw.jaw_curve_depth > 0 else 0.0
-        )
-        while (
-            eff_jaw_curve > 1e-3 and math.hypot(x_mid - eff_jaw_curve * dy, y_mid + eff_jaw_curve * dx) >= r_out * 0.96
-        ):
-            eff_jaw_curve *= 0.8
-        x_mid_arc = x_mid - eff_jaw_curve * dy
-        y_mid_arc = y_mid + eff_jaw_curve * dx
-        alpha_arc = 2.0 * math.atan2(2.0 * eff_jaw_curve, jaw_length) if eff_jaw_curve > 1e-4 else 0.0
-        jaw_chord_len = jaw_length
-        dx_in_jaw = math.cos(flare_rad + alpha_arc)
-        dy_in_jaw = math.sin(flare_rad + alpha_arc)
         outer_arc_start_deg = math.degrees(math.atan2(y_out, x_out))
     outer_arc_end_deg = 360.0 - outer_arc_start_deg
 
@@ -624,6 +653,71 @@ def create_c_clip(params: CClipParams) -> Part:
                     f"{outer_arc_end_deg:.1f}°]); move removal_notch.angle closer to 180°, "
                     f"reduce spine_wall/width/depth, or narrow opening_angle"
                 )
+
+    return _Outline(
+        core=core,
+        notch=notch,
+        r_in=r_in,
+        r_out=r_out,
+        x_in=x_in,
+        y_in=y_in,
+        x_out=x_out,
+        y_out=y_out,
+        notch_x_entry=notch_x_entry,
+        target_spine_wall=target_spine_wall,
+        nose=nose_sol,
+        outer_arc_start_deg=outer_arc_start_deg,
+        lobe=lobe_sol,
+        lobe_start_deg=lobe_start_deg,
+        lobe_end_deg=lobe_end_deg,
+    )
+
+
+def create_c_clip(params: CClipParams) -> Part:
+    """Build the C-clip."""
+    outline = _solve(params)
+    core, notch = outline.core, outline.notch
+    jaw = params.jaw
+    chamf = params.edge_chamfer
+    r_in, r_out = outline.r_in, outline.r_out
+    x_in, y_in, x_out, y_out = outline.x_in, outline.y_in, outline.x_out, outline.y_out
+    nose_sol, lobe_sol = outline.nose, outline.lobe
+    wall_thickness = r_out - r_in
+    half_open_rad = math.radians(jaw.opening_angle / 2.0)
+    flare_rad = math.radians(jaw.jaw_flare_angle)
+    dx, dy = math.cos(flare_rad), math.sin(flare_rad)
+    jaw_length = math.hypot(x_out - x_in, y_out - y_in)
+    notch_half_w = notch.width / 2.0
+    notch_x_entry = outline.notch_x_entry
+    target_spine_wall = outline.target_spine_wall
+    outer_arc_start_deg = outline.outer_arc_start_deg
+    outer_arc_end_deg = 360.0 - outer_arc_start_deg
+    lobe_start_deg, lobe_end_deg = outline.lobe_start_deg, outline.lobe_end_deg
+    notch_angle_norm = notch.angle % 360.0
+
+    t_in_arc_x, t_in_arc_y = -math.sin(half_open_rad), math.cos(half_open_rad)
+    if nose_sol is not None:
+        eff_outer_fillet = float(nose_sol["r_tip"])
+        eff_jaw_curve = float(nose_sol["sag"])
+        jaw_chord_len = float(nose_sol["chord"])
+        dx_in_jaw, dy_in_jaw = nose_sol["in_dir"]  # type: ignore[misc]
+    else:
+        eff_outer_fillet = 0.0
+        x_mid = 0.5 * (x_in + x_out)
+        y_mid = 0.5 * (y_in + y_out)
+        eff_jaw_curve = (
+            min(jaw.jaw_curve_depth, jaw_length * 0.22, wall_thickness * 0.45) if jaw.jaw_curve_depth > 0 else 0.0
+        )
+        while (
+            eff_jaw_curve > 1e-3 and math.hypot(x_mid - eff_jaw_curve * dy, y_mid + eff_jaw_curve * dx) >= r_out * 0.96
+        ):
+            eff_jaw_curve *= 0.8
+        x_mid_arc = x_mid - eff_jaw_curve * dy
+        y_mid_arc = y_mid + eff_jaw_curve * dx
+        alpha_arc = 2.0 * math.atan2(2.0 * eff_jaw_curve, jaw_length) if eff_jaw_curve > 1e-4 else 0.0
+        jaw_chord_len = jaw_length
+        dx_in_jaw = math.cos(flare_rad + alpha_arc)
+        dy_in_jaw = math.sin(flare_rad + alpha_arc)
 
     remaining_spine = wall_thickness
     if notch.enabled:
@@ -654,6 +748,10 @@ def create_c_clip(params: CClipParams) -> Part:
         with BuildSketch(Plane.XY) as notch_sk:
             with Locations((notch_x_entry, 0.0)):
                 Ellipse(x_radius=x_radius, y_radius=notch_half_w)
+            # A wide, shallow ellipse reaches further out beside its middle than at it, far enough to cut a thin
+            # ring in two: trim it to the depth asked for.
+            if notch_half_w**2 - x_radius**2 > notch_x_entry * x_radius:
+                Circle(r_in + notch.depth, mode=Mode.INTERSECT)
             clip_w = r_in + notch.depth + 1.0
             with Locations((clip_w / 2.0, 0.0)):
                 Rectangle(width=clip_w, height=notch.width + 1.0, mode=Mode.INTERSECT)

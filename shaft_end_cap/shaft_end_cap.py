@@ -1,10 +1,16 @@
 """Push-on end cap that stops spools and other parts sliding off a rod."""
 
+import math
 from dataclasses import dataclass
 from typing import Literal
 
 from build123d import *
 from slidercad import group, param
+
+
+def _max_flange_fillet(collar_length: float) -> float:
+    """Largest fillet under the disc; the fillet cannot reach the mouth of the collar."""
+    return round(collar_length - 0.2, 1)
 
 
 @dataclass
@@ -44,9 +50,9 @@ class FlangeParams:
 
     diameter: float = param(
         40.0,
-        description="Make it wider than the hole in whatever the cap holds back",
+        description="Make it wider than the hole in whatever the cap holds back; a wide collar widens it too",
         unit="mm",
-        min=12.0,
+        min=lambda p: max(12, math.ceil(2.0 * p.collar_outer_radius)),
         max=100.0,
         step=1.0,
     )
@@ -56,7 +62,7 @@ class FlangeParams:
         description="Rounds and strengthens the corner between the disc and the collar",
         unit="mm",
         min=0.0,
-        max=8.0,
+        max=lambda p: min(8.0, _max_flange_fillet(p.core.collar_length)),
         step=0.2,
     )
     front_radius: float = param(
@@ -151,8 +157,8 @@ class ShaftEndCapParams:
 
     @property
     def flange_radius(self) -> float:
-        """Outer radius of the retention flange."""
-        return self.flange.diameter / 2.0
+        """Outer radius of the retention flange, which is never narrower than the collar."""
+        return max(self.flange.diameter / 2.0, self.collar_outer_radius)
 
     @property
     def effective_dome_height(self) -> float:
@@ -173,11 +179,6 @@ def create_shaft_end_cap(params: ShaftEndCapParams) -> Part:
         raise ValueError(f"shaft_diameter must be positive, got {core.shaft_diameter}")
     if core.collar_length <= 0:
         raise ValueError(f"collar_length must be positive, got {core.collar_length}")
-    if flange.diameter < 2.0 * params.collar_outer_radius:
-        raise ValueError(
-            f"flange.diameter ({flange.diameter}mm) must be >= collar outer diameter "
-            f"({2.0 * params.collar_outer_radius:.2f}mm)"
-        )
     if flange.thickness <= 0:
         raise ValueError(f"flange.thickness must be positive, got {flange.thickness}")
 
@@ -207,7 +208,7 @@ def create_shaft_end_cap(params: ShaftEndCapParams) -> Part:
                 )
             )
             if collar_flange_edges:
-                fillet(collar_flange_edges, radius=flange.fillet)
+                fillet(collar_flange_edges, radius=min(flange.fillet, _max_flange_fillet(l_collar)))
 
         # 4. Cap Style Feature (extending forward from Z = z_flange_front)
         if style == "dome":
@@ -270,7 +271,7 @@ def create_shaft_end_cap(params: ShaftEndCapParams) -> Part:
             front_r = flange.front_radius if style == "round" else 0.0
             max_rear_r = min(t_flange - front_r - 0.1, r_flange - r_collar - flange.fillet - 0.1)
             r_rear = min(flange.rear_radius, max_rear_r)
-            if under_rim_edges and r_rear > 0:
+            if under_rim_edges and r_rear > 0.01:
                 fillet(under_rim_edges, radius=r_rear)
 
         # 6. Optional Scalloped Grip Grooves around Flange Perimeter

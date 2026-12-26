@@ -49,9 +49,10 @@ from components.tslot_quarter_turn_lug import (
     min_z_top_for_vertical_dovetail,
     orient_lug_for_print,
 )
-from helpers.fasteners import ResolvedFastener, create_fastener_cutout, resolve_fastener, resolve_hex_nut
+from helpers.fasteners import ResolvedFastener, countersink_depth, create_fastener_cutout, listed_nut, resolve_fastener
 from helpers.tslot import AlignmentTabParams, TSlotFastenerParams, create_alignment_tab
 from specs.machine_screw import MachineScrewParams
+from specs.nut import NutParams
 from specs.tslot_profile import TSlotProfileParams
 
 MODEL_NAME: str = "T-Slot Tube & Box Mount"
@@ -68,10 +69,19 @@ def _pinch_screw_compatible(screw: MachineScrewParams, p: TSlotTubeBoxMountParam
         return "Too small for a structural clamp screw"
     if screw.major_diameter > 8.0:
         return "Too large for clamp ears"
-    af, _ = resolve_hex_nut(screw)
-    if af + 4.0 > p.clamp.clamp_width:
-        return f"Hex nut ({af:g} mm) too wide for {p.clamp.clamp_width:g} mm clamp width"
+    nut = listed_nut(screw, "hex")
+    if nut is None:
+        return "No hex nut listed for this bolt"
+    if nut.width + 4.0 > p.clamp.clamp_width:
+        return f"Hex nut ({nut.width:g} mm) too wide for {p.clamp.clamp_width:g} mm clamp width"
     return None
+
+
+def _pinch_nut(screw: MachineScrewParams) -> NutParams:
+    nut = listed_nut(screw, "hex")
+    if nut is None:
+        raise ValueError("No hex nut listed for this bolt. Pick another Clamp Screw.")
+    return nut
 
 
 def _has_multi_part(p: TSlotTubeBoxMountParams) -> bool:
@@ -185,7 +195,7 @@ class ClampBodyParams:
     clamp_width: float = param(
         20.0,
         label="Clamp Width",
-        description="Width of the clamp along the tube or brick axis",
+        description="Width of the clamp along the tube or brick; the clamp grows if its screws need more room",
         unit="mm",
         min=12.0,
         max=60.0,
@@ -281,6 +291,12 @@ class _Layout:
     strap_ear_w: float
     strap_t: float
     strap_bolt_y: float
+    # Round pinch ears:
+    pinch_ear_len: float
+    pinch_y: float
+    # Alignment tabs, mirrored either side of the mounting bolt; no length means no tabs.
+    tab_start: float
+    tab_len: float
 
 
 def _layout(params: TSlotTubeBoxMountParams) -> _Layout:
@@ -288,6 +304,7 @@ def _layout(params: TSlotTubeBoxMountParams) -> _Layout:
     mount = params.mount
     clamp = params.clamp
     wall = clamp.wall_thickness
+    round_pinch = clamp.shape == "round" and clamp.retention == "bolted"
 
     if clamp.shape == "round":
         inner_r = max(4.0, (clamp.tube_diameter + clamp.fit_clearance) / 2.0)
@@ -300,28 +317,42 @@ def _layout(params: TSlotTubeBoxMountParams) -> _Layout:
         inner_d = max(8.0, clamp.brick_depth + clamp.fit_clearance)
         obj_span_y = inner_w + 2.0 * wall
 
+    strap_ear_w = strap_t = strap_bolt_y = 0.0
+    pinch_ear_len = pinch_y = 0.0
+    min_w_for_pinch = 12.0
+    min_base_for_nut = 0.0
     if clamp.retention == "bolted":
-        pinch_af, _ = resolve_hex_nut(clamp.clamp_screw)
+        pinch_nut = _pinch_nut(clamp.clamp_screw)
+        pinch_af, pinch_nut_h = pinch_nut.width, pinch_nut.height
         pinch_head_d = (
             clamp.clamp_screw.socket.diameter + 0.8
             if clamp.clamp_screw.socket is not None
             else clamp.clamp_screw.major_diameter * 1.75 + 0.8
         )
-        strap_ear_w = max(pinch_af + 4.5, pinch_head_d + 4.0)
-        strap_t = max(4.0, wall)
-        strap_bolt_y = inner_w / 2.0 + wall + strap_ear_w / 2.0
         min_w_for_pinch = max(pinch_af + 5.0, pinch_head_d + 4.5)
-    else:
-        strap_ear_w = 0.0
-        strap_t = 0.0
-        strap_bolt_y = 0.0
-        min_w_for_pinch = 12.0
+        if round_pinch:
+            pinch_ear_len = max(pinch_af + 4.0, pinch_head_d + 3.5, 11.0)
+            # The nut pocket must be deep enough that the nut does not stick out against the extrusion.
+            min_base_for_nut = pinch_nut_h + clamp.pinch_gap / 2.0 + 2.2 - inner_r
+        else:
+            strap_ear_w = max(pinch_af + 4.5, pinch_head_d + 4.0)
+            strap_t = max(4.0, wall)
 
+    resolved = None
+    dt = None
+    tab_start = 0.0
     if mount.mount_type == "bolted":
         resolved = resolve_fastener(params.fastener, auto_bolt=profile.default_bolt)
-        min_base_t = max(mount.base_thickness, resolved.head_depth + 2.2 if resolved.recessed else 5.0)
+        if resolved.recessed:
+            seat_depth = resolved.head_depth
+        elif resolved.head_style == "countersunk":
+            seat_depth = countersink_depth(resolved)
+        else:
+            seat_depth = 0.0
+        base_t = max(mount.base_thickness, seat_depth + 2.2, min_base_for_nut)
         hole_clear = resolved.hole_diameter + resolved.slot_elongation
-        min_along_slot = max(resolved.head_diameter + 6.0, hole_clear + (13.0 if params.tabs.enabled else 5.0))
+        head_clear = resolved.head_diameter + resolved.slot_elongation
+        min_along_slot = max(head_clear + 6.0, hole_clear + (13.0 if params.tabs.enabled else 5.0))
         min_across_slot = max(resolved.head_diameter + 5.0, profile.slot_opening + 4.0)
         if mount.orientation == "parallel":
             clamp_w = max(clamp.clamp_width, min_w_for_pinch, min_along_slot)
@@ -329,55 +360,68 @@ def _layout(params: TSlotTubeBoxMountParams) -> _Layout:
         else:
             clamp_w = max(clamp.clamp_width, min_w_for_pinch, min_across_slot)
             base_h = max(obj_span_y, min_along_slot)
-        return _Layout(
-            resolved_mount=resolved,
-            dovetail=None,
-            clamp_w=clamp_w,
-            base_t=min_base_t,
-            base_h=base_h,
-            inner_r=inner_r,
-            inner_w=inner_w,
-            inner_d=inner_d,
-            strap_ear_w=strap_ear_w,
-            strap_t=strap_t,
-            strap_bolt_y=strap_bolt_y,
-        )
-
-    # Quarter-turn mount.
-    neck_w = max(2.5, profile.slot_opening - 2.0 * params.lug.width_clearance)
-    base_t = max(mount.base_thickness, 6.2)
-    dt_max_depth = max(2.2, min(4.0, base_t - 2.2))
-
-    if mount.orientation == "parallel":
-        clamp_w = max(clamp.clamp_width, min_w_for_pinch, neck_w + 5.0)
-        base_h = max(obj_span_y, neck_w + 8.5)
-        dt_max_flare = max(1.2, min(3.0, (base_h - neck_w) / 2.0 - 2.2))
-        dt = compute_dovetail_spec(
-            params.lug,
-            profile,
-            slide_axis="Y",
-            max_depth=dt_max_depth,
-            max_flare=dt_max_flare,
-            open_y_extent=clamp_w,
-            open_side="-Y",
-        )
+        if params.tabs.enabled:
+            tab_start = hole_clear / 2.0 + 1.5
     else:
-        min_half_z = min_z_top_for_vertical_dovetail(params.lug, profile, depth=2.2) + 0.8
-        clamp_w = max(clamp.clamp_width, min_w_for_pinch, 2.0 * min_half_z)
-        base_h = max(obj_span_y, neck_w + 9.0)
-        dt_max_flare = max(1.2, min(3.0, (base_h - neck_w) / 2.0 - 2.2))
-        dt = compute_dovetail_spec(
-            params.lug,
-            profile,
-            slide_axis="Z",
-            max_depth=dt_max_depth,
-            max_flare=dt_max_flare,
-            z_bottom=-clamp_w / 2.0,
-            max_z_top=clamp_w / 2.0,
-        )
+        neck_w = max(2.5, profile.slot_opening - 2.0 * params.lug.width_clearance)
+        base_t = max(mount.base_thickness, 6.2, min_base_for_nut)
+        dt_max_depth = max(2.2, min(4.0, base_t - 2.2))
+
+        if mount.orientation == "parallel":
+            clamp_w = max(clamp.clamp_width, min_w_for_pinch, neck_w + 5.0)
+            base_h = max(obj_span_y, neck_w + 8.5)
+            dt_max_flare = max(1.2, min(3.0, (base_h - neck_w) / 2.0 - 2.2))
+            dt = compute_dovetail_spec(
+                params.lug,
+                profile,
+                slide_axis="Y",
+                max_depth=dt_max_depth,
+                max_flare=dt_max_flare,
+                open_y_extent=clamp_w,
+                open_side="-Y",
+            )
+        else:
+            min_half_z = min_z_top_for_vertical_dovetail(params.lug, profile, depth=2.2) + 0.8
+            clamp_w = max(clamp.clamp_width, min_w_for_pinch, 2.0 * min_half_z)
+            base_h = max(obj_span_y, neck_w + 9.0)
+            dt_max_flare = max(1.2, min(3.0, (base_h - neck_w) / 2.0 - 2.2))
+            dt = compute_dovetail_spec(
+                params.lug,
+                profile,
+                slide_axis="Z",
+                max_depth=dt_max_depth,
+                max_flare=dt_max_flare,
+                z_bottom=-clamp_w / 2.0,
+                max_z_top=clamp_w / 2.0,
+            )
+
+    if strap_ear_w:
+        # The ears stand clear of the backing block, so the nuts can go in from behind.
+        strap_bolt_y = max(inner_w / 2.0 + wall, base_h / 2.0) + strap_ear_w / 2.0
+
+    # In the perpendicular orientation the tabs run towards the pinch nut and must not cover its pocket.
+    tabs_meet_pinch = round_pinch and tab_start > 0.0 and mount.orientation == "perpendicular"
+    if round_pinch:
+        pocket_r = (pinch_af + 0.3) / math.sqrt(3.0)
+        # The ears sit on the +Y side, so the front wall is free for the mounting bolt to pass through.
+        access_half_y = 0.0
+        if resolved is not None:
+            slot = resolved.slot_elongation if mount.orientation == "perpendicular" else 0.0
+            access_half_y = (resolved.head_diameter + slot) / 2.0
+        pinch_y = max(inner_r + pinch_ear_len * 0.52, access_half_y + pinch_head_d / 2.0 + 1.2)
+        if tabs_meet_pinch:
+            pinch_y = max(pinch_y, tab_start + 4.5 + pocket_r)
+
+    tab_len = 0.0
+    if tab_start > 0.0:
+        tab_end = (clamp_w if mount.orientation == "parallel" else base_h) / 2.0 - 0.5
+        if tabs_meet_pinch:
+            tab_end = min(tab_end, pinch_y - pocket_r - 0.5)
+        if tab_end - tab_start >= 3.5:
+            tab_len = min(12.0, tab_end - tab_start)
 
     return _Layout(
-        resolved_mount=None,
+        resolved_mount=resolved,
         dovetail=dt,
         clamp_w=clamp_w,
         base_t=base_t,
@@ -388,6 +432,10 @@ def _layout(params: TSlotTubeBoxMountParams) -> _Layout:
         strap_ear_w=strap_ear_w,
         strap_t=strap_t,
         strap_bolt_y=strap_bolt_y,
+        pinch_ear_len=pinch_ear_len,
+        pinch_y=pinch_y,
+        tab_start=tab_start,
+        tab_len=tab_len,
     )
 
 
@@ -396,14 +444,6 @@ def _mount_transform(params: TSlotTubeBoxMountParams, lay: _Layout) -> Location:
     if params.mount.orientation == "parallel":
         return Pos(0, 0, lay.clamp_w / 2.0) * Rot(-90, 0, 0)
     return Pos(0, 0, lay.clamp_w / 2.0)
-
-
-def _mount_access_half_y(params: TSlotTubeBoxMountParams, lay: _Layout) -> float:
-    """Half the width along print Y that the mounting bolt's access bore takes up; 0 without a bolt."""
-    if lay.resolved_mount is None:
-        return 0.0
-    slot = lay.resolved_mount.slot_elongation if params.mount.orientation == "perpendicular" else 0.0
-    return (lay.resolved_mount.head_diameter + slot) / 2.0
 
 
 def _build_round_snap_ring_face(*, x_c: float, r_in: float, wall: float, opening_ratio: float) -> BuildSketch:
@@ -478,18 +518,16 @@ def _build_clamp_body(params: TSlotTubeBoxMountParams, lay: _Layout) -> Part:
             x_c = lay.base_t + r_in
             gap = clamp.pinch_gap
             screw = clamp.clamp_screw
-            nut_af, nut_h = resolve_hex_nut(screw)
+            nut = _pinch_nut(screw)
             head_d = screw.socket.diameter + 0.8 if screw.socket is not None else screw.major_diameter * 1.75 + 0.8
             head_h = screw.socket.height + 0.5 if screw.socket is not None else screw.major_diameter + 0.5
             bolt_clear = (
                 screw.clearance_diameter if screw.clearance_diameter is not None else screw.major_diameter + 0.4
             )
 
-            ear_t = max(wall + 1.0, nut_h + 2.5, head_h + 2.2)
-            ear_len = max(nut_af + 4.0, head_d + 3.5, 11.0)
-            # The ears sit on the +Y side, so the front wall is free for the mounting bolt to pass through.
-            y_pinch = max(r_in + ear_len * 0.52, _mount_access_half_y(params, lay) + head_d / 2.0 + 1.2)
-            y_ear_end = y_pinch + ear_len * 0.48
+            ear_t = max(wall + 1.0, nut.height + 2.5, head_h + 2.2)
+            y_pinch = lay.pinch_y
+            y_ear_end = y_pinch + lay.pinch_ear_len * 0.48
             x_ear_front = x_c + gap / 2.0 + ear_t
             x_ear_back = max(0.0, x_c - gap / 2.0 - ear_t)
 
@@ -510,8 +548,13 @@ def _build_clamp_body(params: TSlotTubeBoxMountParams, lay: _Layout) -> Part:
                     Rectangle(r_out + 5.0, lay.base_h + 2.0 * r_out, mode=Mode.SUBTRACT)
                 # Round the outer tips of the clamping ears.
                 ear_tip_verts = [v for v in sk.vertices() if abs(v.Y - y_ear_end) < 0.05]
-                if ear_tip_verts:
-                    fillet(ear_tip_verts, radius=min(2.0, ear_t * 0.35))
+                tip_r = min(2.0, ear_t * 0.35)
+                # A back ear that only just clears the backing wall has a short side to round.
+                proud = y_ear_end - lay.base_h / 2.0
+                if x_ear_back < lay.base_t and proud > 0.0:
+                    tip_r = min(tip_r, proud * 0.9)
+                if ear_tip_verts and tip_r > 0.15:
+                    fillet(ear_tip_verts, radius=tip_r)
             extrude(amount=lay.clamp_w)
 
             # Pinch bolt along X: socket-head counterbore in the front ear, captive hex nut pocket in the back ear.
@@ -523,14 +566,18 @@ def _build_clamp_body(params: TSlotTubeBoxMountParams, lay: _Layout) -> Part:
                     align=(Align.CENTER, Align.CENTER, Align.MIN),
                     mode=Mode.SUBTRACT,
                 )
+            # Carry the head recess out past the ring, which a thick wall brings in front of the screw.
+            x_recess_start = max(x_ear_front, x_c + r_out) + 0.5
+            x_seat = x_ear_front - min(head_h, ear_t - 2.2)
+            with Locations(Pos(x_recess_start, y_pinch, z_mid) * Rot(0, -90, 0)):
                 Cylinder(
                     radius=head_d / 2.0,
-                    height=min(head_h, ear_t - 2.2) + 0.5,
+                    height=x_recess_start - x_seat,
                     align=(Align.CENTER, Align.CENTER, Align.MIN),
                     mode=Mode.SUBTRACT,
                 )
-            pocket_af = nut_af + 0.3
-            pocket_depth = min(nut_h + 0.4, x_c - gap / 2.0 - x_ear_back - 2.2)
+            pocket_af = nut.width + 0.3
+            pocket_depth = min(nut.height + 0.4, x_c - gap / 2.0 - x_ear_back - 2.2)
             # Open the pocket all the way to X=0 so the nut still goes in where a small tube puts the ear beside the base.
             with BuildSketch(Plane.YZ.offset(-0.5)):
                 with Locations((y_pinch, z_mid)):
@@ -552,9 +599,8 @@ def _build_clamp_body(params: TSlotTubeBoxMountParams, lay: _Layout) -> Part:
                 if clamp.retention == "bolted":
                     # Flanged front ears for bolting the keeper strap.
                     screw = clamp.clamp_screw
-                    _, nut_h = resolve_hex_nut(screw)
-                    ear_x = max(wall + 2.5, nut_h + 3.0)
-                    ear_span_y = in_w + 2.0 * (wall + lay.strap_ear_w)
+                    ear_x = max(wall + 2.5, _pinch_nut(screw).height + 3.0)
+                    ear_span_y = 2.0 * lay.strap_bolt_y + lay.strap_ear_w
                     with Locations((x_front - ear_x / 2.0, 0.0)):
                         Rectangle(ear_x, ear_span_y)
 
@@ -594,15 +640,15 @@ def _build_clamp_body(params: TSlotTubeBoxMountParams, lay: _Layout) -> Part:
             # Bolt holes and rear captive hex nut pockets in the two front ears.
             if clamp.retention == "bolted":
                 screw = clamp.clamp_screw
-                nut_af, nut_h = resolve_hex_nut(screw)
+                nut = _pinch_nut(screw)
                 bolt_clear = (
                     screw.clearance_diameter if screw.clearance_diameter is not None else screw.major_diameter + 0.4
                 )
-                ear_x = max(wall + 2.5, nut_h + 3.0)
+                ear_x = max(wall + 2.5, nut.height + 3.0)
                 x_ear_back = x_front - ear_x
                 z_mid = lay.clamp_w / 2.0
-                pocket_af = nut_af + 0.3
-                pocket_d = min(nut_h + 0.4, ear_x - 2.2)
+                pocket_af = nut.width + 0.3
+                pocket_d = min(nut.height + 0.4, ear_x - 2.2)
 
                 for sign in (-1.0, 1.0):
                     by = sign * lay.strap_bolt_y
@@ -638,27 +684,24 @@ def _build_clamp_body(params: TSlotTubeBoxMountParams, lay: _Layout) -> Part:
         else:
             assert lay.resolved_mount is not None
             # Keep the bore at full head width out through the front, so the bolt and its key can reach the seat.
+            # A round bore touches the backing wall's face. A flush head seat has an edge in that same
+            # plane, which makes invalid geometry, so seat it a hair deeper.
+            seat_x = lay.base_t if lay.resolved_mount.recessed else lay.base_t - 0.05
             cutter = create_fastener_cutout(
                 lay.resolved_mount,
-                depth=lay.base_t,
-                head_face_z=lay.base_t,
-                head_clearance_above=body.part.bounding_box().max.X - lay.base_t + 1.0,
+                depth=seat_x,
+                head_face_z=seat_x,
+                head_clearance_above=body.part.bounding_box().max.X - seat_x + 1.0,
                 min_remaining_wall=2.0,
                 slot_axis="Y",
             )
             insert(xform * Rot(0, 90, 0) * cutter, mode=Mode.SUBTRACT)
 
-            if params.tabs.enabled:
-                hole_clear = lay.resolved_mount.hole_diameter + lay.resolved_mount.slot_elongation
-                slot_span = lay.clamp_w if mount.orientation == "parallel" else lay.base_h
-                y_start = hole_clear / 2.0 + 1.5
-                y_end = slot_span / 2.0 - 0.5
-                tab_len = min(12.0, y_end - y_start)
-                if tab_len >= 3.5:
-                    y_tab = y_start + tab_len / 2.0
-                    tab_part = create_alignment_tab(params.tabs, profile, length=tab_len)
-                    for sign in (-1.0, 1.0):
-                        insert(xform * Pos(0, sign * y_tab, 0) * Rot(0, 90, 0) * Rot(0, 0, 90) * tab_part)
+            if lay.tab_len > 0.0:
+                y_tab = lay.tab_start + lay.tab_len / 2.0
+                tab_part = create_alignment_tab(params.tabs, profile, length=lay.tab_len)
+                for sign in (-1.0, 1.0):
+                    insert(xform * Pos(0, sign * y_tab, 0) * Rot(0, 90, 0) * Rot(0, 0, 90) * tab_part)
 
     out = body.part
     out.label = "Tube Clamp" if clamp.shape == "round" else "Brick Cradle"
@@ -673,7 +716,7 @@ def _build_keeper_strap(params: TSlotTubeBoxMountParams, lay: _Layout) -> Part:
     head_d = screw.socket.diameter + 0.8 if screw.socket is not None else screw.major_diameter * 1.75 + 0.8
     head_h = screw.socket.height + 0.4 if screw.socket is not None else screw.major_diameter + 0.4
 
-    strap_w = lay.inner_w + 2.0 * (clamp.wall_thickness + lay.strap_ear_w)
+    strap_w = 2.0 * lay.strap_bolt_y + lay.strap_ear_w
     strap_t = max(lay.strap_t, min(head_h + 2.2, 8.0))
     x0 = lay.base_t + lay.inner_d + 0.2
     z_mid = lay.clamp_w / 2.0

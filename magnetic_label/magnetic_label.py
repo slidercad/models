@@ -7,6 +7,7 @@ import sys
 from collections.abc import Iterable
 from dataclasses import dataclass, replace
 from enum import Enum
+from functools import lru_cache
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 
@@ -22,6 +23,7 @@ if TYPE_CHECKING:
 
 register_libraries(__file__)
 
+from helpers.limits import fitting_range
 from specs.magnet_disc import MagnetDiscParams
 
 
@@ -84,6 +86,20 @@ def _resolve_font_style(style_input: str | FontStyle) -> FontStyle:
     raise ValueError(f"Unknown font style '{style_input}'. Expected one of {list(mapping.keys())}")
 
 
+def _text_fits(params: MagneticLabelParams) -> bool:
+    """True if the text stays on the plate."""
+    try:
+        _place_text(params)
+    except ValueError:
+        return False
+    return True
+
+
+def _range(path: str, low: float, high: float, step: float) -> dict:
+    """The ``min`` and ``max`` of a slider that stops where the text would run off the plate."""
+    return fitting_range(_text_fits, path, low, high, step)
+
+
 @dataclass
 class TextParams:
     """What the label says and how it looks."""
@@ -94,7 +110,7 @@ class TextParams:
         description="Size of the letters; capitals come out about 3/4 as tall",
         unit="mm",
         min=4.0,
-        max=36.0,
+        max=_range("text.font_size", 4.0, 36.0, 0.5)["max"],
         step=0.5,
     )
     font: str = param("Arial", description="Name of a font installed on this computer, such as Arial or FreeSans")
@@ -107,9 +123,8 @@ class TextParams:
         label="Vertical Offset",
         description="Moves the text up or down from the middle",
         unit="mm",
-        min=-10.0,
-        max=10.0,
         step=0.2,
+        **_range("text.offset_y", -10.0, 10.0, 0.2),
     )
     mode: Literal["embossed", "debossed", "flush"] = param(
         "embossed",
@@ -131,10 +146,22 @@ class SizingParams:
 
     auto_size: bool = param(False, description="Size the plate to fit the text")
     width: float = param(
-        100.0, description="How wide the plate is", unit="mm", min=20.0, max=250.0, step=1.0, when={"auto_size": False}
+        100.0,
+        description="How wide the plate is",
+        unit="mm",
+        min=_range("sizing.width", 20.0, 250.0, 1.0)["min"],
+        max=250.0,
+        step=1.0,
+        when={"auto_size": False},
     )
     height: float = param(
-        16.0, description="How tall the plate is", unit="mm", min=10.0, max=80.0, step=1.0, when={"auto_size": False}
+        16.0,
+        description="How tall the plate is",
+        unit="mm",
+        min=_range("sizing.height", 10.0, 80.0, 1.0)["min"],
+        max=80.0,
+        step=1.0,
+        when={"auto_size": False},
     )
     padding_x: float = param(
         4.0,
@@ -151,7 +178,7 @@ class SizingParams:
         label="Vertical Padding",
         description="Space above and below the text",
         unit="mm",
-        min=1.0,
+        min=_range("sizing.padding_y", 1.0, 25.0, 0.5)["min"],
         max=25.0,
         step=0.5,
         when={"auto_size": True},
@@ -169,7 +196,7 @@ class SizingParams:
         16.0,
         description="The plate never gets shorter than this",
         unit="mm",
-        min=10.0,
+        min=_range("sizing.min_height", 10.0, 60.0, 1.0)["min"],
         max=60.0,
         step=1.0,
         when={"auto_size": True},
@@ -204,7 +231,14 @@ class BorderRimParams:
     """Raised frame around the face."""
 
     enabled: bool = param(True, description="Add the raised frame")
-    width: float = param(1.2, description="How wide the frame is", unit="mm", min=0.6, max=4.0, step=0.2)
+    width: float = param(
+        1.2,
+        description="How wide the frame is",
+        unit="mm",
+        min=0.6,
+        max=_range("border.width", 0.6, 4.0, 0.2)["max"],
+        step=0.2,
+    )
 
 
 @dataclass
@@ -275,25 +309,71 @@ class GeneratedLabel:
 # ==============================================================================
 
 
-def calculate_dimensions(params: MagneticLabelParams) -> tuple[float, float, float]:
-    """Return the plate's width, height and thickness, sized to the text and magnets where needed."""
-    style = _resolve_font_style(params.text.font_style)
-
-    # Calculate text bounding dimensions with exact geometric centering
+@lru_cache(maxsize=256)
+def _text_box(content: str, font_size: float, font: str, style: str, align: Align) -> tuple[float, float, float, float]:
+    """The text's left, right, bottom and top around its anchor point. Cached, as sliders ask about it often."""
     with BuildSketch() as probe:
         Text(
-            txt=params.text.content,
-            font_size=params.text.font_size,
-            font=params.text.font,
-            font_style=style,
-            align=(Align.CENTER, Align.CENTER),
+            txt=content,
+            font_size=font_size,
+            font=font,
+            font_style=_resolve_font_style(style),
+            align=(align, Align.CENTER),
         )
-    text_bb = probe.sketch.bounding_box()
-    text_w = text_bb.size.X
-    text_h = text_bb.size.Y
+    box = probe.sketch.bounding_box()
+    return box.min.X, box.max.X, box.min.Y, box.max.Y
+
+
+def _text_align(text: TextParams) -> Align:
+    align = text.align.strip().lower()
+    if align in ("left", "start"):
+        return Align.MIN
+    if align in ("right", "end"):
+        return Align.MAX
+    return Align.CENTER
+
+
+def _frame_margin(params: MagneticLabelParams) -> float:
+    """Space between the plate's side and text aligned to it."""
+    return params.sizing.padding_x + (params.border.width if params.border.enabled else 0.0)
+
+
+def _place_text(params: MagneticLabelParams) -> tuple[float, Align]:
+    """Return the x of the text's anchor and its alignment, raising ``ValueError`` if it runs off the plate."""
+    text = params.text
+    width, height, _ = calculate_dimensions(params)
+    align = _text_align(text)
+    pos_x = {Align.MIN: -width / 2.0 + _frame_margin(params), Align.MAX: width / 2.0 - _frame_margin(params)}.get(
+        align, 0.0
+    )
+    left, right, bottom, top = _text_box(text.content, text.font_size, text.font, text.font_style, align)
+    slack = 1e-6
+    if (
+        pos_x + left < -width / 2.0 - slack
+        or pos_x + right > width / 2.0 + slack
+        or text.offset_y + bottom < -height / 2.0 - slack
+        or text.offset_y + top > height / 2.0 + slack
+    ):
+        raise ValueError(
+            f"Text ({right - left:.0f} x {top - bottom:.0f} mm) runs off the "
+            f"{width:.0f} x {height:.0f} mm plate. Enable sizing.auto_size, enlarge the "
+            "plate, or reduce font_size / offset_y."
+        )
+    return pos_x, align
+
+
+def calculate_dimensions(params: MagneticLabelParams) -> tuple[float, float, float]:
+    """Return the plate's width, height and thickness, sized to the text and magnets where needed."""
+    text = params.text
+    left, right, bottom, top = _text_box(text.content, text.font_size, text.font, text.font_style, Align.CENTER)
+    text_w = right - left
+    text_h = top - bottom
 
     if params.sizing.auto_size:
         plate_w = max(params.sizing.min_width, text_w + 2 * params.sizing.padding_x)
+        if _text_align(text) != Align.CENTER:
+            # Text against one side sits inside the frame, which can be wider than the padding.
+            plate_w = max(plate_w, text_w + _frame_margin(params))
         plate_h = max(params.sizing.min_height, text_h + 2 * params.sizing.padding_y)
     else:
         plate_w = params.sizing.width
@@ -353,7 +433,6 @@ def _magnet_solid(magnet: MagnetDiscParams) -> Solid:
 def build_magnetic_label(params: MagneticLabelParams) -> GeneratedLabel:
     """Build the label, its flush letters if any, and its magnets for previews."""
     txt = params.text
-    sizing = params.sizing
     plate = params.plate
     border = params.border
     mag = params.magnets
@@ -413,23 +492,11 @@ def build_magnetic_label(params: MagneticLabelParams) -> GeneratedLabel:
                 if max_rim_chamfer > 0.05:
                     chamfer(outer_edges, length=max_rim_chamfer)
 
-        align_norm = txt.align.strip().lower()
-        margin_x = sizing.padding_x + (border.width if border.enabled else 0.0)
-
-        if align_norm in ("left", "start"):
-            pos_x = -width / 2.0 + margin_x
-            align_x = Align.MIN
-        elif align_norm in ("right", "end"):
-            pos_x = width / 2.0 - margin_x
-            align_x = Align.MAX
-        else:
-            pos_x = 0.0
-            align_x = Align.CENTER
-
+        pos_x, align_x = _place_text(params)
         pos_y = txt.offset_y
         align_y = Align.CENTER
 
-        with BuildSketch(Plane.XY.offset(thickness)) as text_sketch:
+        with BuildSketch(Plane.XY.offset(thickness)):
             with Locations([(pos_x, pos_y)]):
                 Text(
                     txt=txt.content,
@@ -438,19 +505,6 @@ def build_magnetic_label(params: MagneticLabelParams) -> GeneratedLabel:
                     font_style=font_style,
                     align=(align_x, align_y),
                 )
-
-        text_bb = text_sketch.sketch.bounding_box()
-        if (
-            text_bb.min.X < -width / 2.0
-            or text_bb.max.X > width / 2.0
-            or text_bb.min.Y < -height / 2.0
-            or text_bb.max.Y > height / 2.0
-        ):
-            raise ValueError(
-                f"Text ({text_bb.size.X:.0f} x {text_bb.size.Y:.0f} mm) runs off the "
-                f"{width:.0f} x {height:.0f} mm plate. Enable sizing.auto_size, enlarge the "
-                "plate, or reduce font_size / offset_y."
-            )
 
         if mode == TextMode.EMBOSSED:
             extrude(amount=txt.depth, mode=Mode.ADD)

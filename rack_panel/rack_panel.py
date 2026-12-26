@@ -1,7 +1,7 @@
 """Blank or vented front panel for a 19-inch or 10-inch rack.
 
-It is built standing in the rack: X runs across it, Z runs up from the bottom of its lowest
-unit, and the ribs stand behind it along +Y. Lay it on its front face to print.
+It is built standing on its bottom edge: X runs across it, Z runs up and the ribs stand behind
+it along +Y. Lay it on its front face to print.
 """
 
 from __future__ import annotations
@@ -114,7 +114,7 @@ class VentParams:
         description="Solid border kept around the slots",
         unit="mm",
         min=1.0,
-        max=20.0,
+        max=lambda p: _max_vent_margin(p),
         step=0.5,
         when={"style": "slots"},
     )
@@ -137,11 +137,10 @@ class RackPanelParams:
 
 @dataclass(frozen=True)
 class _Layout:
-    """Everything the panel and its preview share, in the rack's coordinate frame."""
+    """Everything the panel and its preview share, standing on its bottom edge at Z = 0."""
 
     width: float
-    z_bottom: float
-    z_top: float
+    height: float
     corner_radius: float
     slot_sites: list[tuple[float, float]]
     slot_length: float
@@ -152,6 +151,24 @@ class _Layout:
     vent_height: float
 
 
+def _vent_room(params: RackPanelParams) -> tuple[float, float]:
+    """Half width and height that the ribs and rails leave for the vents and their margin."""
+    ribs = params.stiffeners
+    height = params.core.units * params.rack.unit_height - params.core.height_clearance
+    half_width = params.rack.rail_opening / 2.0
+    if ribs.enabled:
+        return half_width - ribs.rail_clearance, height - 2.0 * ribs.thickness
+    return half_width, height
+
+
+def _max_vent_margin(p: RackPanelParams) -> float:
+    """The widest margin that still leaves one slot, taller than it is wide."""
+    half_width, height = _vent_room(p)
+    room = min(half_width, height / 2.0) - p.vents.slot_width / 2.0
+    # Rounded down to the slider's step, staying clear of a slot exactly as tall as it is wide.
+    return max(1.0, min(20.0, math.floor((room - 0.01) * 2.0) / 2.0))
+
+
 def _layout(params: RackPanelParams) -> _Layout:
     """Place the panel, its slots, ribs and vents from the rack and the panel's own settings."""
     rack = params.rack
@@ -160,12 +177,12 @@ def _layout(params: RackPanelParams) -> _Layout:
     ribs = params.stiffeners
     vents = params.vents
 
-    z_bottom = core.height_clearance / 2.0
-    z_top = core.units * rack.unit_height - z_bottom
-    height = z_top - z_bottom
+    height = core.units * rack.unit_height - core.height_clearance
 
+    # The panel falls height_clearance short of its units, split evenly top and bottom, and sits
+    # on Z = 0, so rail hole heights shift down by half of it.
     # Rail holes come in threes per unit; "outer" keeps each unit's top and bottom hole.
-    holes = rack.hole_heights(core.units)
+    holes = [z - core.height_clearance / 2.0 for z in rack.hole_heights(core.units)]
     if mount.holes == "outer":
         holes = [z for i, z in enumerate(holes) if i % 3 != 1]
     slot_height = rack.screw_diameter + mount.clearance
@@ -187,8 +204,9 @@ def _layout(params: RackPanelParams) -> _Layout:
     vent_sites: list[float] = []
     vent_height = 0.0
     if vents.style == "slots":
-        field_half = (rib_half if ribs.enabled else inside_half) - vents.margin
-        vent_height = height - 2.0 * (rib_t + vents.margin)
+        half_width, room_height = _vent_room(params)
+        field_half = half_width - vents.margin
+        vent_height = room_height - 2.0 * vents.margin
         pitch = vents.slot_width + vents.web
         count = math.floor((2.0 * field_half + vents.web) / pitch + 1e-9)
         if vent_height <= vents.slot_width or count < 1:
@@ -197,8 +215,7 @@ def _layout(params: RackPanelParams) -> _Layout:
 
     return _Layout(
         width=rack.panel_width,
-        z_bottom=z_bottom,
-        z_top=z_top,
+        height=height,
         corner_radius=max(0.0, min(core.corner_radius, height / 2.0 - 0.1)),
         slot_sites=slot_sites,
         slot_length=slot_length,
@@ -215,24 +232,21 @@ def create_rack_panel(params: RackPanelParams) -> Part:
     lay = _layout(params)
     core = params.core
     ribs = params.stiffeners
-    z_mid = (lay.z_bottom + lay.z_top) / 2.0
-    height = lay.z_top - lay.z_bottom
+    z_mid = lay.height / 2.0
 
     with BuildPart() as panel:
         # Front plate: sketched on XZ, whose normal is -Y, so it extrudes forward from y = 0.
         with BuildSketch(Plane.XZ):
             with Locations((0.0, z_mid)):
                 if lay.corner_radius > 0.0:
-                    RectangleRounded(lay.width, height, lay.corner_radius)
+                    RectangleRounded(lay.width, lay.height, lay.corner_radius)
                 else:
-                    Rectangle(lay.width, height)
+                    Rectangle(lay.width, lay.height)
         extrude(amount=core.thickness)
 
         if ribs.enabled:
             with BuildSketch(Plane.XZ):
-                with Locations(
-                    (0.0, lay.z_bottom + lay.rib_thickness / 2.0), (0.0, lay.z_top - lay.rib_thickness / 2.0)
-                ):
+                with Locations((0.0, lay.rib_thickness / 2.0), (0.0, lay.height - lay.rib_thickness / 2.0)):
                     Rectangle(2.0 * lay.rib_half_length, lay.rib_thickness)
             extrude(amount=ribs.depth, dir=(0, 1, 0))
 
@@ -250,7 +264,9 @@ def create_rack_panel(params: RackPanelParams) -> Part:
 
 def preview_rack_panel(params: RackPanelParams) -> Part:
     """Show the rack's front rails behind the panel, as reference geometry only."""
-    return create_rack_rails(RackRailsParams(rack=params.rack, units=params.core.units))
+    rails = create_rack_rails(RackRailsParams(rack=params.rack, units=params.core.units))
+    # The panel sits on Z = 0, half the height clearance above the bottom of its lowest unit.
+    return Pos(0.0, 0.0, -params.core.height_clearance / 2.0) * rails
 
 
 def export_filename(params: RackPanelParams) -> str:

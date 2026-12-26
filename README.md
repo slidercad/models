@@ -21,7 +21,7 @@ The official model library for [SliderCAD](https://slidercad.com): parametric pa
 | [T-Slot Corner Gusset](tslot_gusset/) | 90° bracket for joining two T-slot extrusions |
 | [T-Slot End Cap](tslot_end_cap/) | Friction-fit end cap for single and multi-unit T-slot extrusions |
 | [T-Slot Joining Plate](tslot_joining_plate/) | Flat straight, L, T or cross plate for joining T-slot extrusions |
-| [T-Slot Nut](tslot_nut/) | Slide-in or drop-in T-nut with captive nut, heat-set insert, or printed thread |
+| [T-Slot Nut](tslot_nut/) | Slide-in or drop-in T-nut for a jam (thin) nut, another nut, a heat-set insert, or a printed thread |
 | [T-Slot Panel Mount Block](tslot_panel_mount_block/) | Holds a panel flush with a T-slot frame using a quarter-turn lug |
 | [T-Slot Tube & Box Mount](tslot_tube_box_mount/) | Holds a round tube, power brick or small enclosure on a T-slot extrusion |
 | [T-Slot Utility Hook](tslot_hook/) | Quarter-turn or bolted hook for hanging cables, hoses and tools from an extrusion |
@@ -47,8 +47,10 @@ A spec holds the size of something real that a model has to fit. If what you hav
 | Spec | Description |
 | :--- | :--- |
 | [Equipment Rack](specs/equipment_rack/) | Dimensions of 19-inch and 10-inch racks |
+| [Heat-Set Insert](specs/heat_set_insert/) | Sizes of brass threaded inserts and the holes they go in |
 | [Machine Screw](specs/machine_screw/) | Thread, pilot and head dimensions for metric and inch machine screws |
 | [Magnet Disc](specs/magnet_disc/) | Sizes of round magnets |
+| [Nut](specs/nut/) | Sizes of jam, hex and square nuts |
 | [T-Slot Profile](specs/tslot_profile/) | Slot dimensions and usual bolt size of common T-slot extrusions |
 
 ### Shared Helpers
@@ -57,8 +59,9 @@ Code helpers shared across models (`__role__ = "helper"`).
 
 | Helper | Description |
 | :--- | :--- |
-| [`helpers/fasteners.py`](helpers/fasteners.py) | Fastener hole cutouts, heat-set insert sizes and printed internal threads |
+| [`helpers/fasteners.py`](helpers/fasteners.py) | Fastener hole cutouts, the listed nuts and inserts, and printed internal threads |
 | [`helpers/tslot.py`](helpers/tslot.py) | T-slot cross-section geometry, auto-sized T-slot bolts, alignment tabs and slot spacing |
+| [`helpers/limits.py`](helpers/limits.py) | Slider limits that stop where a model can no longer be built |
 
 ---
 

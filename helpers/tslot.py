@@ -200,7 +200,8 @@ def cavity_width_at_depth(
     if g.r_cav > 0.15:
         if g.has_side_wall:
             d_from_back = g.x_lip_back - x
-            if 0.0 <= d_from_back < g.r_cav:
+            if -1e-6 <= d_from_back < g.r_cav:  # a depth at the lip itself may round to just past it
+                d_from_back = max(0.0, d_from_back)
                 y_arc = (g.inner_w / 2.0 - g.r_cav) + math.sqrt(max(0.0, g.r_cav**2 - (g.r_cav - d_from_back) ** 2))
                 y = min(y, y_arc)
         else:
@@ -217,6 +218,36 @@ def cavity_width_at_depth(
                     y = min(y, y_arc)
 
     return max(0.0, 2.0 * y)
+
+
+def height_to_clear(
+    profile: TSlotProfileParams, width: float, *, floor_clearance: float, cavity_clearance: float
+) -> float | None:
+    """How far above a slide-in T-nut's bottom face something ``width`` wide must sit to stay inside its walls.
+
+    The nut rests ``floor_clearance`` above the slot floor and keeps ``cavity_clearance`` from each cavity
+    wall, which slopes in towards the floor. None where the cavity is nowhere that wide.
+    """
+    g = compute_slot_geometry(profile)
+    bottom = g.depth - floor_clearance
+
+    def clears(z: float) -> bool:
+        cavity = cavity_width_at_depth(profile, bottom - z, geom=g)
+        return cavity - 2.0 * cavity_clearance >= width - 1e-9
+
+    if clears(0.0):
+        return 0.0
+    # The cavity only widens from the floor up to the rounded corners behind the lips.
+    low, high = 0.0, max(0.0, bottom - (g.half - g.x_lip_back + g.r_cav))
+    if not clears(high):
+        return None
+    for _ in range(20):
+        mid = (low + high) / 2.0
+        if clears(mid):
+            high = mid
+        else:
+            low = mid
+    return high
 
 
 def _auto_bolt_preset(p: Any) -> str:
