@@ -61,6 +61,7 @@ Code helpers shared across models (`__role__ = "helper"`).
 | :--- | :--- |
 | [`helpers/fasteners.py`](helpers/fasteners.py) | Fastener hole cutouts, the listed nuts and inserts, and printed internal threads |
 | [`helpers/tslot.py`](helpers/tslot.py) | T-slot cross-section geometry, auto-sized T-slot bolts, alignment tabs and slot spacing |
+| [`helpers/limits.py`](helpers/limits.py) | Slider limits that stop where a model can no longer be built |
 
 ---
 
