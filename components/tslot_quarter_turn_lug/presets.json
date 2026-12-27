@@ -5,12 +5,18 @@
   ],
   "base": {
     "label": "Snug Cam Fit",
-    "description": "Drop-in quarter-turn T-lug with sweeping cam corners, 45° web bevels, and 90° hard stop"
+    "description": "Drop-in quarter-turn T-lug with sweeping cam corners, 45° web bevels, and 90° hard stop",
+    "verification": {
+      "status": "verified"
+    }
   },
   "presets": {
     "bidirectional": {
       "label": "Bidirectional (No Stop)",
       "description": "All four corners rounded for 360° rotation in either direction",
+      "verification": {
+        "status": "verified"
+      },
       "params": {
         "neck_clearance": -0.05,
         "rotation_stop": false
@@ -19,6 +25,9 @@
     "loose_fit": {
       "label": "Loose Drop-In Fit",
       "description": "Extra clearance and a gentler cam ramp for uncalibrated printers or painted/powder-coated extrusions",
+      "verification": {
+        "status": "verified"
+      },
       "params": {
         "cam_ramp": 0.3,
         "cavity_clearance": 0.35,
@@ -30,6 +39,9 @@
     "tight_preload": {
       "label": "Tight Cam Preload",
       "description": "Tighter neck offset and closer clearances for a firmer self-locking grip",
+      "verification": {
+        "status": "verified"
+      },
       "params": {
         "cavity_clearance": 0.15,
         "neck_clearance": -0.05,
