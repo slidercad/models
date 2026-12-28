@@ -26,10 +26,10 @@ class NutParams:
         label="Width Across Flats",
         description="Measure between two opposite sides",
         unit="mm",
-        min=3.0,
-        max=20.0,
+        min=2.5,
+        max=24.0,
         step=0.01,
     )
     height: float = param(
-        description="Thickness of the nut; a jam nut is the thin one", unit="mm", min=0.8, max=10.0, step=0.01
+        description="Thickness of the nut; a jam nut is the thin one", unit="mm", min=0.6, max=14.0, step=0.01
     )
