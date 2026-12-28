@@ -38,6 +38,7 @@
       },
       "params": {
         "jaw": {
+          "inner_tip_fillet": 3.8,
           "jaw_curve_depth": 0.8,
           "jaw_flare_angle": 18
         },
