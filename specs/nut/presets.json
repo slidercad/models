@@ -7,7 +7,7 @@
   "presets": {
     "m2_jam": {
       "label": "M2 Jam",
-      "description": "Jam (thin) nut, DIN 439 / ISO 4035",
+      "description": "Jam (thin) nut, ISO 4035",
       "params": {
         "thread_diameter": 2.0,
         "shape": "hex",
@@ -17,7 +17,7 @@
     },
     "m2_hex": {
       "label": "M2 Hex",
-      "description": "Full hex nut, DIN 934",
+      "description": "Full hex nut, ISO 4032",
       "params": {
         "thread_diameter": 2.0,
         "shape": "hex",
@@ -37,7 +37,7 @@
     },
     "m2_5_jam": {
       "label": "M2.5 Jam",
-      "description": "Jam (thin) nut, DIN 439 / ISO 4035",
+      "description": "Jam (thin) nut, ISO 4035",
       "params": {
         "thread_diameter": 2.5,
         "shape": "hex",
@@ -47,7 +47,7 @@
     },
     "m2_5_hex": {
       "label": "M2.5 Hex",
-      "description": "Full hex nut, DIN 934",
+      "description": "Full hex nut, ISO 4032",
       "params": {
         "thread_diameter": 2.5,
         "shape": "hex",
@@ -67,7 +67,7 @@
     },
     "m3_jam": {
       "label": "M3 Jam",
-      "description": "Jam (thin) nut, DIN 439 / ISO 4035",
+      "description": "Jam (thin) nut, ISO 4035",
       "params": {
         "thread_diameter": 3.0,
         "shape": "hex",
@@ -77,7 +77,7 @@
     },
     "m3_hex": {
       "label": "M3 Hex",
-      "description": "Full hex nut, DIN 934",
+      "description": "Full hex nut, ISO 4032",
       "params": {
         "thread_diameter": 3.0,
         "shape": "hex",
@@ -97,7 +97,7 @@
     },
     "m4_jam": {
       "label": "M4 Jam",
-      "description": "Jam (thin) nut, DIN 439 / ISO 4035",
+      "description": "Jam (thin) nut, ISO 4035",
       "params": {
         "thread_diameter": 4.0,
         "shape": "hex",
@@ -107,7 +107,7 @@
     },
     "m4_hex": {
       "label": "M4 Hex",
-      "description": "Full hex nut, DIN 934",
+      "description": "Full hex nut, ISO 4032",
       "params": {
         "thread_diameter": 4.0,
         "shape": "hex",
@@ -127,7 +127,7 @@
     },
     "m5_jam": {
       "label": "M5 Jam",
-      "description": "Jam (thin) nut, DIN 439 / ISO 4035",
+      "description": "Jam (thin) nut, ISO 4035",
       "params": {
         "thread_diameter": 5.0,
         "shape": "hex",
@@ -137,12 +137,12 @@
     },
     "m5_hex": {
       "label": "M5 Hex",
-      "description": "Full hex nut, DIN 934",
+      "description": "Full hex nut, ISO 4032",
       "params": {
         "thread_diameter": 5.0,
         "shape": "hex",
         "width": 8.0,
-        "height": 4.0
+        "height": 4.7
       }
     },
     "m5_square": {
@@ -157,7 +157,7 @@
     },
     "m6_jam": {
       "label": "M6 Jam",
-      "description": "Jam (thin) nut, DIN 439 / ISO 4035",
+      "description": "Jam (thin) nut, ISO 4035",
       "params": {
         "thread_diameter": 6.0,
         "shape": "hex",
@@ -167,12 +167,12 @@
     },
     "m6_hex": {
       "label": "M6 Hex",
-      "description": "Full hex nut, DIN 934",
+      "description": "Full hex nut, ISO 4032",
       "params": {
         "thread_diameter": 6.0,
         "shape": "hex",
         "width": 10.0,
-        "height": 5.0
+        "height": 5.2
       }
     },
     "m6_square": {
@@ -187,7 +187,7 @@
     },
     "m8_jam": {
       "label": "M8 Jam",
-      "description": "Jam (thin) nut, DIN 439 / ISO 4035",
+      "description": "Jam (thin) nut, ISO 4035",
       "params": {
         "thread_diameter": 8.0,
         "shape": "hex",
@@ -197,12 +197,12 @@
     },
     "m8_hex": {
       "label": "M8 Hex",
-      "description": "Full hex nut, DIN 934",
+      "description": "Full hex nut, ISO 4032",
       "params": {
         "thread_diameter": 8.0,
         "shape": "hex",
         "width": 13.0,
-        "height": 6.5
+        "height": 6.8
       }
     },
     "m8_square": {
@@ -217,22 +217,22 @@
     },
     "m10_jam": {
       "label": "M10 Jam",
-      "description": "Jam (thin) nut, DIN 439 (ISO 4035 is 16 across)",
+      "description": "Jam (thin) nut, ISO 4035",
       "params": {
         "thread_diameter": 10.0,
         "shape": "hex",
-        "width": 17.0,
+        "width": 16.0,
         "height": 5.0
       }
     },
     "m10_hex": {
       "label": "M10 Hex",
-      "description": "Full hex nut, DIN 934",
+      "description": "Full hex nut, ISO 4032",
       "params": {
         "thread_diameter": 10.0,
         "shape": "hex",
-        "width": 17.0,
-        "height": 8.0
+        "width": 16.0,
+        "height": 8.4
       }
     },
     "m10_square": {
