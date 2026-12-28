@@ -11,7 +11,7 @@ Hangs cables, hoses and tools from a T-slot extrusion.
 
 - J, L and double-prong shapes
 - Fits any extrusion in the [T-Slot Profile](../specs/tslot_profile/) spec
-- Single-prong hooks print on their side without supports, so the layers follow the curve of the hook
+- J and L hooks print on their side, so the layers follow the curve of the hook
 
 ## Measuring and Fit
 
@@ -28,6 +28,8 @@ For the quarter-turn mount:
 ## Printing
 
 J and L hooks print on their side without supports. **Double-Prong** hooks need supports under the upper prong.
+
+J and L hooks are always as wide as their backing plate, so on a bolted mount the bolt head sets the narrowest **Hook Prong Width**.
 
 ## Notes
 
