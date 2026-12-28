@@ -26,7 +26,7 @@ An offset slides a leg no further than the ends of the other one. A straight spa
 
 For the opposite corner, turn on **Mirror X**. Cutouts are mirrored too, so you do not need to move them.
 
-### edges
+### Edge Treatment
 
 **Corner Radius** rounds a straight spacer. On a corner, T or cross, it only sets the corners left on Auto, and **Inner Corner Radius** goes up to half the length of the shortest arm.
 
