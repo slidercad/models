@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import os
 import sys
 from collections.abc import Iterable
@@ -24,6 +25,7 @@ if TYPE_CHECKING:
 register_libraries(__file__)
 
 from helpers.limits import fitting_range
+from helpers.tslot import _floor_step
 from specs.magnet_disc import MagnetDiscParams
 
 
@@ -48,6 +50,14 @@ MODEL_NAME: str = "Magnetic Label"
 # Leave empty to generate/preview a single label defined by MagneticLabelParams defaults.
 # Or populate with strings e.g. ["FASTENERS", "3D PRINTING"] to batch-generate multiple labels.
 BATCH_LABELS: list[str | tuple[str, dict]] = []
+
+# Letters that touch the frame or run onto the bevel leave edges that are not valid solids.
+_TEXT_GAP = 0.2
+# Plastic left around and between the magnet pockets: one line of a 0.4 mm nozzle.
+_MIN_POCKET_WALL = 0.4
+_MAX_MIN_FLOOR = 3.0
+_MAX_MIN_WIDTH = 150.0
+_MAX_MIN_HEIGHT = 60.0
 
 
 # ==============================================================================
@@ -86,18 +96,41 @@ def _resolve_font_style(style_input: str | FontStyle) -> FontStyle:
     raise ValueError(f"Unknown font style '{style_input}'. Expected one of {list(mapping.keys())}")
 
 
-def _text_fits(params: MagneticLabelParams) -> bool:
-    """True if the text stays on the plate."""
+def _fits(params: MagneticLabelParams) -> bool:
+    """True if the text and the magnets stay on the plate."""
     try:
         _place_text(params)
+        calculate_magnet_positions(*calculate_dimensions(params)[:2], params)
     except ValueError:
         return False
     return True
 
 
 def _range(path: str, low: float, high: float, step: float) -> dict:
-    """The ``min`` and ``max`` of a slider that stops where the text would run off the plate."""
-    return fitting_range(_text_fits, path, low, high, step)
+    """The ``min`` and ``max`` of a slider that stops where the text or magnets would run off the plate."""
+    return fitting_range(_fits, path, low, high, step)
+
+
+def _ceil_step(value: float, step: float) -> float:
+    return -_floor_step(-value, step)
+
+
+def _max_top_chamfer(params: MagneticLabelParams) -> float:
+    """Rounded up to the step, so the last one gives the largest bevel there is room for."""
+    return min(_CHAMFER_FIT["max"](params), _ceil_step(_chamfer_limit(params), 0.1))
+
+
+_CHAMFER_FIT = _range("plate.top_chamfer", 0.0, 1.5, 0.1)
+
+
+def _magnet_problem(magnet: MagnetDiscParams, params: MagneticLabelParams) -> str | None:
+    """Why this magnet does not fit the plate, or ``None`` if it does."""
+    params = replace(params, magnets=replace(params.magnets, magnet=magnet))
+    try:
+        calculate_magnet_positions(*calculate_dimensions(params)[:2], params)
+    except ValueError as error:
+        return str(error)
+    return None
 
 
 @dataclass
@@ -110,7 +143,7 @@ class TextParams:
         description="Size of the letters; capitals come out about 3/4 as tall",
         unit="mm",
         min=4.0,
-        max=_range("text.font_size", 4.0, 36.0, 0.5)["max"],
+        max=_range("text.font_size", 4.0, 60.0, 0.5)["max"],
         step=0.5,
     )
     font: str = param("Arial", description="Name of a font installed on this computer, such as Arial or FreeSans")
@@ -124,7 +157,7 @@ class TextParams:
         description="Moves the text up or down from the middle",
         unit="mm",
         step=0.2,
-        **_range("text.offset_y", -10.0, 10.0, 0.2),
+        **_range("text.offset_y", -50.0, 50.0, 0.2),
     )
     mode: Literal["embossed", "debossed", "flush"] = param(
         "embossed",
@@ -149,8 +182,8 @@ class SizingParams:
         100.0,
         description="How wide the plate is",
         unit="mm",
-        min=_range("sizing.width", 20.0, 250.0, 1.0)["min"],
-        max=250.0,
+        min=_range("sizing.width", 20.0, 320.0, 1.0)["min"],
+        max=320.0,
         step=1.0,
         when={"auto_size": False},
     )
@@ -158,25 +191,26 @@ class SizingParams:
         16.0,
         description="How tall the plate is",
         unit="mm",
-        min=_range("sizing.height", 10.0, 80.0, 1.0)["min"],
-        max=80.0,
+        min=_range("sizing.height", 10.0, 120.0, 1.0)["min"],
+        max=120.0,
         step=1.0,
         when={"auto_size": False},
     )
     padding_x: float = param(
         4.0,
         label="Horizontal Padding",
-        description="Space to the left and right of the text",
+        description="Space between the text and the frame or bevel at the sides",
         unit="mm",
         min=1.0,
-        max=25.0,
+        max=_range("sizing.padding_x", 1.0, 25.0, 0.5)["max"],
         step=0.5,
-        when={"auto_size": True},
+        # On a fixed plate it still sets how far aligned text sits from the side.
+        when=lambda p: p.sizing.auto_size or _text_align(p.text) != Align.CENTER,
     )
     padding_y: float = param(
         4.0,
         label="Vertical Padding",
-        description="Space above and below the text",
+        description="Space between the text and the frame or bevel above and below",
         unit="mm",
         min=_range("sizing.padding_y", 1.0, 25.0, 0.5)["min"],
         max=25.0,
@@ -188,18 +222,18 @@ class SizingParams:
         description="The plate never gets narrower than this",
         unit="mm",
         min=15.0,
-        max=150.0,
+        max=_MAX_MIN_WIDTH,
         step=1.0,
-        when={"auto_size": True},
+        when=lambda p: p.sizing.auto_size and _content_size(p)[0] < _MAX_MIN_WIDTH,
     )
     min_height: float = param(
         16.0,
         description="The plate never gets shorter than this",
         unit="mm",
-        min=_range("sizing.min_height", 10.0, 60.0, 1.0)["min"],
-        max=60.0,
+        min=_range("sizing.min_height", 10.0, _MAX_MIN_HEIGHT, 1.0)["min"],
+        max=_MAX_MIN_HEIGHT,
         step=1.0,
-        when={"auto_size": True},
+        when=lambda p: p.sizing.auto_size and _content_size(p)[1] < _MAX_MIN_HEIGHT,
     )
 
 
@@ -211,18 +245,30 @@ class PlateParams:
         3.0,
         description="Thickness of the plate; it grows if the magnets or letters need more room",
         unit="mm",
-        min=1.5,
-        max=8.0,
+        min=lambda p: _min_base_thickness(p),
+        max=lambda p: max(12.0, _min_base_thickness(p)),
         step=0.2,
     )
     corner_radius: float = param(
-        3.0, description="Rounds the corners (0 = square)", unit="mm", min=0.0, max=15.0, step=0.5
+        3.0,
+        description="Rounds the corners (0 = square)",
+        unit="mm",
+        min=0.0,
+        max=lambda p: _floor_step(min(15.0, _corner_limit(p)), 0.5),
+        step=0.5,
     )
     top_chamfer: float = param(
-        0.6, description="Bevel around the front edge (0 = none)", unit="mm", min=0.0, max=2.0, step=0.1
+        0.6, description="Bevel around the front edge (0 = none)", unit="mm", min=0.0, max=_max_top_chamfer, step=0.1
     )
     min_floor_thickness: float = param(
-        0.8, description="Least plastic kept between the magnets and the face", unit="mm", min=0.4, max=3.0, step=0.1
+        0.8,
+        description="Least plastic kept between the magnets and the face, or behind letters cut into it",
+        unit="mm",
+        # Not raised to what the plate already leaves: Base Thickness stops here, so neither could then go down.
+        min=0.4,
+        max=_MAX_MIN_FLOOR,
+        step=0.1,
+        when=lambda p: 0.0 < _cut_depth(p) and p.plate.base_thickness < _cut_depth(p) + _MAX_MIN_FLOOR,
     )
 
 
@@ -251,31 +297,47 @@ class MagnetPocketParams:
         preset="disc_10x2",
         description="The magnets you are using: pick a size, or add your own measured size to the Magnet Disc spec",
         when={"enabled": True},
+        compatible=_magnet_problem,
     )
     clearance: float = param(
         0.0,
         description="Extra pocket diameter over the magnet (lower for a press fit, higher for glue)",
         unit="mm",
         min=-0.2,
-        max=0.5,
+        max=_range("magnets.clearance", -0.2, 0.5, 0.05)["max"],
         step=0.05,
+        when={"enabled": True},
     )
     pocket_depth_offset: float = param(
-        0.2, description="Extra pocket depth so magnets sit just below the back", unit="mm", min=0.0, max=1.0, step=0.05
+        0.2,
+        description="Extra pocket depth so magnets sit just below the back",
+        unit="mm",
+        min=0.0,
+        max=1.0,
+        step=0.05,
+        when={"enabled": True},
     )
     count: int | None = param(
-        None, description="Magnets in the row (Auto = spaced to suit the plate's width)", min=1, max=10, step=1
+        None,
+        description="Magnets in the row (Auto = spaced to suit the plate's width)",
+        min=1,
+        max=lambda p: min(10, _most_magnets(p)),
+        step=1,
+        when=lambda p: p.magnets.enabled and not p.magnets.positions and _most_magnets(p) > 1,
     )
     edge_margin: float = param(
         8.0,
         description="Distance from each end of the plate to the center of the outer magnets",
         unit="mm",
-        min=4.0,
-        max=30.0,
+        min=lambda p: _edge_margin_range(p)[0],
+        max=lambda p: _edge_margin_range(p)[1],
         step=0.5,
+        when=lambda p: p.magnets.enabled and not p.magnets.positions and _magnet_row(_plate_size(p)[0], p)[0] > 1,
     )
     positions: list[tuple[float, float]] | None = param(
-        None, description="Exact magnet centers, measured from the middle of the plate (Auto = an even row)"
+        None,
+        description="Exact magnet centers, measured from the middle of the plate (Auto = an even row)",
+        when={"enabled": True},
     )
 
 
@@ -333,101 +395,199 @@ def _text_align(text: TextParams) -> Align:
     return Align.CENTER
 
 
-def _frame_margin(params: MagneticLabelParams) -> float:
-    """Space between the plate's side and text aligned to it."""
-    return params.sizing.padding_x + (params.border.width if params.border.enabled else 0.0)
+def _edge_width(params: MagneticLabelParams) -> float:
+    """How much of each side the frame or the bevel takes from the face."""
+    return params.border.width if params.border.enabled else min(params.plate.top_chamfer, 1.5)
+
+
+def _text_extent(params: MagneticLabelParams, align: Align) -> tuple[float, float, float, float]:
+    text = params.text
+    return _text_box(text.content, text.font_size, text.font, text.font_style, align)
+
+
+def _text_layout(params: MagneticLabelParams) -> tuple[float, Align, float, float]:
+    """The x of the text's anchor, its alignment, and the least space beside and above or below it on the face."""
+    width, height = _plate_size(params)
+    align = _text_align(params.text)
+    edge = _edge_width(params)
+    margin = params.sizing.padding_x + edge
+    pos_x = {Align.MIN: -width / 2.0 + margin, Align.MAX: width / 2.0 - margin}.get(align, 0.0)
+    left, right, bottom, top = _text_extent(params, align)
+    space_x = width / 2.0 - edge - max(-(pos_x + left), pos_x + right)
+    space_y = height / 2.0 - edge - max(-(params.text.offset_y + bottom), params.text.offset_y + top)
+    return pos_x, align, space_x, space_y
 
 
 def _place_text(params: MagneticLabelParams) -> tuple[float, Align]:
-    """Return the x of the text's anchor and its alignment, raising ``ValueError`` if it runs off the plate."""
-    text = params.text
-    width, height, _ = calculate_dimensions(params)
-    align = _text_align(text)
-    pos_x = {Align.MIN: -width / 2.0 + _frame_margin(params), Align.MAX: width / 2.0 - _frame_margin(params)}.get(
-        align, 0.0
-    )
-    left, right, bottom, top = _text_box(text.content, text.font_size, text.font, text.font_style, align)
-    slack = 1e-6
-    if (
-        pos_x + left < -width / 2.0 - slack
-        or pos_x + right > width / 2.0 + slack
-        or text.offset_y + bottom < -height / 2.0 - slack
-        or text.offset_y + top > height / 2.0 + slack
-    ):
+    """Return the x of the text's anchor and its alignment, raising ``ValueError`` if it runs off the face."""
+    pos_x, align, space_x, space_y = _text_layout(params)
+    if min(space_x, space_y) < _TEXT_GAP - 1e-6:
+        width, height = _plate_size(params)
+        left, right, bottom, top = _text_extent(params, align)
         raise ValueError(
-            f"Text ({right - left:.0f} x {top - bottom:.0f} mm) runs off the "
+            f"Text ({right - left:.0f} x {top - bottom:.0f} mm) runs into the edge of the "
             f"{width:.0f} x {height:.0f} mm plate. Enable sizing.auto_size, enlarge the "
-            "plate, or reduce font_size / offset_y."
+            "plate, or reduce font_size / offset_y / border.width."
         )
     return pos_x, align
 
 
+def _pocket_diameter(params: MagneticLabelParams) -> float:
+    return params.magnets.magnet.diameter + params.magnets.clearance
+
+
+def _content_size(params: MagneticLabelParams) -> tuple[float, float]:
+    """The smallest plate that holds the text with its padding, and one magnet."""
+    left, right, bottom, top = _text_extent(params, Align.CENTER)
+    edge = _edge_width(params)
+    pocket = _pocket_diameter(params) + 2 * _MIN_POCKET_WALL if params.magnets.enabled else 0.0
+    return (
+        max(pocket, right - left + 2 * (params.sizing.padding_x + edge)),
+        max(pocket, top - bottom + 2 * (params.sizing.padding_y + edge)),
+    )
+
+
+def _plate_size(params: MagneticLabelParams) -> tuple[float, float]:
+    sizing = params.sizing
+    if not sizing.auto_size:
+        return sizing.width, sizing.height
+    width, height = _content_size(params)
+    return max(sizing.min_width, width), max(sizing.min_height, height)
+
+
+def _cut_depth(params: MagneticLabelParams) -> float:
+    """How much of the thickness the pockets and the engraved or inlaid letters take together."""
+    mag = params.magnets
+    pocket = mag.magnet.thickness + mag.pocket_depth_offset if mag.enabled else 0.0
+    return pocket + (0.0 if TextMode.from_str(params.text.mode) == TextMode.EMBOSSED else params.text.depth)
+
+
+def _required_thickness(params: MagneticLabelParams) -> float:
+    cut = _cut_depth(params)
+    return cut + params.plate.min_floor_thickness if cut > 0.0 else 0.0
+
+
+def _min_base_thickness(params: MagneticLabelParams) -> float:
+    return max(1.6, _ceil_step(_required_thickness(params), 0.2))
+
+
 def calculate_dimensions(params: MagneticLabelParams) -> tuple[float, float, float]:
     """Return the plate's width, height and thickness, sized to the text and magnets where needed."""
-    text = params.text
-    left, right, bottom, top = _text_box(text.content, text.font_size, text.font, text.font_style, Align.CENTER)
-    text_w = right - left
-    text_h = top - bottom
+    return *_plate_size(params), max(params.plate.base_thickness, _required_thickness(params))
 
-    if params.sizing.auto_size:
-        plate_w = max(params.sizing.min_width, text_w + 2 * params.sizing.padding_x)
-        if _text_align(text) != Align.CENTER:
-            # Text against one side sits inside the frame, which can be wider than the padding.
-            plate_w = max(plate_w, text_w + _frame_margin(params))
-        plate_h = max(params.sizing.min_height, text_h + 2 * params.sizing.padding_y)
+
+def _corner_limit(params: MagneticLabelParams) -> float:
+    """The largest corner radius that keeps the corners of the face clear of the text."""
+    *_, space_x, space_y = _text_layout(params)
+    dx, dy = max(0.0, space_x - _TEXT_GAP), max(0.0, space_y - _TEXT_GAP)
+    # The arc through a point dx, dy in from the corner of the face; the plate's own is wider by the edge.
+    clear = _edge_width(params) + dx + dy + math.sqrt(2.0 * dx * dy)
+    return min(min(_plate_size(params)) / 2.0 - 0.5, clear)
+
+
+def _corner_radius(params: MagneticLabelParams) -> float:
+    return min(params.plate.corner_radius, _corner_limit(params))
+
+
+def _chamfer_limit(params: MagneticLabelParams) -> float:
+    """The largest bevel the frame, or the plate without one, has room for."""
+    if params.border.enabled:
+        limit = min(params.border.width * 0.45, 1.2)
     else:
-        plate_w = params.sizing.width
-        plate_h = params.sizing.height
+        limit = min(calculate_dimensions(params)[2] * 0.45, 1.5)
+    radius = _corner_radius(params)
+    # A bevel as wide as the corner's radius has no arc left to follow; a square corner has no such limit.
+    return min(limit, radius * 0.8) if radius > 0.0 else limit
 
-    # Ensure base thickness is sufficient for magnet pocket + floor thickness
-    pocket_depth = (
-        (params.magnets.magnet.thickness + params.magnets.pocket_depth_offset) if params.magnets.enabled else 0.0
-    )
-    mode = TextMode.from_str(params.text.mode) if isinstance(params.text.mode, str) else params.text.mode
 
-    # Engraved and inlaid letters both reach into the plate from the top face
-    extra_recess = params.text.depth if mode in (TextMode.DEBOSSED, TextMode.FLUSH) else 0.0
-    required_min_thick = pocket_depth + extra_recess + params.plate.min_floor_thickness
-    plate_thick = max(params.plate.base_thickness, required_min_thick)
+def _most_magnets(params: MagneticLabelParams) -> int:
+    """How many magnets fit side by side between the edge margins."""
+    pocket = _pocket_diameter(params)
+    width = _plate_size(params)[0]
+    pitch = pocket + _MIN_POCKET_WALL
+    return max(1, int((width - 2 * _edge_margin(width, params)) / pitch + 1e-6) + 1)
 
-    return plate_w, plate_h, plate_thick
+
+def _edge_margin(width: float, params: MagneticLabelParams) -> float:
+    """The edge margin, kept off the end of the plate and leaving room for two magnets where there is any."""
+    pocket = _pocket_diameter(params)
+    least = pocket / 2.0 + _MIN_POCKET_WALL
+    return max(least, min(params.magnets.edge_margin, (width - pocket - _MIN_POCKET_WALL) / 2.0))
+
+
+def _edge_margin_range(params: MagneticLabelParams) -> tuple[float, float]:
+    """The edge margins that keep every magnet on the plate and none of them touching."""
+    pocket = _pocket_diameter(params)
+    width = _plate_size(params)[0]
+    low = max(2.0, _ceil_step(pocket / 2.0 + _MIN_POCKET_WALL, 0.5))
+    gaps = max(1, (params.magnets.count or 2) - 1)
+    high = _floor_step((width - gaps * (pocket + _MIN_POCKET_WALL)) / 2.0, 0.5)
+    return low, max(low, min(30.0, high))
+
+
+def _magnet_row(width: float, params: MagneticLabelParams) -> tuple[int, float]:
+    """How many magnets the row has, and how far its outer ones sit from the ends of the plate."""
+    margin = _edge_margin(width, params)
+    if params.magnets.count is not None:
+        count = max(1, params.magnets.count)
+    elif width < 36.0:
+        count = 1
+    elif width <= 75.0:
+        count = 2
+    else:
+        count = max(2, round((width - 2 * margin) / 40.0) + 1)
+    return min(count, _most_magnets(params)), margin
 
 
 def calculate_magnet_positions(
     plate_width: float, plate_height: float, params: MagneticLabelParams
 ) -> list[tuple[float, float]]:
-    """Return the magnet centers as (x, y), measured from the middle of the plate."""
+    """Return the magnet centers as (x, y), raising ``ValueError`` if a pocket does not fit."""
     mag = params.magnets
     if not mag.enabled:
         return []
 
+    pocket = _pocket_diameter(params)
+    keep_in = pocket / 2.0 + _MIN_POCKET_WALL
+    half_w, half_h = plate_width / 2.0 - keep_in, plate_height / 2.0 - keep_in
+    if min(half_w, half_h) < -1e-6:
+        raise ValueError(
+            f"A {pocket:g} mm magnet pocket does not fit the {plate_width:.0f} x {plate_height:.0f} mm plate"
+        )
+
     if mag.positions:
+        corner = max(0.0, _corner_radius(params) - keep_in)
+        for i, (x, y) in enumerate(mag.positions):
+            past_x, past_y = abs(x) - half_w, abs(y) - half_h
+            in_corner = min(past_x, past_y) + corner > 0.0
+            if max(past_x, past_y) > 1e-6 or (
+                in_corner and math.hypot(past_x + corner, past_y + corner) > corner + 1e-6
+            ):
+                raise ValueError(f"The magnet at ({x:g}, {y:g}) breaks through the side of the plate")
+            if any(math.dist((x, y), other) < pocket + _MIN_POCKET_WALL - 1e-6 for other in mag.positions[:i]):
+                raise ValueError(f"The magnet at ({x:g}, {y:g}) overlaps another one")
         return list(mag.positions)
 
-    if mag.count is not None:
-        count = max(1, mag.count)
-    else:
-        if plate_width < 36.0:
-            count = 1
-        elif plate_width <= 75.0:
-            count = 2
-        else:
-            span = plate_width - 2 * mag.edge_margin
-            count = max(2, round(span / 40.0) + 1)
-
+    count, margin = _magnet_row(plate_width, params)
     if count == 1:
         return [(0.0, 0.0)]
 
-    x_left = -plate_width / 2.0 + mag.edge_margin
-    x_right = plate_width / 2.0 - mag.edge_margin
-    step = (x_right - x_left) / (count - 1)
-
+    x_left = -plate_width / 2.0 + margin
+    step = (plate_width - 2 * margin) / (count - 1)
     return [(round(x_left + i * step, 3), 0.0) for i in range(count)]
 
 
 def _magnet_solid(magnet: MagnetDiscParams) -> Solid:
     """Draw one magnet at its measured size, standing on z = 0."""
     return Solid.make_cylinder(magnet.diameter / 2.0, magnet.thickness)
+
+
+def _rounded_rectangle(width: float, height: float, radius: float, mode: Mode = Mode.ADD) -> None:
+    """Draw a rectangle in the current sketch, with square corners if there is no radius to speak of."""
+    if radius > 0.05:
+        RectangleRounded(width, height, radius=radius, mode=mode)
+    else:
+        Rectangle(width, height, mode=mode)
 
 
 def build_magnetic_label(params: MagneticLabelParams) -> GeneratedLabel:
@@ -437,31 +597,26 @@ def build_magnetic_label(params: MagneticLabelParams) -> GeneratedLabel:
     border = params.border
     mag = params.magnets
 
-    mode = TextMode.from_str(txt.mode) if isinstance(txt.mode, str) else txt.mode
-    font_style = _resolve_font_style(txt.font_style)
+    mode = TextMode.from_str(txt.mode)
 
     width, height, thickness = calculate_dimensions(params)
     magnet_coords = calculate_magnet_positions(width, height, params)
 
-    pocket_radius = (mag.magnet.diameter + mag.clearance) / 2.0
+    pocket_radius = _pocket_diameter(params) / 2.0
     pocket_depth = mag.magnet.thickness + mag.pocket_depth_offset
 
-    effective_corner_radius = min(plate.corner_radius, (height / 2.0) - 0.5)
+    corner_radius = _corner_radius(params)
+    top_chamfer = min(plate.top_chamfer, _chamfer_limit(params))
 
     # 1. Main Base Plate
     with BuildPart() as base_builder:
         with BuildSketch():
-            if effective_corner_radius > 0:
-                RectangleRounded(width, height, radius=effective_corner_radius)
-            else:
-                Rectangle(width, height)
+            _rounded_rectangle(width, height, corner_radius)
         extrude(amount=thickness)
 
-        if (not border.enabled) and plate.top_chamfer > 0.0:
+        if not border.enabled and top_chamfer > 0.05:
             top_face = base_builder.faces().sort_by(Axis.Z)[-1]
-            max_chamfer = min(plate.top_chamfer, effective_corner_radius * 0.8, 1.5)
-            if max_chamfer > 0.05:
-                chamfer(top_face.edges(), length=max_chamfer)
+            chamfer(top_face.edges(), length=top_chamfer)
 
         if magnet_coords:
             with Locations(magnet_coords):
@@ -472,59 +627,42 @@ def build_magnetic_label(params: MagneticLabelParams) -> GeneratedLabel:
                     mode=Mode.SUBTRACT,
                 )
 
-        if border.enabled and border.width > 0:
+        if border.enabled:
             with BuildSketch(Plane.XY.offset(thickness)):
-                if effective_corner_radius > 0:
-                    RectangleRounded(width, height, radius=effective_corner_radius)
-                    inner_r = max(0.5, effective_corner_radius - border.width)
-                    RectangleRounded(
-                        width - 2 * border.width, height - 2 * border.width, radius=inner_r, mode=Mode.SUBTRACT
-                    )
-                else:
-                    Rectangle(width, height)
-                    Rectangle(width - 2 * border.width, height - 2 * border.width, mode=Mode.SUBTRACT)
+                _rounded_rectangle(width, height, corner_radius)
+                _rounded_rectangle(
+                    width - 2 * border.width,
+                    height - 2 * border.width,
+                    corner_radius - border.width,
+                    mode=Mode.SUBTRACT,
+                )
             extrude(amount=txt.depth, mode=Mode.ADD)
 
-            if plate.top_chamfer > 0.0:
+            if top_chamfer > 0.05:
                 rim_top_face = base_builder.faces().sort_by(Axis.Z)[-1]
-                outer_edges = rim_top_face.outer_wire().edges()
-                max_rim_chamfer = min(plate.top_chamfer, border.width * 0.45, 1.2)
-                if max_rim_chamfer > 0.05:
-                    chamfer(outer_edges, length=max_rim_chamfer)
+                chamfer(rim_top_face.outer_wire().edges(), length=top_chamfer)
 
         pos_x, align_x = _place_text(params)
-        pos_y = txt.offset_y
-        align_y = Align.CENTER
-
-        with BuildSketch(Plane.XY.offset(thickness)):
-            with Locations([(pos_x, pos_y)]):
+        with BuildSketch(Plane.XY.offset(thickness)) as letters:
+            with Locations([(pos_x, txt.offset_y)]):
                 Text(
                     txt=txt.content,
                     font_size=txt.font_size,
                     font=txt.font,
-                    font_style=font_style,
-                    align=(align_x, align_y),
+                    font_style=_resolve_font_style(txt.font_style),
+                    align=(align_x, Align.CENTER),
                 )
 
         if mode == TextMode.EMBOSSED:
             extrude(amount=txt.depth, mode=Mode.ADD)
-        elif mode in (TextMode.DEBOSSED, TextMode.FLUSH):
+        else:
             extrude(amount=-txt.depth, mode=Mode.SUBTRACT)
 
     # 2. Text Inlay Body (for Flush / Multi-Color 3D Printing)
     text_inlay_part: Compound | Solid | None = None
     if mode == TextMode.FLUSH:
         with BuildPart() as inlay_builder:
-            with BuildSketch(Plane.XY.offset(thickness - txt.depth)):
-                with Locations([(pos_x, pos_y)]):
-                    Text(
-                        txt=txt.content,
-                        font_size=txt.font_size,
-                        font=txt.font,
-                        font_style=font_style,
-                        align=(align_x, align_y),
-                    )
-            extrude(amount=txt.depth)
+            extrude(letters.sketch, amount=-txt.depth)
         text_inlay_part = inlay_builder.part
 
     # 3. Magnet Solids (for visual preview and fit verification)
