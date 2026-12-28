@@ -10,13 +10,17 @@ from slidercad import group, param, register_libraries
 
 register_libraries(__file__)
 
-from helpers.tslot import _floor_step
 from specs.magnet_disc import MagnetDiscParams
 
 # ==============================================================================
 # SliderCAD Discovery
 # ==============================================================================
 __role__ = "component"
+
+
+def _floor_step(value: float, step: float) -> float:
+    """``value`` rounded down to a multiple of ``step``, kept local so this file mirrors standalone."""
+    return round(math.floor(value / step + 1e-9) * step, 6)
 
 
 GRIDFINITY_UNIT_XY: float = 42.0

@@ -22,7 +22,12 @@ from components.gridfinity_label_holder import (
     create_label_slot_cutouts,
 )
 from components.gridfinity_stacking_lip import GridfinityStackingLipParams, create as create_gridfinity_stacking_lip
-from helpers.tslot import _floor_step
+
+
+def _floor_step(value: float, step: float) -> float:
+    """``value`` rounded down to a multiple of ``step``, kept local so this file mirrors standalone."""
+    return round(math.floor(value / step + 1e-9) * step, 6)
+
 
 _MAX_SCOOP_RADIUS = 25.0
 _MIN_SCOOP_RADIUS = 0.5  # a smaller scoop is left out

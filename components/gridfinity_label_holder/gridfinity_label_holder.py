@@ -11,16 +11,17 @@ from dataclasses import dataclass, field
 from typing import Literal
 
 from build123d import *
-from slidercad import param, register_libraries
-
-register_libraries(__file__)
-
-from helpers.tslot import _floor_step
+from slidercad import param
 
 # ==============================================================================
 # SliderCAD Discovery
 # ==============================================================================
 __role__ = "component"
+
+
+def _floor_step(value: float, step: float) -> float:
+    """``value`` rounded down to a multiple of ``step``, kept local so this file mirrors standalone."""
+    return round(math.floor(value / step + 1e-9) * step, 6)
 
 
 LABEL_ROOF_THICKNESS: float = 0.6
