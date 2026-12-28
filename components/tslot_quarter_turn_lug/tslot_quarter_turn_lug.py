@@ -42,18 +42,55 @@ from slidercad import group, param, register_libraries
 
 register_libraries(__file__)
 from components.tslot_extrusion import reference_extrusion
-from helpers.tslot import cavity_width_at_depth, compute_slot_geometry
+from helpers.tslot import _floor_step, cavity_width_at_depth, compute_slot_geometry
 from specs.tslot_profile import TSlotProfileParams
+
+_LAND_FRAC = 0.35  # how much of the half width the flat crest of the locking cam takes
+
+
+def _ceil_step(value: float, step: float) -> float:
+    """``value`` rounded up to a multiple of ``step``, for a slider limit."""
+    return round(math.ceil(value / step - 1e-9) * step, 6)
 
 
 def _neck_width(params: TSlotQuarterTurnLugParams, profile: TSlotProfileParams) -> float:
     return max(2.5, profile.slot_opening - 2.0 * params.width_clearance)
 
 
+def _neck_length(params: TSlotQuarterTurnLugParams, profile: TSlotProfileParams) -> float:
+    return max(1.0, profile.effective_lip_depth + params.neck_clearance)
+
+
 def _max_head_thickness(params: TSlotQuarterTurnLugParams, profile: TSlotProfileParams | None = None) -> float:
     active = profile if profile is not None else params.profile
-    neck_len = max(1.0, active.effective_lip_depth + params.neck_clearance)
-    return max(1.5, active.slot_depth - neck_len - params.floor_clearance)
+    return max(1.5, active.slot_depth - _neck_length(params, active) - params.floor_clearance)
+
+
+def _head_thickness(params: TSlotQuarterTurnLugParams, profile: TSlotProfileParams) -> float:
+    max_head_t = _max_head_thickness(params, profile)
+    return min(params.head_thickness, max_head_t) if params.head_thickness is not None else max_head_t
+
+
+def _max_cam_ramp(params: TSlotQuarterTurnLugParams, profile: TSlotProfileParams | None = None) -> float:
+    """The tallest locking cam that fits.
+
+    Its slope is capped at ~8° (tan 8° ≈ 0.14 < plastic/aluminum μ) so that it self-locks. Without a stop
+    the lug rests on a flat crest, so the ramp only eases entry and can be steeper.
+    """
+    active = profile if profile is not None else params.profile
+    half_w = _neck_width(params, active) / 2.0
+    ramp_limit = half_w * (2.0 - _LAND_FRAC) * 0.14 if params.rotation_stop else half_w * (1.0 - _LAND_FRAC) * 0.25
+    return min(
+        ramp_limit,
+        max(0.0, (_neck_length(params, active) - 0.6) * 2.0),
+        active.lip_thickness * 0.7,
+        _head_thickness(params, active) * 0.6,
+    )
+
+
+def _max_lead_in_chamfer(params: TSlotQuarterTurnLugParams, profile: TSlotProfileParams | None = None) -> float:
+    active = profile if profile is not None else params.profile
+    return min(_head_thickness(params, active) * 0.25, _neck_width(params, active) * 0.15)
 
 
 def min_z_top_for_vertical_dovetail(
@@ -70,8 +107,7 @@ def lug_profile_compatible(profile: TSlotProfileParams, lug: TSlotQuarterTurnLug
     """Return a reason if ``profile`` cannot physically take a quarter-turn lug, else ``None``."""
     if profile.slot_opening - 2.0 * lug.width_clearance < 2.5:
         return f"Slot opening ({profile.slot_opening:g} mm) too narrow for lug neck"
-    neck_len = max(1.0, profile.effective_lip_depth + lug.neck_clearance)
-    if profile.slot_depth - neck_len - lug.floor_clearance < 1.5:
+    if profile.slot_depth - _neck_length(lug, profile) - lug.floor_clearance < 1.5:
         return f"Slot depth ({profile.slot_depth:g} mm) too shallow for lug head"
     if (profile.slot_inner_width - 2.0 * lug.cavity_clearance) - profile.slot_opening < 2.0:
         return f"Slot cavity ({profile.slot_inner_width:g} mm) too narrow to lock"
@@ -118,7 +154,7 @@ class TSlotQuarterTurnLugParams:
         description="Gap on each side of the neck; raise it if the lug will not drop in",
         unit="mm",
         min=0.05,
-        max=0.8,
+        max=lambda p: max(0.05, min(0.8, _floor_step((p.profile.slot_opening - 2.5) / 2.0, 0.05))),
         step=0.05,
     )
     cavity_clearance: float = param(
@@ -135,7 +171,7 @@ class TSlotQuarterTurnLugParams:
         label="Neck Length Offset",
         description="Raise it if the lug is too tight to turn; lower it if it is loose once locked",
         unit="mm",
-        min=-0.2,
+        min=lambda p: max(-0.2, _ceil_step(1.0 - p.profile.effective_lip_depth, 0.05)),
         max=0.8,
         step=0.05,
     )
@@ -145,7 +181,7 @@ class TSlotQuarterTurnLugParams:
         description="Raise it if the lug turns back too easily once locked; 0 makes a flat face",
         unit="mm",
         min=0.0,
-        max=1.0,
+        max=lambda p: max(0.0, _floor_step(_max_cam_ramp(p), 0.05)),
         step=0.05,
     )
     head_thickness: float | None = param(
@@ -153,8 +189,8 @@ class TSlotQuarterTurnLugParams:
         label="T-Head Depth Override",
         description="Auto fills the slot down to its floor",
         unit="mm",
-        min=2.0,
-        max=lambda p: round(max(2.0, _max_head_thickness(p)), 1),
+        min=1.5,
+        max=lambda p: max(1.5, _floor_step(_max_head_thickness(p), 0.1)),
         step=0.1,
     )
     floor_clearance: float = param(
@@ -163,8 +199,9 @@ class TSlotQuarterTurnLugParams:
         description="Smallest gap between the lug and the slot floor",
         unit="mm",
         min=0.05,
-        max=2.0,
+        max=lambda p: max(0.05, min(2.0, _floor_step(p.profile.slot_depth - _neck_length(p, p.profile) - 1.5, 0.05))),
         step=0.05,
+        when=lambda p: p.head_thickness is None,
     )
     rotation_stop: bool = param(True, label="90° Rotation Stop", description="Square corners that stop the turn at 90°")
     turn_direction: Literal["clockwise", "counterclockwise"] = param(
@@ -179,7 +216,7 @@ class TSlotQuarterTurnLugParams:
         description="Raise it if the lug stops before 90°; lower it if it turns too far",
         unit="mm",
         min=-0.2,
-        max=0.5,
+        max=lambda p: p.cavity_clearance,
         step=0.05,
         when={"rotation_stop": True},
     )
@@ -189,13 +226,13 @@ class TSlotQuarterTurnLugParams:
         description="Chamfer on the back face of the T-head for smooth drop-in insertion",
         unit="mm",
         min=0.0,
-        max=1.5,
+        max=lambda p: max(0.0, _floor_step(_max_lead_in_chamfer(p), 0.1)),
         step=0.1,
     )
     dovetail_clearance: float = param(
         0.15,
         label="Dovetail Fit Clearance",
-        description="Gap on each side of the dovetail; raise it if the lug will not slide in",
+        description="Gap on each side of the host's dovetail socket; raise it if the lug will not slide in",
         unit="mm",
         min=0.05,
         max=0.5,
@@ -428,22 +465,13 @@ def create_lug_body(params: TSlotQuarterTurnLugParams, *, overlap: float = 1.5) 
     profile = params.profile
     neck_w = _neck_width(params, profile)
     half_w = neck_w / 2.0
-    neck_len = max(1.0, profile.effective_lip_depth + params.neck_clearance)
-    max_head_t = _max_head_thickness(params, profile)
-    head_t = min(params.head_thickness, max_head_t) if params.head_thickness is not None else max_head_t
-    back_depth = neck_len + head_t
+    neck_len = _neck_length(params, profile)
+    back_depth = neck_len + _head_thickness(params, profile)
 
     # Axial wedge cam on the lip-facing front of the wings: recessed on the leading edge for
     # effortless entry, ramping proud toward the stop edge so turning to 90° pulls the host tight
-    # and self-locks by friction. Slope is capped at ~8° (tan 8° ≈ 0.14 < plastic/aluminum μ).
-    # Without a stop the lug rests on a flat crest, so the ramp only eases entry and can be steeper.
-    land_frac = 0.35
-    if params.rotation_stop:
-        ramp_limit = half_w * (2.0 - land_frac) * 0.14
-    else:
-        ramp_limit = half_w * (1.0 - land_frac) * 0.25
-    max_cam = min(params.cam_ramp, ramp_limit, max(0.0, (neck_len - 0.6) * 2.0), profile.lip_thickness * 0.7)
-    max_cam = min(max_cam, head_t * 0.6)
+    # and self-locks by friction.
+    max_cam = min(params.cam_ramp, _max_cam_ramp(params, profile))
     cam_rise = max_cam * 0.5 if max_cam > 0.04 else 0.0
     cam_entry = max_cam * 0.5 if max_cam > 0.04 else 0.0
     d_front = neck_len - cam_rise
@@ -481,7 +509,7 @@ def create_lug_body(params: TSlotQuarterTurnLugParams, *, overlap: float = 1.5) 
 
     # The back lead-in is a final ruled section inset on every side rather than a
     # chamfer operation, which fails on the short ramps beside the stop shoulders.
-    lead_in = min(params.lead_in_chamfer, head_t * 0.25, neck_w * 0.15)
+    lead_in = min(params.lead_in_chamfer, _max_lead_in_chamfer(params, profile))
     body_end = back_depth - lead_in if lead_in > 0.05 else back_depth
 
     depths = [d_front]
@@ -489,8 +517,6 @@ def create_lug_body(params: TSlotQuarterTurnLugParams, *, overlap: float = 1.5) 
         if depths[-1] + 0.25 < d < body_end - 0.25:
             depths.append(d)
     depths.append(body_end)
-    if lead_in > 0.05:
-        lead_in = min(lead_in, (body_end - depths[-2]) * 0.9 if len(depths) > 1 else lead_in)
 
     def section(depth: float, *, inset: float = 0.0, cavity_width_override: float | None = None):
         cav_w = (
@@ -533,10 +559,10 @@ def create_lug_body(params: TSlotQuarterTurnLugParams, *, overlap: float = 1.5) 
 
             def cam_cutter(plane: Plane, stop_side: float, drop: float) -> Sketch:
                 if params.rotation_stop:
-                    face = [(-y_out, d_entry), (-half_w, d_entry), (half_w * (1.0 - land_frac), d_front)]
+                    face = [(-y_out, d_entry), (-half_w, d_entry), (half_w * (1.0 - _LAND_FRAC), d_front)]
                     face.append((y_out, d_front))
                 else:
-                    y_land = half_w * land_frac
+                    y_land = half_w * _LAND_FRAC
                     face = [(-y_out, d_entry), (-half_w, d_entry), (-y_land, d_front)]
                     face += [(y_land, d_front), (half_w, d_entry), (y_out, d_entry)]
                 pts = [(-(depth + drop), stop_side * y) for y, depth in face]
