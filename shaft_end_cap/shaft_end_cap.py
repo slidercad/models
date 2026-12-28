@@ -5,12 +5,18 @@ from dataclasses import dataclass
 from typing import Literal
 
 from build123d import *
-from slidercad import group, param
+from slidercad import export_layout, group, param, register_libraries
 
+register_libraries(__file__)
 
-def _max_flange_fillet(collar_length: float) -> float:
-    """Largest fillet under the disc; the fillet cannot reach the mouth of the collar."""
-    return round(collar_length - 0.2, 1)
+from helpers.tslot import _floor_step
+
+_MIN_WALL = 0.8  # plastic left around the vent channel, the vent hole and the grip grooves
+_MIN_CHANNEL_WIDTH = 0.4
+_MIN_CHANNEL_DEPTH = 0.2
+_CHANNEL_OVERCUT = 0.18  # how far the vent channel runs on into the disc
+_MIN_GRIP_COUNT = 4
+_MIN_GRIP_RADIUS = 0.5
 
 
 @dataclass
@@ -18,7 +24,7 @@ class CoreParams:
     """The rod and the collar that grips it."""
 
     shaft_diameter: float = param(
-        12.0, description="Measure the diameter of the rod", unit="mm", min=4.0, max=60.0, step=0.1
+        12.0, description="Measure the diameter of the rod", unit="mm", min=4.0, max=150.0, step=0.1
     )
     fit_clearance: float = param(
         0.2,
@@ -29,7 +35,7 @@ class CoreParams:
         step=0.05,
     )
     collar_length: float = param(
-        18.0, description="How far the cap slides onto the rod", unit="mm", min=5.0, max=60.0, step=1.0
+        18.0, description="How far the cap slides onto the rod", unit="mm", min=5.0, max=120.0, step=1.0
     )
     collar_wall_thickness: float = param(
         2.4, description="Thickness of the sleeve around the rod", unit="mm", min=1.2, max=8.0, step=0.2
@@ -39,7 +45,7 @@ class CoreParams:
         description="Bevel inside the mouth that guides the cap onto the rod",
         unit="mm",
         min=0.0,
-        max=3.0,
+        max=lambda p: _max_lead_in(p),
         step=0.1,
     )
 
@@ -53,7 +59,7 @@ class FlangeParams:
         description="Make it wider than the hole in whatever the cap holds back; a wide collar widens it too",
         unit="mm",
         min=lambda p: max(12, math.ceil(2.0 * p.collar_outer_radius)),
-        max=100.0,
+        max=250.0,
         step=1.0,
     )
     thickness: float = param(4.0, description="How thick the disc is", unit="mm", min=1.5, max=12.0, step=0.5)
@@ -62,7 +68,7 @@ class FlangeParams:
         description="Rounds and strengthens the corner between the disc and the collar",
         unit="mm",
         min=0.0,
-        max=lambda p: min(8.0, _max_flange_fillet(p.core.collar_length)),
+        max=lambda p: _max_flange_fillet(p),
         step=0.2,
     )
     front_radius: float = param(
@@ -70,12 +76,17 @@ class FlangeParams:
         description="Rounds the rim of the front face (0 = sharp)",
         unit="mm",
         min=0.0,
-        max=8.0,
+        max=lambda p: _max_front_radius(p),
         step=0.2,
         when={"cap.style": "round"},
     )
     rear_radius: float = param(
-        2.0, description="Rounds the rim on the collar side (0 = sharp)", unit="mm", min=0.0, max=8.0, step=0.2
+        1.9,
+        description="Rounds the rim on the collar side (0 = sharp); the front radius and the fillet limit it",
+        unit="mm",
+        min=0.0,
+        max=lambda p: _max_rear_radius(p),
+        step=0.1,
     )
 
 
@@ -87,11 +98,11 @@ class CapTipParams:
         "round", description="round: flat with a rounded rim. dome: a smooth dome. chamfer: flat with a beveled rim"
     )
     dome_height: float | None = param(
-        0.0,
-        description="How far the dome rises above the disc (0 or Auto = a full half-sphere)",
+        None,
+        description="How far the dome rises above the disc (Auto = a half-sphere); higher makes a ball wider than the disc",
         unit="mm",
-        min=0.0,
-        max=40.0,
+        min=0.5,
+        max=120.0,
         step=0.5,
         when={"style": "dome"},
     )
@@ -100,7 +111,7 @@ class CapTipParams:
         description="How far the 45° bevel extends in front of the disc",
         unit="mm",
         min=0.5,
-        max=15.0,
+        max=lambda p: _max_chamfer_length(p),
         step=0.5,
         when={"style": "chamfer"},
     )
@@ -111,7 +122,15 @@ class VentHoleParams:
     """Hole through the front face that lets trapped air out."""
 
     enabled: bool = param(False, description="Cut the hole through the middle of the face")
-    diameter: float = param(2.0, description="How wide the hole is", unit="mm", min=1.0, max=10.0, step=0.2)
+    diameter: float = param(
+        2.0,
+        description="How wide the hole is; it stays narrower than the rod",
+        unit="mm",
+        min=1.0,
+        max=lambda p: _max_vent_hole(p),
+        step=0.2,
+        when={"enabled": True},
+    )
 
 
 @dataclass
@@ -119,9 +138,23 @@ class VentChannelParams:
     """Groove inside the collar that lets trapped air out and keeps the face solid."""
 
     enabled: bool = param(True, description="Cut the groove along the inside of the collar")
-    width: float = param(1.0, description="How wide the groove is", unit="mm", min=0.4, max=4.0, step=0.1)
+    width: float = param(
+        1.0,
+        description="How wide the groove is",
+        unit="mm",
+        min=_MIN_CHANNEL_WIDTH,
+        max=lambda p: _max_channel_width(p),
+        step=0.1,
+        when={"enabled": True},
+    )
     depth: float = param(
-        0.6, description="How far the groove cuts into the collar wall", unit="mm", min=0.2, max=2.0, step=0.1
+        0.6,
+        description="How far the groove cuts into the collar wall",
+        unit="mm",
+        min=_MIN_CHANNEL_DEPTH,
+        max=lambda p: _max_channel_depth(p),
+        step=0.1,
+        when={"enabled": True},
     )
 
 
@@ -129,9 +162,26 @@ class VentChannelParams:
 class GripGroovesParams:
     """Grooves around the disc for turning the cap by hand."""
 
-    enabled: bool = param(False, description="Cut the grooves")
-    count: int = param(12, description="Grooves spaced around the disc", min=4, max=36, step=1)
-    radius: float = param(1.2, description="Larger grooves are wider and deeper", unit="mm", min=0.5, max=5.0, step=0.1)
+    enabled: bool = param(
+        False, description="Cut the grooves", when=lambda p: _max_grip_radius(p, _MIN_GRIP_COUNT) >= _MIN_GRIP_RADIUS
+    )
+    count: int = param(
+        12,
+        description="Grooves spaced around the disc; larger grooves leave room for fewer",
+        min=_MIN_GRIP_COUNT,
+        max=lambda p: _max_grip_count(p),
+        step=1,
+        when=lambda p: _has_grip_grooves(p),
+    )
+    radius: float = param(
+        1.2,
+        description="Larger grooves are wider and deeper",
+        unit="mm",
+        min=_MIN_GRIP_RADIUS,
+        max=lambda p: _max_grip_radius(p, _grip_count(p)),
+        step=0.1,
+        when=lambda p: _has_grip_grooves(p),
+    )
 
 
 @dataclass
@@ -163,9 +213,97 @@ class ShaftEndCapParams:
     @property
     def effective_dome_height(self) -> float:
         """Resolved dome height above the front face of the flange."""
-        if self.cap.dome_height is not None and self.cap.dome_height > 0.0:
-            return self.cap.dome_height
-        return self.flange_radius
+        return self.cap.dome_height or self.flange_radius
+
+
+# The most each size can be. The sliders stop here and `create` clamps to it, so the two always agree.
+
+
+def _max_lead_in(p: ShaftEndCapParams) -> float:
+    return _floor_step(min(3.0, p.core.collar_wall_thickness - 0.2, p.core.collar_length * 0.4), 0.1)
+
+
+def _max_flange_fillet(p: ShaftEndCapParams) -> float:
+    """The fillet cannot reach the mouth of the collar or the rim of the disc."""
+    room = min(8.0, p.core.collar_length - 0.2, p.flange_radius - p.collar_outer_radius - 0.2)
+    return max(0.0, _floor_step(room, 0.2))
+
+
+def _vent_hole_radius(p: ShaftEndCapParams) -> float:
+    return min(p.vent_hole.diameter, _max_vent_hole(p)) / 2.0 if p.vent_hole.enabled else 0.0
+
+
+def _max_front_inset(p: ShaftEndCapParams) -> float:
+    """How far in from the rim the front face can start and still be flat around the vent hole."""
+    return p.flange_radius - max(1.0, _vent_hole_radius(p) + _MIN_WALL)
+
+
+def _max_front_radius(p: ShaftEndCapParams) -> float:
+    return _floor_step(min(8.0, p.flange.thickness - 0.2, _max_front_inset(p)), 0.2)
+
+
+def _front_radius(p: ShaftEndCapParams) -> float:
+    return min(p.flange.front_radius, _max_front_radius(p)) if p.cap.style == "round" else 0.0
+
+
+def _max_rear_radius(p: ShaftEndCapParams) -> float:
+    fillet_radius = min(p.flange.fillet, _max_flange_fillet(p))
+    underside = p.flange_radius - p.collar_outer_radius - fillet_radius
+    return max(0.0, _floor_step(min(8.0, p.flange.thickness - _front_radius(p) - 0.1, underside - 0.1), 0.1))
+
+
+def _max_chamfer_length(p: ShaftEndCapParams) -> float:
+    return _floor_step(min(60.0, _max_front_inset(p)), 0.5)
+
+
+def _max_vent_hole(p: ShaftEndCapParams) -> float:
+    """The hole stays inside the bore, so it never cuts the collar."""
+    return _floor_step(min(20.0, 2.0 * p.bore_radius - 0.4), 0.2)
+
+
+def _channel_depth_beside(p: ShaftEndCapParams, width: float) -> float:
+    """The deepest vent channel of this width whose corners leave enough of the collar wall."""
+    reach = p.collar_outer_radius - _MIN_WALL
+    return _floor_step(min(2.0, math.sqrt(reach**2 - (width / 2.0) ** 2) - p.bore_radius), 0.1)
+
+
+def _max_channel_width(p: ShaftEndCapParams) -> float:
+    """The widest vent channel that leaves room for its depth."""
+    depth = min(p.vent_channel.depth, _channel_depth_beside(p, _MIN_CHANNEL_WIDTH))
+    reach = p.collar_outer_radius - _MIN_WALL
+    half_width = math.sqrt(reach**2 - (p.bore_radius + depth) ** 2)
+    return _floor_step(min(4.0, 1.2 * p.bore_radius, 2.0 * half_width), 0.1)
+
+
+def _channel_width(p: ShaftEndCapParams) -> float:
+    return min(p.vent_channel.width, _max_channel_width(p))
+
+
+def _max_channel_depth(p: ShaftEndCapParams) -> float:
+    return _channel_depth_beside(p, _channel_width(p))
+
+
+def _max_grip_radius(p: ShaftEndCapParams, count: int) -> float:
+    """The largest grip groove that stays clear of the collar and of the grooves beside it."""
+    beside_collar = p.flange_radius - p.collar_outer_radius - _MIN_WALL
+    beside_groove = p.flange_radius * math.sin(math.pi / count) - _MIN_WALL / 2.0
+    return _floor_step(min(5.0, beside_collar, beside_groove), 0.1)
+
+
+def _has_grip_grooves(p: ShaftEndCapParams) -> bool:
+    """Whether to cut the grooves; a disc barely wider than the collar has no room for them."""
+    return p.grip_grooves.enabled and _max_grip_radius(p, _MIN_GRIP_COUNT) >= _MIN_GRIP_RADIUS
+
+
+def _max_grip_count(p: ShaftEndCapParams) -> int:
+    """The most grooves that leave room for their radius."""
+    radius = min(p.grip_grooves.radius, _max_grip_radius(p, _MIN_GRIP_COUNT))
+    counts = range(36, _MIN_GRIP_COUNT, -1)
+    return next((count for count in counts if _max_grip_radius(p, count) >= radius), _MIN_GRIP_COUNT)
+
+
+def _grip_count(p: ShaftEndCapParams) -> int:
+    return min(p.grip_grooves.count, _max_grip_count(p))
 
 
 def create(params: ShaftEndCapParams) -> Part:
@@ -188,7 +326,14 @@ def create(params: ShaftEndCapParams) -> Part:
     l_collar = core.collar_length
     t_flange = flange.thickness
     z_flange_front = l_collar + t_flange
-    style = tip.style.lower().strip()
+    style = tip.style
+    fillet_radius = min(flange.fillet, _max_flange_fillet(params))
+    front_radius = _front_radius(params)
+    rear_radius = min(flange.rear_radius, _max_rear_radius(params))
+    lead_in = min(core.lead_in_chamfer, _max_lead_in(params))
+    chamfer_length = min(tip.chamfer_length, _max_chamfer_length(params))
+    # How far the dome or bevel stands in front of the disc.
+    tip_height = {"dome": params.effective_dome_height, "chamfer": chamfer_length}.get(style, 0.0)
 
     with BuildPart() as cap:
         # 1. Base Collar Sleeve (Z = 0 to l_collar)
@@ -199,7 +344,7 @@ def create(params: ShaftEndCapParams) -> Part:
             Cylinder(radius=r_flange, height=t_flange, align=(Align.CENTER, Align.CENTER, Align.MIN))
 
         # 3. Structural Fillet between collar outer diameter and flange underside
-        if flange.fillet > 0 and (r_flange - r_collar) > flange.fillet:
+        if fillet_radius > 0:
             collar_flange_edges = cap.edges().filter_by(
                 lambda e: (
                     e.geom_type == GeomType.CIRCLE
@@ -207,12 +352,11 @@ def create(params: ShaftEndCapParams) -> Part:
                     and abs(e.radius - r_collar) < 1e-2
                 )
             )
-            if collar_flange_edges:
-                fillet(collar_flange_edges, radius=min(flange.fillet, _max_flange_fillet(l_collar)))
+            fillet(collar_flange_edges, radius=fillet_radius)
 
         # 4. Cap Style Feature (extending forward from Z = z_flange_front)
         if style == "dome":
-            h_dome = params.effective_dome_height
+            h_dome = tip_height
             # R^2 = r_flange^2 + (R - h_dome)^2  =>  R = (r_flange^2 + h_dome^2) / (2 * h_dome)
             R = (r_flange**2 + h_dome**2) / (2.0 * h_dome)
             z_sphere_center = z_flange_front + h_dome - R
@@ -221,31 +365,19 @@ def create(params: ShaftEndCapParams) -> Part:
                 with Locations((0, 0, z_sphere_center)):
                     Sphere(radius=R)
                 split(bisect_by=Plane.XY.offset(z_flange_front), keep=Keep.TOP)
-
-                if h_dome < r_flange - 1e-4:
-                    with Locations((0, 0, z_flange_front)):
-                        Cylinder(
-                            radius=r_flange,
-                            height=h_dome + 1.0,
-                            align=(Align.CENTER, Align.CENTER, Align.MIN),
-                            mode=Mode.INTERSECT,
-                        )
             insert(dome_builder.part)
 
         elif style == "chamfer":
-            c_len = min(tip.chamfer_length, r_flange - 1.0)
-            if c_len > 0:
-                with Locations((0, 0, z_flange_front)):
-                    Cone(
-                        bottom_radius=r_flange,
-                        top_radius=r_flange - c_len,
-                        height=c_len,
-                        align=(Align.CENTER, Align.CENTER, Align.MIN),
-                        mode=Mode.ADD,
-                    )
+            with Locations((0, 0, z_flange_front)):
+                Cone(
+                    bottom_radius=r_flange,
+                    top_radius=r_flange - chamfer_length,
+                    height=chamfer_length,
+                    align=(Align.CENTER, Align.CENTER, Align.MIN),
+                )
 
         elif style == "round":
-            if flange.front_radius > 0:
+            if front_radius > 0:
                 front_rim_edges = cap.edges().filter_by(
                     lambda e: (
                         e.geom_type == GeomType.CIRCLE
@@ -253,14 +385,12 @@ def create(params: ShaftEndCapParams) -> Part:
                         and abs(e.radius - r_flange) < 1e-2
                     )
                 )
-                r_front = min(flange.front_radius, t_flange - 0.2)
-                if front_rim_edges and r_front > 0:
-                    fillet(front_rim_edges, radius=r_front)
+                fillet(front_rim_edges, radius=front_radius)
         else:
             raise ValueError(f"Unknown cap.style: '{tip.style}'. Supported styles are: 'dome', 'chamfer', 'round'")
 
         # 5. Flange Rear Rim Edge Fillet (Collar / Spool side) - applied across all styles
-        if flange.rear_radius > 0:
+        if rear_radius > 0:
             under_rim_edges = cap.edges().filter_by(
                 lambda e: (
                     e.geom_type == GeomType.CIRCLE
@@ -268,22 +398,17 @@ def create(params: ShaftEndCapParams) -> Part:
                     and abs(e.radius - r_flange) < 1e-2
                 )
             )
-            front_r = flange.front_radius if style == "round" else 0.0
-            max_rear_r = min(t_flange - front_r - 0.1, r_flange - r_collar - flange.fillet - 0.1)
-            r_rear = min(flange.rear_radius, max_rear_r)
-            if under_rim_edges and r_rear > 0.01:
-                fillet(under_rim_edges, radius=r_rear)
+            fillet(under_rim_edges, radius=rear_radius)
 
         # 6. Optional Scalloped Grip Grooves around Flange Perimeter
-        if params.grip_grooves.enabled and params.grip_grooves.count > 0 and params.grip_grooves.radius > 0:
-            with (
-                Locations((0, 0, l_collar + t_flange / 2.0)),
-                PolarLocations(radius=r_flange, count=params.grip_grooves.count),
-            ):
+        if _has_grip_grooves(params):
+            count = _grip_count(params)
+            z_groove = l_collar - fillet_radius - 1.0
+            with Locations((0, 0, z_groove)), PolarLocations(radius=r_flange, count=count):
                 Cylinder(
-                    radius=params.grip_grooves.radius,
-                    height=t_flange * 3.0,
-                    align=(Align.CENTER, Align.CENTER, Align.CENTER),
+                    radius=min(params.grip_grooves.radius, _max_grip_radius(params, count)),
+                    height=z_flange_front + tip_height + 1.0 - z_groove,
+                    align=(Align.CENTER, Align.CENTER, Align.MIN),
                     mode=Mode.SUBTRACT,
                 )
 
@@ -292,32 +417,34 @@ def create(params: ShaftEndCapParams) -> Part:
             Cylinder(radius=r_bore, height=l_collar, align=(Align.CENTER, Align.CENTER, Align.MIN), mode=Mode.SUBTRACT)
 
         # 8. Lead-In Chamfer at Collar Bore Mouth (Z = 0)
-        if core.lead_in_chamfer > 0 and core.lead_in_chamfer < core.collar_wall_thickness:
+        if lead_in > 0:
             mouth_edges = cap.edges().filter_by(
                 lambda e: e.geom_type == GeomType.CIRCLE and abs(e.center().Z) < 1e-2 and abs(e.radius - r_bore) < 1e-2
             )
-            if mouth_edges:
-                chamfer(mouth_edges, length=core.lead_in_chamfer)
+            chamfer(mouth_edges, length=lead_in)
 
         # 9. Coaxial Air-Relief Vent Hole (Z = 0 through full top of cap, optional)
-        if params.vent_hole.enabled and params.vent_hole.diameter > 0:
-            r_vent = params.vent_hole.diameter / 2.0
+        if params.vent_hole.enabled:
             with Locations((0, 0, l_collar - 1.0)):
                 Cylinder(
-                    radius=r_vent,
-                    height=t_flange + params.effective_dome_height + 10.0,
+                    radius=_vent_hole_radius(params),
+                    height=t_flange + tip_height + 2.0,
                     align=(Align.CENTER, Align.CENTER, Align.MIN),
                     mode=Mode.SUBTRACT,
                 )
 
         # 10. Internal Axial Vent Channel along Collar Bore Wall (Invisible from outside)
-        if params.vent_channel.enabled and params.vent_channel.width > 0.0 and params.vent_channel.depth > 0.0:
-            with Locations((r_bore, 0, 0)):
+        if params.vent_channel.enabled:
+            width = _channel_width(params)
+            depth = min(params.vent_channel.depth, _max_channel_depth(params))
+            # A wide groove starts further in, where its sides meet the curve of the bore.
+            x_start = min(r_bore - depth, math.sqrt(r_bore**2 - (width / 2.0) ** 2))
+            with Locations((x_start, 0, 0)):
                 Box(
-                    params.vent_channel.depth * 2.0,
-                    params.vent_channel.width,
-                    l_collar * 1.01,
-                    align=(Align.CENTER, Align.CENTER, Align.MIN),
+                    r_bore + depth - x_start,
+                    width,
+                    l_collar + _CHANNEL_OVERCUT,
+                    align=(Align.MIN, Align.CENTER, Align.MIN),
                     mode=Mode.SUBTRACT,
                 )
 
@@ -325,10 +452,15 @@ def create(params: ShaftEndCapParams) -> Part:
     return cap.part
 
 
+@export_layout("3D print")
+def print_flat(parts: Part, params: ShaftEndCapParams) -> Part:
+    """The front face on the bed; a dome has no flat face, so it stands on its collar."""
+    return parts if params.cap.style == "dome" else Rot(X=180) * parts
+
+
 def export_filename(params: ShaftEndCapParams) -> str:
     """Return standardized lowercase filename stem (without extension) for exports."""
-    safe_style = params.cap.style.lower().replace(" ", "_")
-    return f"shaft_end_cap_{params.core.shaft_diameter:.1f}mm_{safe_style}"
+    return f"shaft_end_cap_{params.core.shaft_diameter:.1f}mm_{params.cap.style}"
 
 
 if __name__ == "__main__":

@@ -24,6 +24,7 @@ from components.gridfinity_base import (
     create as create_gridfinity_base,
 )
 from helpers.limits import fitting_range
+from helpers.tslot import _floor_step
 from specs.magnet_disc import MagnetDiscParams
 
 MODEL_NAME: str = "Bottle Caddy"
@@ -61,6 +62,11 @@ def _range(path: str, low: float, high: float, step: float) -> dict:
     return fitting_range(lambda p: _magnets_fit(p), path, low, high, step)
 
 
+_CORNER_RADIUS_RANGE = _range("structure.outer_corner_radius", 0.0, 20.0, 0.1)
+_LEAD_IN_RANGE = _range("structure.top_lead_in_chamfer", 0.0, 3.0, 0.05)
+_WINDOW_WIDTH_RANGE = _range("features.window_width_ratio", 0.25, 0.75, 0.05)
+
+
 @dataclass
 class BottleParams:
     """The bottle and how it sits in its well."""
@@ -69,8 +75,8 @@ class BottleParams:
         35.0,
         description="Measure the widest part of the bottle that goes into the well",
         unit="mm",
-        min=_range("bottle.diameter", 10.0, 120.0, 0.1)["min"],
-        max=120.0,
+        min=_range("bottle.diameter", 10.0, 180.0, 0.1)["min"],
+        max=180.0,
         step=0.1,
     )
     clearance: float = param(
@@ -82,7 +88,13 @@ class BottleParams:
         **_range("bottle.clearance", 0.0, 4.0, 0.1),
     )
     wall_height: float = param(
-        42.0, description="How far the well walls rise above the floor", unit="mm", min=10.0, max=120.0, step=0.5
+        42.0,
+        description="How far the well walls rise above the floor",
+        unit="mm",
+        min=10.0,
+        max=220.0,
+        step=0.5,
+        when={"test_fit.enabled": False},
     )
 
 
@@ -130,36 +142,44 @@ class StructureParams:
         description="Thinnest point between neighboring wells; thicker dividers make room for case magnets",
         unit="mm",
         step=0.1,
+        when={"test_fit.enabled": False},
         **_range("structure.divider_thickness", 1.2, 8.0, 0.1),
     )
     floor_thickness: float = param(
-        3.0, description="Solid floor under the bottles", unit="mm", min=1.2, max=8.0, step=0.1
+        3.0,
+        description="Solid floor under the bottles",
+        unit="mm",
+        min=1.2,
+        max=8.0,
+        step=0.1,
+        when=lambda p: not (p.test_fit.enabled and p.test_fit.open_bottom),
     )
     outer_corner_radius: float = param(
         5.0,
         description="Rounds the vertical corners of the block",
         unit="mm",
+        min=_CORNER_RADIUS_RANGE["min"],
+        max=lambda p: min(_CORNER_RADIUS_RANGE["max"](p), _max_corner_radius(p)),
         step=0.1,
-        when={"gridfinity_base": None, "layout.contour": "rectangular"},
-        **_range("structure.outer_corner_radius", 0.0, 20.0, 0.1),
+        when={"gridfinity_base": None, "layout.contour": "rectangular", "test_fit.enabled": False},
     )
     top_lead_in_chamfer: float = param(
-        1.2,
+        0.95,
         label="Top Lead-In Chamfer",
-        description="Bevel around the top of each well that guides the bottle in",
+        description="Bevel around the top of each well that guides the bottle in; thin walls and dividers limit it",
         unit="mm",
         min=0.0,
-        max=_range("structure.top_lead_in_chamfer", 0.0, 3.0, 0.1)["max"],
-        step=0.1,
+        max=lambda p: min(_LEAD_IN_RANGE["max"](p), _max_lead_in(p)),
+        step=0.05,
     )
     bottom_chamfer: float = param(
         0.8,
         description="Bevel around the bottom edge that hides elephant's foot",
         unit="mm",
         min=0.0,
-        max=3.0,
+        max=lambda p: _max_bottom_chamfer(p),
         step=0.1,
-        when={"gridfinity_base": None},
+        when=lambda p: p.test_fit.enabled or p.gridfinity_base is None,
     )
 
 
@@ -176,16 +196,19 @@ class FeaturesParams:
         0.7,
         label="Window Width Ratio",
         description="Window width as a fraction of the well diameter",
+        min=lambda p: max(_WINDOW_WIDTH_RANGE["min"](p), _least_ratio(_MIN_WINDOW_WIDTH, _well_diameter(p))),
+        max=lambda p: min(
+            _WINDOW_WIDTH_RANGE["max"](p), _most_ratio(_max_window_width(_well_diameter(p)), _well_diameter(p))
+        ),
         step=0.05,
         when={"viewing_windows": True},
-        **_range("features.window_width_ratio", 0.25, 0.75, 0.05),
     )
     window_depth_ratio: float = param(
         0.7,
         label="Window Depth Ratio",
         description="How far each window reaches down from the rim, as a fraction of the wall height",
         min=0.20,
-        max=0.75,
+        max=lambda p: _most_ratio(_max_window_depth(p.bottle), p.bottle.wall_height),
         step=0.05,
         when={"viewing_windows": True},
     )
@@ -199,8 +222,8 @@ class FeaturesParams:
         0.45,
         label="Drain Hole Ratio",
         description="Hole diameter as a fraction of the well diameter",
-        min=0.20,
-        max=0.75,
+        min=lambda p: max(0.20, _least_ratio(_MIN_DRAIN_DIAMETER, _well_diameter(p))),
+        max=lambda p: _most_ratio(_max_drain_diameter(_well_diameter(p)), _well_diameter(p)),
         step=0.05,
         when={"gridfinity_base": None, "drain_holes": True},
     )
@@ -217,10 +240,13 @@ class TestFitParams:
         description="A shorter collar prints faster",
         unit="mm",
         min=6.0,
-        max=50.0,
+        max=80.0,
         step=0.5,
+        when={"enabled": True},
     )
-    open_bottom: bool = param(True, description="Leave out the floor so the collar slides over the bottle")
+    open_bottom: bool = param(
+        True, description="Leave out the floor so the collar slides over the bottle", when={"enabled": True}
+    )
 
 
 @dataclass
@@ -247,7 +273,7 @@ class CaseMagnetParams:
         description="Extra pocket depth so magnets sit just below the top face",
         unit="mm",
         min=0.0,
-        max=1.0,
+        max=lambda p: max(0.0, min(1.0, _floor_step(_max_pocket_depth(p) - p.magnets.magnet.thickness, 0.05))),
         step=0.05,
     )
     polarity: Literal["matched_pair", "interchangeable"] = param(
@@ -274,17 +300,87 @@ class BottleCaddyParams:
     """Parameters for the bottle caddy."""
 
     bottle: BottleParams = group(BottleParams)
-    layout: LayoutParams = group(LayoutParams)
-    gridfinity_base: GridfinityBaseParams | None = group(GridfinityBaseParams, enabled=False, label="Gridfinity Base")
+    layout: LayoutParams = group(LayoutParams, when={"test_fit.enabled": False})
+    gridfinity_base: GridfinityBaseParams | None = group(
+        GridfinityBaseParams, enabled=False, label="Gridfinity Base", when={"test_fit.enabled": False}
+    )
     structure: StructureParams = group(StructureParams)
-    features: FeaturesParams = group(FeaturesParams)
+    features: FeaturesParams = group(FeaturesParams, when={"test_fit.enabled": False})
     magnets: CaseMagnetParams | None = group(
         CaseMagnetParams,
         enabled=False,
         label="Case Magnets",
-        description=("Print the caddy twice and flip one onto the other to close it into a case"),
+        description="Print the caddy twice and flip one onto the other to close it into a case",
+        when={"test_fit.enabled": False},
     )
     test_fit: TestFitParams = group(TestFitParams)
+
+
+# The most each size can be. The sliders stop here and the geometry clamps to it, so the two always agree.
+
+_MIN_WINDOW_WIDTH = 6.0
+_MIN_DRAIN_DIAMETER = 5.0
+
+
+def _well_diameter(p: BottleCaddyParams) -> float:
+    return p.bottle.diameter + p.bottle.clearance
+
+
+def _least_ratio(size: float, whole: float) -> float:
+    """The lowest step of a ratio slider that gives at least ``size``."""
+    return -_floor_step(-size / whole, 0.05)
+
+
+def _most_ratio(size: float, whole: float) -> float:
+    """The highest step of a ratio slider that gives at most ``size``."""
+    return min(0.75, _floor_step(size / whole, 0.05))
+
+
+def _max_corner_radius(p: BottleCaddyParams) -> float:
+    """A rounder corner than this would cut into the wall around the corner well."""
+    return min(20.0, _floor_step(_well_diameter(p) / 2.0 + p.structure.outer_wall_thickness - 0.2, 0.1))
+
+
+def _max_lead_in(p: BottleCaddyParams) -> float:
+    """The widest bevel that leaves a rim on the walls and dividers."""
+    s = p.structure
+    if p.test_fit.enabled:
+        room = min(s.outer_wall_thickness * 0.65, p.test_fit.height * 0.35)
+    else:
+        room = min(min(s.outer_wall_thickness, s.divider_thickness / 2.0) - 0.25, p.bottle.wall_height * 0.25)
+    return min(3.0, _floor_step(room, 0.05))
+
+
+def _max_bottom_chamfer(p: BottleCaddyParams) -> float:
+    s = p.structure
+    if p.test_fit.enabled:
+        height_room = _collar_height(p) * 0.35
+    else:
+        height_room = s.floor_thickness * 0.6
+    return min(3.0, _floor_step(min(s.outer_wall_thickness * 0.5, height_room), 0.1))
+
+
+def _max_window_width(well_d: float) -> float:
+    return well_d - 3.0
+
+
+def _max_window_depth(b: BottleParams) -> float:
+    return b.wall_height - 4.0
+
+
+def _max_drain_diameter(well_d: float) -> float:
+    """Leaves a ledge for the bottle to stand on."""
+    return well_d - 4.0
+
+
+def _max_pocket_depth(p: BottleCaddyParams) -> float:
+    """How deep a case magnet pocket can go and still have plastic under it and its dot."""
+    dot = _MAGNET_MARKER_DEPTH if p.magnets.polarity == "interchangeable" else 0.0
+    return p.structure.floor_thickness + p.bottle.wall_height - dot - _MAGNET_WALL
+
+
+def _collar_height(p: BottleCaddyParams) -> float:
+    return p.test_fit.height + (0.0 if p.test_fit.open_bottom else p.structure.floor_thickness)
 
 
 def _build_wells(well_d: float, layout: LayoutParams, divider: float) -> list[_Well]:
@@ -327,34 +423,30 @@ def _build_wells(well_d: float, layout: LayoutParams, divider: float) -> list[_W
 
 def _build_test_fit_collar(params: BottleCaddyParams) -> Part:
     """Build a fast-printing single circular collar for bottle fit verification."""
-    b = params.bottle
     s = params.structure
     tf = params.test_fit
 
-    well_d = b.diameter + b.clearance
-    well_r = well_d / 2.0
+    well_r = _well_diameter(params) / 2.0
     outer_r = well_r + s.outer_wall_thickness
-    floor_h = 0.0 if tf.open_bottom else s.floor_thickness
-    total_h = floor_h + tf.height
+    total_h = _collar_height(params)
+    floor_h = total_h - tf.height
 
-    lead_in = min(s.top_lead_in_chamfer, s.outer_wall_thickness * 0.65, tf.height * 0.35)
-    bot_ch = min(s.bottom_chamfer, s.outer_wall_thickness * 0.5, total_h * 0.35)
+    lead_in = min(s.top_lead_in_chamfer, _max_lead_in(params))
+    bot_ch = min(s.bottom_chamfer, _max_bottom_chamfer(params))
 
     with BuildPart() as bp:
         with BuildSketch(Plane.XY):
             Circle(outer_r)
         extrude(amount=total_h)
 
-        if bot_ch > 0.05:
-            bot_edges = bp.edges().filter_by(lambda e: abs(e.center().Z) < 0.05)
-            if bot_edges:
-                chamfer(bot_edges, length=bot_ch)
+        if bot_ch > 0.0:
+            chamfer(bp.edges().group_by(Axis.Z)[0], length=bot_ch)
 
         with BuildSketch(Plane.XY.offset(floor_h)):
             Circle(well_r)
         extrude(amount=tf.height + 0.1, mode=Mode.SUBTRACT)
 
-        if lead_in > 0.05:
+        if lead_in > 0.0:
             with Locations((0.0, 0.0, total_h - lead_in)):
                 Cone(
                     bottom_radius=well_r,
@@ -412,15 +504,65 @@ def _outline_sketch(plan: _Plan, s: StructureParams) -> Sketch:
     return sk.sketch
 
 
+def _chamfered_foot(plan: _Plan, s: StructureParams, size: float) -> Part:
+    """The bottom ``size`` mm of an outline whose edge OpenCASCADE cannot be relied on to chamfer.
+
+    That is a block whose corners are rounded less than the chamfer, or a scalloped outline, which is built here from
+    the same shapes as `_outline_sketch`, each with its own bevel.
+    """
+    with BuildPart() as bp:
+        if plan.scalloped:
+            wall_r = plan.well_d / 2.0 + s.outer_wall_thickness
+            with Locations([(w.cx, w.cy) for w in plan.wells]):
+                Cone(wall_r - size, wall_r, size, align=(Align.CENTER, Align.CENTER, Align.MIN))
+            bridges = _bridges(plan.wells, plan.well_d, s.divider_thickness)
+            half_bridge = plan.well_d * _BRIDGE_WIDTH_RATIO / 2.0
+            profile = [(size - half_bridge, 0.0), (half_bridge - size, 0.0), (half_bridge, size), (-half_bridge, size)]
+            for w1, w2 in bridges:
+                along = Vector(w2.cx - w1.cx, w2.cy - w1.cy)
+                across = Plane((w1.cx, w1.cy), x_dir=Vector(0, 0, 1).cross(along), z_dir=along)
+                with BuildSketch(across):
+                    Polygon(*profile, align=None)
+                # One at a time: fused all at once, OpenCASCADE can lose some of them.
+                extrude(amount=along.length)
+            webs = _webs(bridges)
+            if webs:
+                with BuildSketch():
+                    for web in webs:
+                        Polygon(*[(w.cx, w.cy) for w in web], align=None)
+                extrude(amount=size)
+        else:
+            with BuildSketch():
+                Rectangle(plan.outer_x - 2.0 * size, plan.outer_y - 2.0 * size)
+            with BuildSketch(Plane.XY.offset(size)):
+                Rectangle(plan.outer_x, plan.outer_y)
+            loft(ruled=True)
+            with BuildSketch():
+                insert(_outline_sketch(plan, s))
+            extrude(amount=size, mode=Mode.INTERSECT)
+    return bp.part
+
+
+def _body(plan: _Plan, s: StructureParams, height: float, bevel: float) -> Part:
+    """The solid block, standing on z = 0, with its bottom edge beveled."""
+    outline = _outline_sketch(plan, s)
+    block = extrude(outline, amount=height)
+    if bevel <= 0.0:
+        return block
+    if plan.scalloped or plan.corner_r > bevel:
+        try:
+            return chamfer(block.edges().group_by(Axis.Z)[0], length=bevel)
+        except ValueError:  # OpenCASCADE refuses some scalloped outlines.
+            pass
+    return _chamfered_foot(plan, s, bevel) + extrude(Pos(0.0, 0.0, bevel) * outline, amount=height - bevel)
+
+
 def _window_size(b: BottleParams, feat: FeaturesParams, well_d: float) -> tuple[float, float] | None:
     """Return (width, depth) of the U-shaped viewing windows, or None if none are cut."""
     if not feat.viewing_windows:
         return None
-    win_w = max(6.0, min(well_d * feat.window_width_ratio, well_d - 3.0))
-    win_depth = min(b.wall_height * feat.window_depth_ratio, max(0.0, b.wall_height - 4.0))
-    if win_depth <= win_w / 2.0 + 1.0:
-        return None
-    return (win_w, win_depth)
+    win_w = max(_MIN_WINDOW_WIDTH, min(well_d * feat.window_width_ratio, _max_window_width(well_d)))
+    return (win_w, min(b.wall_height * feat.window_depth_ratio, _max_window_depth(b)))
 
 
 def _window_sides(w: _Well, rows: int) -> list[int]:
@@ -440,7 +582,7 @@ def _plan(params: BottleCaddyParams) -> _Plan:
     s = params.structure
     gf = params.gridfinity_base
 
-    well_d = b.diameter + b.clearance
+    well_d = _well_diameter(params)
     wells = _build_wells(well_d, lay, s.divider_thickness)
     outer_x = max(w.cx for w in wells) - min(w.cx for w in wells) + well_d + 2.0 * s.outer_wall_thickness
     outer_y = max(w.cy for w in wells) - min(w.cy for w in wells) + well_d + 2.0 * s.outer_wall_thickness
@@ -451,11 +593,7 @@ def _plan(params: BottleCaddyParams) -> _Plan:
         corner_r = GRIDFINITY_CORNER_RADIUS
     else:
         grid_x, grid_y = 0, 0
-        corner_r = min(s.outer_corner_radius, outer_x / 2.0 - 0.2, outer_y / 2.0 - 0.2)
-
-    # Clamp lead-in chamfer so it never breaks through walls or dividers
-    min_wall = min(s.outer_wall_thickness, s.divider_thickness / 2.0)
-    lead_in = min(s.top_lead_in_chamfer, max(0.0, min_wall - 0.25), b.wall_height * 0.25)
+        corner_r = min(s.outer_corner_radius, _max_corner_radius(params))
 
     return _Plan(
         well_d=well_d,
@@ -466,7 +604,7 @@ def _plan(params: BottleCaddyParams) -> _Plan:
         outer_y=outer_y,
         corner_r=corner_r,
         scalloped=gf is None and lay.contour == "scalloped",
-        lead_in=lead_in,
+        lead_in=min(s.top_lead_in_chamfer, _max_lead_in(params)),
         window=_window_size(b, params.features, well_d),
     )
 
@@ -500,14 +638,19 @@ def _material_test(params: BottleCaddyParams, plan: _Plan) -> Callable[[float, f
         across = (py - a.cy) * ux - (px - a.cx) * uy
         return -slack <= along <= length + slack and abs(across) <= half_bridge + slack
 
-    def in_web(px: float, py: float, web: tuple[_Well, _Well, _Well]) -> bool:
+    def in_web(px: float, py: float, web: tuple[_Well, _Well, _Well], r: float = 0.0) -> bool:
+        """True if a disc with radius r is inside the triangle."""
         sides = [
-            (b.cx - a.cx) * (py - a.cy) - (b.cy - a.cy) * (px - a.cx)
+            ((b.cx - a.cx) * (py - a.cy) - (b.cy - a.cy) * (px - a.cx)) / math.hypot(b.cx - a.cx, b.cy - a.cy)
             for a, b in zip(web, web[1:] + web[:1], strict=True)
         ]
-        return all(v >= 0 for v in sides) or all(v <= 0 for v in sides)
+        return all(v >= r for v in sides) or all(v <= -r for v in sides)
 
     def in_scalloped(x: float, y: float, r: float) -> bool:
+        reach = _bridge_limit(plan.well_d, s.divider_thickness) + r
+        near_webs = [web for web in webs if any(math.hypot(w.cx - x, w.cy - y) <= reach for w in web)]
+        if any(in_web(x, y, web, r) for web in near_webs):
+            return True
         # Sample the disc: the outline is a union of shapes, which can leave gaps between wells.
         near_wells = [w for w in plan.wells if math.hypot(w.cx - x, w.cy - y) <= wall_r + r]
         near_bridges = [
@@ -516,8 +659,6 @@ def _material_test(params: BottleCaddyParams, plan: _Plan) -> Callable[[float, f
             if math.hypot((a.cx + b.cx) / 2.0 - x, (a.cy + b.cy) / 2.0 - y)
             <= math.hypot(b.cx - a.cx, b.cy - a.cy) / 2.0 + half_bridge + r
         ]
-        reach = _bridge_limit(plan.well_d, s.divider_thickness) + r
-        near_webs = [web for web in webs if any(math.hypot(w.cx - x, w.cy - y) <= reach for w in web)]
         points = [(x, y)] + [
             (x + ring * math.cos(i * math.tau / 48), y + ring * math.sin(i * math.tau / 48))
             for ring in (r, r / 2.0)
@@ -767,15 +908,26 @@ def _magnets_fit(params: BottleCaddyParams) -> bool:
     if params.magnets is None or params.test_fit.enabled:
         return True
     try:
-        _magnet_sites(params, _plan(params))
+        sets, _, _ = _magnet_sets(params, _plan(params))
     except ValueError:
         return False
-    return True
+    # Any one set can be placed on its own, and a count between two possible ones takes the lower.
+    return params.magnets.count is None or min(len(members) for members in sets) <= params.magnets.count
+
+
+def _pocket_depth_problem(magnet: MagnetDiscParams, params: BottleCaddyParams) -> str | None:
+    """Why the pocket for ``magnet`` would come out of the bottom, or None."""
+    room = _max_pocket_depth(params)
+    if magnet.thickness > room + 1e-6:
+        return f"Too thick: the walls and floor have room for a {room:g} mm deep pocket"
+    return None
 
 
 def _magnet_compatible(magnet: MagnetDiscParams, params: BottleCaddyParams) -> bool | str:
     if params.magnets is None:
         return True
+    if problem := _pocket_depth_problem(magnet, params):
+        return problem
     changed = replace(params, magnets=replace(params.magnets, magnet=magnet))
     return _magnets_fit(changed) or "No room for its pockets on this layout"
 
@@ -789,10 +941,11 @@ def _count_limit(params: BottleCaddyParams, *, upper: bool) -> int:
         sets, _, _ = _magnet_sets(params, _plan(params))
     except ValueError:
         return end
+    if not upper:
+        return min(len(members) for members in sets)
     spacing = params.magnets.magnet.diameter + params.magnets.clearance + _MAGNET_WALL
     total = min(_MAX_MAGNETS, sum(len(members) for members in sets))
-    counts = range(total, 0, -1) if upper else range(1, total + 1)
-    return next((n for n in counts if _pick_magnets(sets, spacing, n) is not None), end)
+    return next((n for n in range(total, 0, -1) if _pick_magnets(sets, spacing, n) is not None), end)
 
 
 def create(params: BottleCaddyParams) -> Part:
@@ -816,45 +969,29 @@ def create(params: BottleCaddyParams) -> Part:
     top_z = floor_top_z + b.wall_height
     body_h = s.floor_thickness + b.wall_height
 
-    outline = _outline_sketch(plan, s)
+    body = _body(plan, s, body_h, 0.0 if use_gf else min(s.bottom_chamfer, _max_bottom_chamfer(params)))
 
     mag = params.magnets
     magnet_sites: list[tuple[float, float, bool]] = []
     pocket_r = 0.0
     if mag is not None:
+        if problem := _pocket_depth_problem(mag.magnet, params):
+            raise ValueError(f"The case magnets do not fit. {problem}")
         pocket_r = (mag.magnet.diameter + mag.clearance) / 2.0
         magnet_sites = _magnet_sites(params, plan)
 
     with BuildPart() as bp:
-        # 1. Optional Gridfinity base feet (z = 0 -> 4.75 mm)
-        if use_gf:
-            assert gf is not None
-            insert(create_gridfinity_base(gf, grid_x=plan.grid_x, grid_y=plan.grid_y))
+        # 1. Main caddy body blank (z = base_z -> top_z), with an anti-elephant's-foot bevel (flat base only)
+        insert(Pos(0.0, 0.0, base_z) * body)
 
-        # 2. Main caddy body blank (z = base_z -> top_z)
-        with BuildSketch(Plane.XY.offset(base_z)):
-            insert(outline)
-        extrude(amount=body_h)
-
-        # 3. Anti-elephant's-foot bottom perimeter chamfer (flat base only)
-        if not use_gf and s.bottom_chamfer > 0.05:
-            bot_ch = min(s.bottom_chamfer, s.outer_wall_thickness * 0.5, s.floor_thickness * 0.6)
-            if bot_ch > 0.05:
-                bot_edges = bp.edges().filter_by(lambda e: abs(e.center().Z) < 0.05)
-                if bot_edges:
-                    try:
-                        chamfer(bot_edges, length=bot_ch)
-                    except Exception:
-                        pass
-
-        # 4. Subtract cylindrical bottle wells (z = floor_top_z -> top_z)
+        # 2. Subtract cylindrical bottle wells (z = floor_top_z -> top_z)
         with BuildSketch(Plane.XY.offset(floor_top_z)):
             with Locations([(w.cx, w.cy) for w in wells]):
                 Circle(well_r)
         extrude(amount=b.wall_height + 0.1, mode=Mode.SUBTRACT)
 
-        # 5. Conical top lead-in chamfers on every well (support-free & kernel-safe)
-        if lead_in > 0.05:
+        # 3. Conical top lead-in chamfers on every well (support-free & kernel-safe)
+        if lead_in > 0.0:
             with Locations([(w.cx, w.cy, top_z - lead_in) for w in wells]):
                 Cone(
                     bottom_radius=well_r,
@@ -864,10 +1001,10 @@ def create(params: BottleCaddyParams) -> Part:
                     mode=Mode.SUBTRACT,
                 )
 
-        # 6. Support-free U-shaped label-viewing & finger-grip windows on outer rows
+        # 4. Support-free U-shaped label-viewing & finger-grip windows on outer rows
         if window is not None:
             win_w, win_depth = window
-            win_r = win_w / 2.0
+            win_r = min(win_w / 2.0, win_depth - 1.0)
             cut_y_depth = outer_y / 2.0 + 2.0
             for w in wells:
                 for side in _window_sides(w, params.layout.rows):
@@ -886,24 +1023,27 @@ def create(params: BottleCaddyParams) -> Part:
                         rect_h = win_depth - win_r
                         with Locations((0.0, -rect_h / 2.0 + 0.1)):
                             Rectangle(win_w, rect_h + 0.2)
-                        # Semicircular bottom (support-free U-slot)
-                        with Locations((0.0, -rect_h)):
+                        # Rounded bottom: a half circle, or two corners where the window is too shallow for one
+                        flat = win_w - 2.0 * win_r
+                        with Locations(*{(-flat / 2.0, -rect_h), (flat / 2.0, -rect_h)}):
                             Circle(win_r)
+                        if flat > 0.0:
+                            with Locations((0.0, -rect_h)):
+                                Rectangle(flat, 2.0 * win_r)
                     extrude(amount=min(y_span, cut_y_depth), mode=Mode.SUBTRACT)
 
-        # 7. Optional bottom cleanout / drain holes (flat base only)
+        # 5. Optional bottom cleanout / drain holes (flat base only)
         if not use_gf and feat.drain_holes:
-            drain_r = max(2.5, (well_d * feat.drain_hole_ratio) / 2.0)
-            if drain_r < well_r - 2.0:
-                with BuildSketch(Plane.XY.offset(-0.1)):
-                    with Locations([(w.cx, w.cy) for w in wells]):
-                        Circle(drain_r)
-                extrude(amount=s.floor_thickness + 0.3, mode=Mode.SUBTRACT)
+            drain_d = max(_MIN_DRAIN_DIAMETER, min(well_d * feat.drain_hole_ratio, _max_drain_diameter(well_d)))
+            with BuildSketch(Plane.XY.offset(-0.1)):
+                with Locations([(w.cx, w.cy) for w in wells]):
+                    Circle(drain_d / 2.0)
+            extrude(amount=s.floor_thickness + 0.3, mode=Mode.SUBTRACT)
 
-        # 8. Case magnet pockets in the top face, with a floor dot on flipped ones
+        # 6. Case magnet pockets in the top face, with a floor dot on flipped ones
         if magnet_sites:
             assert mag is not None
-            pocket_depth = mag.magnet.thickness + mag.recess
+            pocket_depth = min(mag.magnet.thickness + mag.recess, _max_pocket_depth(params))
             with Locations([(x, y, top_z - pocket_depth) for x, y, _ in magnet_sites]):
                 Cylinder(
                     radius=pocket_r,
@@ -920,6 +1060,11 @@ def create(params: BottleCaddyParams) -> Part:
                         align=(Align.CENTER, Align.CENTER, Align.MAX),
                         mode=Mode.SUBTRACT,
                     )
+
+        # 7. Optional Gridfinity base feet (z = 0 -> 4.75 mm), last because every cut is slower with them on
+        if use_gf:
+            assert gf is not None
+            insert(create_gridfinity_base(gf, grid_x=plan.grid_x, grid_y=plan.grid_y))
 
     assert bp.part is not None, "Failed to generate bottle caddy"
     return bp.part

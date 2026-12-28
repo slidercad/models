@@ -19,7 +19,7 @@
         "hook": {
           "reach": 45.0,
           "arm_thickness": 10.0,
-          "hook_width": 22.0,
+          "hook_width": 25.0,
           "gusset_size": 15.0
         }
       }
@@ -35,7 +35,7 @@
         "hook": {
           "style": "L",
           "reach": 40.0,
-          "hook_width": 22.0
+          "hook_width": 25.0
         }
       }
     },

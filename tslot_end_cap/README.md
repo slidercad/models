@@ -6,11 +6,12 @@ Friction-fit end cap that closes the cut end of a single or multi-unit T-slot ex
 
 - **Dust cover and edge guard**: the default solid cap covers sharp cut aluminum edges.
 - **Cable routing**: set **Pass-Through Style** to **round** or **slot** to feed wires through the extrusion center bore.
-- **End-tapped mounting**: set **Pass-Through Style** to **bolt** to screw the cap into a tapped extrusion bore.
+- **End-tapped mounting**: set **Pass-Through Style** to **bolt** to screw the cap into a tapped extrusion bore. The cap has to be thick enough to sink the bolt head, so **Cap Thickness** starts higher for larger bolts. When either side has an even number of units, every unit gets a bolt hole, as the center of the cap has no bore behind it.
 
 ## Features
 
-- Fits 1×1, 1×2, 2×2 and larger multi-unit extrusions
+- Fits 1×1, 1×2, 2×2 and larger multi-unit extrusions, up to 6×6
+- Openings stay clear of the retention tabs and the outer edge finish; a narrower **Opening Diameter** leaves room for a longer slot
 - Retention tabs engage every outer T-slot with optional vertical crush ribs
 - Works with any extrusion in the [T-Slot Profile](../specs/tslot_profile/) spec
 - Prints flat on its outer face without supports

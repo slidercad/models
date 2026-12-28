@@ -11,6 +11,8 @@ Feet that let a part sit in a Gridfinity baseplate. Use it under a bin, caddy or
 
 Pick your magnets under **Magnet**. If yours measure differently from the listed size, add their real size to the [Magnet Disc](../../specs/magnet_disc/) spec and pick that.
 
+A foot has room for a pocket up to 8.4 mm wide and 4.15 mm deep, so larger magnets cannot be picked. With **Screw Holes** on as well, the hole stays narrower than the pocket so the magnet has a rim to rest on.
+
 To test the fit before printing a whole bin, open this component and print a single foot with **Base Magnet Pockets** on. If the magnets are too tight or too loose, change **Magnet Diametral Clearance**.
 
 ## Notes

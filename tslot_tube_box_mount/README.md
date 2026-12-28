@@ -17,7 +17,7 @@ Mounts round tubes, pipes, hoses, or rectangular power bricks and enclosures to 
 
 ## Measuring and Fit
 
-Measure the outer diameter of your tube or the width, depth and corner radius of your brick. The clamp grows where the screws, the mounting bolt head or its slot need more room than the settings give. For **quarter_turn** mounts, print the [T-Slot Quarter-Turn Lug](../components/tslot_quarter_turn_lug/) test plug first to verify the slot fit.
+Measure the outer diameter of your tube or the width, depth and corner radius of your brick. Tubes up to 150 mm and bricks up to 220 × 150 mm fit. The sliders start at the smallest size that leaves room for the screws, the mounting bolt head or its slot; if a later change needs more, the clamp grows to suit. On a **bolted** mount a small tube needs a thicker wall, so that the bolt head can pass through the ring without weakening it. For **quarter_turn** mounts, print the [T-Slot Quarter-Turn Lug](../components/tslot_quarter_turn_lug/) test plug first to verify the slot fit.
 
 ## Assembly
 

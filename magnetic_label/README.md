@@ -20,11 +20,15 @@ Lower **Clearance** for a tighter press fit, or raise it if you plan to glue the
 
 ### Auto Size
 
-With this off, text is never shrunk to fit: the sliders stop where it would run off the plate, and longer words than that are an error. Use a smaller **Font Size**, a larger plate, or turn it on.
+With this on, the plate leaves the padding free between the text and the frame on every side. With it off, text is never shrunk to fit: the sliders stop where it would run into the frame or the edge, and longer words than that are an error. Use a smaller **Font Size**, a larger plate, or turn it on.
 
 ### Base Thickness
 
-The plate gets thicker than this when the magnets need it. Engraved and flush letters cut into the plate too, so they add to the thickness.
+The plate gets thicker than this when the magnets need it. Engraved and flush letters cut into the plate too, so they add to the thickness. The slider starts at the thinnest plate that has room for them. To go thinner, lower **Min Floor Thickness** first.
+
+### Magnets
+
+The plate has to be a little taller than the magnets, and sizes that do not fit are greyed out. If a plate is too narrow for the magnets you asked for, it gets as many as fit side by side.
 
 ## Printing
 

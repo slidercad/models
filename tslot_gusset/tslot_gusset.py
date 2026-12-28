@@ -8,7 +8,6 @@ from typing import Literal
 
 from build123d import (
     Align,
-    Axis,
     BuildPart,
     BuildSketch,
     Compound,
@@ -19,8 +18,8 @@ from build123d import (
     Plane,
     Polygon,
     Pos,
+    Rectangle,
     Rot,
-    chamfer,
     extrude,
     insert,
 )
@@ -28,11 +27,24 @@ from slidercad import group, param, register_libraries
 
 register_libraries(__file__)
 from components.tslot_extrusion import reference_extrusion
-from helpers.fasteners import create_fastener_cutout, resolve_fastener
-from helpers.tslot import AlignmentTabParams, TSlotFastenerParams, create_alignment_tab, slot_center_offsets
+from helpers.fasteners import ResolvedFastener, countersink_depth, create_fastener_cutout, resolve_fastener
+from helpers.tslot import (
+    AlignmentTabParams,
+    TSlotFastenerParams,
+    _floor_step,
+    create_alignment_tab,
+    slot_center_offsets,
+)
 from specs.tslot_profile import TSlotProfileParams
 
 MODEL_NAME: str = "T-Slot Corner Gusset"
+
+_MAX_ARM_LENGTH = 300.0
+_UNDER_HEAD = 3.5  # plastic left below a recessed bolt head
+_BESIDE_HEAD = 1.0  # between a bolt head and a web or rib
+_BETWEEN_HEADS = 3.0  # between neighbouring bolt heads, or the slots they slide in
+_HOLE_TO_TAB = 1.5
+_TAB_LENGTH = 12.0  # create_alignment_tab limits the lead-in chamfer to a quarter of this
 
 
 @dataclass
@@ -44,7 +56,7 @@ class GussetCoreParams:
         label="Holes Along X Arm",
         description="Fastener holes in each slot along the horizontal arm",
         min=1,
-        max=4,
+        max=6,
         step=1,
     )
     holes_z: int = param(
@@ -52,7 +64,7 @@ class GussetCoreParams:
         label="Holes Along Z Arm",
         description="Fastener holes in each slot along the vertical arm",
         min=1,
-        max=4,
+        max=6,
         step=1,
     )
     slot_count: int = param(
@@ -60,7 +72,7 @@ class GussetCoreParams:
         label="Slot Width Count",
         description="Slots side by side that the bracket covers; use 2 for a double extrusion",
         min=1,
-        max=3,
+        max=4,
         step=1,
     )
     wall_thickness: float = param(
@@ -68,8 +80,8 @@ class GussetCoreParams:
         label="Wall Thickness",
         description="Thickness of the two mounting flanges",
         unit="mm",
-        min=4.0,
-        max=15.0,
+        min=lambda p: _min_wall(p),
+        max=20.0,
         step=0.5,
     )
     rib_style: Literal["side_webs", "center_rib", "enclosed", "none"] = param(
@@ -82,8 +94,8 @@ class GussetCoreParams:
         label="Rib Thickness",
         description="Thickness of side webs or center bracing rib",
         unit="mm",
-        min=2.5,
-        max=12.0,
+        min=lambda p: min(2.5, _max_rib_thickness(p)),
+        max=lambda p: _max_rib_thickness(p),
         step=0.5,
         when={"rib_style": ["side_webs", "center_rib"]},
     )
@@ -92,8 +104,8 @@ class GussetCoreParams:
         label="X Arm Length Override",
         description="Auto sizes the arm from its holes and the profile",
         unit="mm",
-        min=20.0,
-        max=200.0,
+        min=lambda p: _min_arm_length(p, p.core.holes_x),
+        max=_MAX_ARM_LENGTH,
         step=1.0,
     )
     arm_length_z: float | None = param(
@@ -101,8 +113,8 @@ class GussetCoreParams:
         label="Z Arm Length Override",
         description="Auto sizes the arm from its holes and the profile",
         unit="mm",
-        min=20.0,
-        max=200.0,
+        min=lambda p: _min_arm_length(p, p.core.holes_z),
+        max=_MAX_ARM_LENGTH,
         step=1.0,
     )
     edge_chamfer: float = param(
@@ -111,7 +123,7 @@ class GussetCoreParams:
         description="Chamfer on the outer corner and flange tip edges",
         unit="mm",
         min=0.0,
-        max=3.0,
+        max=lambda p: _max_edge_chamfer(p),
         step=0.1,
     )
 
@@ -125,68 +137,100 @@ class TSlotGussetParams:
     fastener: TSlotFastenerParams = group(TSlotFastenerParams, params={"head_style": "through"})
     tabs: AlignmentTabParams = group(AlignmentTabParams)
 
+    def max_fastener_head_depth(self) -> float:
+        """The deepest recess that leaves enough plastic under the bolt head."""
+        return self.core.wall_thickness - _UNDER_HEAD
+
+
+def _resolve_fastener(params: TSlotGussetParams) -> ResolvedFastener:
+    return resolve_fastener(params.fastener, auto_bolt=params.profile.default_bolt)
+
+
+def _width(params: TSlotGussetParams) -> float:
+    return params.core.slot_count * params.profile.profile_width - 0.6
+
+
+def _min_wall(params: TSlotGussetParams) -> float:
+    """The thinnest flange, which still holds the whole cone of a countersunk head."""
+    resolved = _resolve_fastener(params)
+    if resolved.head_style != "countersunk":
+        return 4.0
+    return max(4.0, math.ceil((countersink_depth(resolved) + 0.5) * 2.0 - 1e-9) / 2.0)
+
+
+def _wall(params: TSlotGussetParams) -> float:
+    return max(_min_wall(params), params.core.wall_thickness)
+
+
+def _max_rib_thickness(params: TSlotGussetParams) -> float:
+    """The thickest side web or center rib that leaves room for the bolt heads."""
+    pitch = params.profile.profile_width
+    head_d = _resolve_fastener(params).head_diameter
+    if params.core.rib_style != "center_rib":
+        room = (pitch - 0.6 - head_d) / 2.0 - _BESIDE_HEAD
+    elif params.core.slot_count > 1:
+        room = pitch - head_d - 2.0 * _BESIDE_HEAD
+    else:
+        room = _width(params) * 0.4  # over the bolts, so it is cut away around them instead
+    return max(1.0, _floor_step(min(12.0, room), 0.5))
+
+
+def _max_edge_chamfer(params: TSlotGussetParams) -> float:
+    return _floor_step(min(4.0, _wall(params) * 0.3), 0.1)
+
+
+def _edge_chamfer(params: TSlotGussetParams) -> float:
+    return min(params.core.edge_chamfer, _max_edge_chamfer(params))
+
+
+def _tab_span(params: TSlotGussetParams, resolved: ResolvedFastener) -> tuple[float, float]:
+    """Return how far a tab stays from the center of the last hole, and from the end of the arm."""
+    from_hole = (resolved.hole_diameter + resolved.slot_elongation) / 2.0 + _HOLE_TO_TAB
+    return from_hole, max(1.5, _edge_chamfer(params) + 0.5)
+
+
+def _arm_spacing(params: TSlotGussetParams, resolved: ResolvedFastener) -> tuple[float, float, float]:
+    """Return the least distance from the corner to the first hole, between holes, and from the last hole to the end."""
+    head_len = resolved.head_diameter + resolved.slot_elongation
+    first = max(
+        _wall(params) + resolved.head_diameter * 0.75 + 4.0 + resolved.slot_elongation / 2.0,
+        params.profile.profile_width * 0.6,
+    )
+    end = head_len / 2.0 + 6.0
+    if params.tabs.enabled:
+        end = max(end, sum(_tab_span(params, resolved)) + _TAB_LENGTH)
+    return first, head_len + _BETWEEN_HEADS, end
+
+
+def _min_arm_length(params: TSlotGussetParams, count: int) -> float:
+    first, between, end = _arm_spacing(params, _resolve_fastener(params))
+    return min(_MAX_ARM_LENGTH, float(math.ceil(first + (count - 1) * between + end - 1e-9)))
+
 
 def _compute_arm_holes(
-    count: int, length_override: float | None, *, wall: float, pitch: float, head_d: float, slot_elongation: float
+    params: TSlotGussetParams, resolved: ResolvedFastener, count: int, length_override: float | None
 ) -> tuple[float, list[float]]:
     """Return (arm_length, hole_positions) along an arm starting at 0."""
-    min_first = max(wall + head_d * 0.75 + 4.0, pitch * 0.6)
-    end_margin = head_d / 2.0 + slot_elongation / 2.0 + 6.0
+    first, between, end = _arm_spacing(params, resolved)
+    pitch = params.profile.profile_width
 
     if length_override is None:
-        holes = [min_first + i * pitch for i in range(count)]
-        arm_len = max(pitch, holes[-1] + end_margin)
-        return arm_len, holes
+        spacing = max(pitch, between)
+        holes = [first + i * spacing for i in range(count)]
+        return max(pitch, holes[-1] + end), holes
 
-    arm_len = max(min_first + end_margin, length_override)
+    arm_len = max(first + (count - 1) * between + end, length_override)
     if count == 1:
-        pos = max(min_first, min(arm_len - end_margin, arm_len * 0.55))
-        return arm_len, [pos]
-
-    span_start = min_first
-    span_end = max(span_start + 1.0, arm_len - end_margin)
-    step = (span_end - span_start) / (count - 1)
-    return arm_len, [span_start + i * step for i in range(count)]
-
-
-def _tab_placement(arm_len: float, holes: list[float], *, wall: float, hole_clear: float) -> tuple[float, float] | None:
-    """Return (center_pos, tab_length) clear of all holes, or None if too tight."""
-    after_start = holes[-1] + hole_clear / 2.0 + 1.5
-    after_end = arm_len - 1.5
-    if after_end - after_start >= 4.0:
-        length = min(12.0, after_end - after_start)
-        return (after_start + length / 2.0, length)
-
-    before_start = wall + 2.0
-    before_end = holes[0] - hole_clear / 2.0 - 1.5
-    if before_end - before_start >= 4.0:
-        length = min(12.0, before_end - before_start)
-        return ((before_start + before_end) / 2.0, length)
-
-    return None
+        return arm_len, [max(first, min(arm_len - end, arm_len * 0.55))]
+    spacing = (arm_len - end - first) / (count - 1)
+    return arm_len, [first + i * spacing for i in range(count)]
 
 
 def _layout(params: TSlotGussetParams):
     core = params.core
-    profile = params.profile
-    wall = core.wall_thickness
-    resolved = resolve_fastener(params.fastener, auto_bolt=profile.default_bolt)
-    lx, x_holes = _compute_arm_holes(
-        core.holes_x,
-        core.arm_length_x,
-        wall=wall,
-        pitch=profile.profile_width,
-        head_d=resolved.head_diameter,
-        slot_elongation=resolved.slot_elongation,
-    )
-    lz, z_holes = _compute_arm_holes(
-        core.holes_z,
-        core.arm_length_z,
-        wall=wall,
-        pitch=profile.profile_width,
-        head_d=resolved.head_diameter,
-        slot_elongation=resolved.slot_elongation,
-    )
+    resolved = _resolve_fastener(params)
+    lx, x_holes = _compute_arm_holes(params, resolved, core.holes_x, core.arm_length_x)
+    lz, z_holes = _compute_arm_holes(params, resolved, core.holes_z, core.arm_length_z)
     return resolved, lx, x_holes, lz, z_holes
 
 
@@ -198,10 +242,9 @@ def _print_transform(params: TSlotGussetParams) -> Location:
     """
     core = params.core
     if core.rib_style == "none":
-        width = core.slot_count * params.profile.profile_width - 0.6
-        return Pos(0, 0, width / 2.0) * Rot(-90, 0, 0)
+        return Pos(0, 0, _width(params) / 2.0) * Rot(-90, 0, 0)
 
-    wall = core.wall_thickness
+    wall = _wall(params)
     _, lx, _, lz, _ = _layout(params)
     dx = lx - wall
     dz = lz - wall
@@ -218,97 +261,79 @@ def create(params: TSlotGussetParams) -> Part:
     """Build a 90° T-slot corner gusset bracket."""
     core = params.core
     profile = params.profile
-    wall = core.wall_thickness
-    width = core.slot_count * profile.profile_width - 0.6
+    wall = _wall(params)
+    width = _width(params)
 
     resolved, lx, x_holes, lz, z_holes = _layout(params)
 
     y_slots = slot_center_offsets(core.slot_count, profile.profile_width)
-    needs_pocket_clearance = core.rib_style in ("enclosed", "center_rib")
+    enclosed = core.rib_style == "enclosed"
+    rib_t = min(core.rib_thickness, _max_rib_thickness(params))
+
+    # The chamfers are part of the outline, as seams left by the ribs can make chamfer() fail.
+    c = _edge_chamfer(params)
+    outline = [(c, 0), (lx - c, 0), (lx, c), (lx, wall), (wall, wall), (wall, lz), (c, lz), (0, lz - c), (0, c)]
 
     with BuildPart() as bracket:
         with BuildSketch(Plane.XZ):
-            Polygon((0, 0), (lx, 0), (lx, wall), (wall, wall), (wall, lz), (0, lz), align=Align.NONE)
+            Polygon(*dict.fromkeys(outline), align=Align.NONE)
         extrude(amount=width / 2.0, both=True)
 
         rib_poly = [(wall - 1.0, wall - 1.0), (lx, wall - 1.0), (lx, wall), (wall, lz), (wall - 1.0, lz)]
         if core.rib_style == "side_webs":
-            max_side_t = max(2.0, (width - resolved.head_diameter - 2.0) / 2.0)
-            rib_t = (
-                min(core.rib_thickness, max_side_t) if core.slot_count == 1 else min(core.rib_thickness, width * 0.25)
-            )
             for sign in (-1.0, 1.0):
                 y_center = sign * (width / 2.0 - rib_t / 2.0)
                 with BuildSketch(Plane.XZ.offset(-y_center)):
                     Polygon(*rib_poly, align=Align.NONE)
                 extrude(amount=rib_t / 2.0, both=True)
         elif core.rib_style == "center_rib":
-            rib_t = min(core.rib_thickness, width * 0.4)
-            rib_ys = [-profile.profile_width / 2.0, profile.profile_width / 2.0] if core.slot_count == 3 else [0.0]
-            for ry in rib_ys:
-                with BuildSketch(Plane.XZ.offset(-ry)):
+            if core.slot_count == 1:
+                # The rib runs over the bolts: clear a channel above each one, and keep only what still touches the arms.
+                half = (resolved.head_diameter + resolved.slot_elongation) / 2.0 + _BESIDE_HEAD
+                with BuildSketch(Plane.XZ) as rib:
                     Polygon(*rib_poly, align=Align.NONE)
-                extrude(amount=rib_t / 2.0, both=True)
+                    for hx in x_holes:
+                        with Locations((hx, wall)):
+                            Rectangle(2.0 * half, lz, align=(Align.CENTER, Align.MIN), mode=Mode.SUBTRACT)
+                    for hz in z_holes:
+                        with Locations((wall, hz)):
+                            Rectangle(lx, 2.0 * half, align=(Align.MIN, Align.CENTER), mode=Mode.SUBTRACT)
+                extrude(min(rib.sketch.faces(), key=lambda f: f.bounding_box().min.X), amount=rib_t / 2.0, both=True)
+            else:
+                for ry in slot_center_offsets(core.slot_count - 1, profile.profile_width):
+                    with BuildSketch(Plane.XZ.offset(-ry)):
+                        Polygon(*rib_poly, align=Align.NONE)
+                    extrude(amount=rib_t / 2.0, both=True)
         elif core.rib_style == "enclosed":
             with BuildSketch(Plane.XZ):
                 Polygon(*rib_poly, align=Align.NONE)
             extrude(amount=width / 2.0, both=True)
 
-        # Fasteners through Arm A (Z=0 face, cutting along -Z).
-        for hy in y_slots:
-            for hx in x_holes:
-                cutter_a = create_fastener_cutout(
-                    resolved,
-                    depth=wall,
-                    head_face_z=wall,
-                    head_clearance_above=lz if needs_pocket_clearance else 0.5,
-                    min_remaining_wall=3.5,
-                    slot_axis="X",
-                )
-                with Locations((hx, hy, 0)):
-                    insert(cutter_a, mode=Mode.SUBTRACT)
-
-        # Fasteners through Arm B (X=0 face, cutting along -X).
-        for hy in y_slots:
-            for hz in z_holes:
-                cutter_b = create_fastener_cutout(
-                    resolved,
-                    depth=wall,
-                    head_face_z=wall,
-                    head_clearance_above=lx if needs_pocket_clearance else 0.5,
-                    min_remaining_wall=3.5,
-                    slot_axis="X",
-                )
-                with Locations(Pos(0, hy, hz) * Rot(0, 90, 0)):
-                    insert(cutter_b, mode=Mode.SUBTRACT)
+        # Fasteners through Arm A (Z=0 face, cutting along -Z) and Arm B (X=0 face, cutting along -X).
+        for places, reach in (
+            ([Pos(hx, hy, 0) for hy in y_slots for hx in x_holes], lz),
+            ([Pos(0, hy, hz) * Rot(0, 90, 0) for hy in y_slots for hz in z_holes], lx),
+        ):
+            cutter = create_fastener_cutout(
+                resolved,
+                depth=wall,
+                head_face_z=wall,
+                head_clearance_above=reach if enclosed else 0.5,
+                min_remaining_wall=_UNDER_HEAD,
+                slot_axis="X",
+            )
+            with Locations(*places):
+                insert(cutter, mode=Mode.SUBTRACT)
 
         # Anti-rotation alignment tabs.
         if params.tabs.enabled:
-            hole_clear = resolved.hole_diameter + resolved.slot_elongation
-            tab_a = _tab_placement(lx, x_holes, wall=wall, hole_clear=hole_clear)
-            if tab_a is not None:
-                tx, tlen = tab_a
-                tab_part_a = create_alignment_tab(params.tabs, profile, length=tlen)
-                for hy in y_slots:
-                    insert(Pos(tx, hy, 0) * tab_part_a)
-
-            tab_b = _tab_placement(lz, z_holes, wall=wall, hole_clear=hole_clear)
-            if tab_b is not None:
-                tz, tlen = tab_b
-                tab_part_b = create_alignment_tab(params.tabs, profile, length=tlen)
-                for hy in y_slots:
-                    insert(Pos(0, hy, tz) * Rot(0, 90, 0) * tab_part_b)
-
-        safe_chamfer = min(core.edge_chamfer, wall * 0.3)
-        if safe_chamfer > 0.05:
-            outer_coords = {(0.0, 0.0), (lx, 0.0), (0.0, lz)}
-            target_edges = [
-                e
-                for e in bracket.edges().filter_by(Axis.Y)
-                if any(abs(e.center().X - ox) < 0.1 and abs(e.center().Z - oz) < 0.1 for ox, oz in outer_coords)
-            ]
-            if target_edges:
-                chamfer(target_edges, length=safe_chamfer)
+            tab = create_alignment_tab(params.tabs, profile, length=_TAB_LENGTH)
+            from_hole, from_end = _tab_span(params, resolved)
+            tx = (x_holes[-1] + from_hole + lx - from_end) / 2.0
+            tz = (z_holes[-1] + from_hole + lz - from_end) / 2.0
+            for hy in y_slots:
+                insert(Pos(tx, hy, 0) * tab)
+                insert(Pos(0, hy, tz) * Rot(0, 90, 0) * tab)
 
     part = _print_transform(params) * bracket.part
     part.label = "Gusset"

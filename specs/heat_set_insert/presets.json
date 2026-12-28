@@ -183,7 +183,7 @@
     },
     "ruthex_5_16in": {
       "label": "Ruthex 5/16\"",
-      "description": "Listed as 5/16\"-20; check it takes your bolt, as most 5/16\" bolts are 18 threads per inch",
+      "description": "For 5/16\"-18 bolts",
       "params": {
         "thread_diameter": 7.94,
         "hole_diameter": 9.6,

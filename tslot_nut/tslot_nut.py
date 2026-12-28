@@ -38,6 +38,7 @@ from slidercad import group, load_preset, param, register_libraries
 
 register_libraries(__file__)
 from components.tslot_extrusion import reference_extrusion
+from components.tslot_quarter_turn_lug.tslot_quarter_turn_lug import _ceil_step
 from helpers.fasteners import (
     BOLT_TO_SCREW_PRESET,
     NutKind,
@@ -47,7 +48,13 @@ from helpers.fasteners import (
     ruthex_inserts,
     takes_screw,
 )
-from helpers.tslot import cavity_width_at_depth, compute_slot_geometry, height_to_clear, slot_center_offsets
+from helpers.tslot import (
+    _floor_step,
+    cavity_width_at_depth,
+    compute_slot_geometry,
+    height_to_clear,
+    slot_center_offsets,
+)
 from specs.heat_set_insert import HeatSetInsertParams
 from specs.machine_screw import MachineScrewParams
 from specs.nut import NutParams
@@ -67,6 +74,15 @@ _ROOF = 1.0  # over a captive nut or insert, towards the lips
 _SLIDE_IN_NUT_ROOF = 0.8  # less will do where a wide nut clamps it flat against both lips
 _MIN_NECK_WALL = 0.8  # two printed lines; the neck is left open beside a bolt that leaves less
 _DROP_IN_EXTRA_CLEARANCE = 0.15  # a drop-in body is this much narrower than the cavity, so it can turn
+
+_MIN_NECK_WIDTH = 2.0
+_MIN_BODY_HEIGHT = 1.8
+_MIN_RIB_NECK = 0.8  # a lower neck has no room for the anti-slide ribs
+
+_MAX_HOLES = 8
+_MAX_LENGTH = 320.0  # fits a 350 mm bed
+_MAX_HOLE_SPACING = 150.0
+_BETWEEN_HOLES = 2.4  # plastic between neighbouring pockets, insert holes or threads
 
 # Sizes Auto steps down through when the profile's bolt does not fit. Inch profiles try 1/4" too.
 _SMALLER_BOLTS = ("m8", "1_4in", "m6", "m5", "m4", "m3", "m2_5")
@@ -147,6 +163,10 @@ def _auto_key(screw: MachineScrewParams, p: TSlotNutParams, listed: dict[str, _H
     )
 
 
+def _bolt_hole(screw: MachineScrewParams) -> float:
+    return screw.clearance_diameter or screw.major_diameter + 0.4
+
+
 def _auto_nut_preset(p: TSlotNutParams) -> str:
     # The field is hidden for other thread styles, but still needs a key of its spec.
     return _auto_key(_resolve_screw(p), p, listed_nuts(_NUT_STYLES.get(p.nut.fastener_type, "jam")))
@@ -164,7 +184,7 @@ def _resolve_hardware(p: TSlotNutParams) -> _Hardware | None:
 
 
 def _neck_width(p: TSlotNutParams) -> float:
-    return max(2.0, compute_slot_geometry(p.profile).slot_open - 2.0 * p.fit.neck_clearance)
+    return max(_MIN_NECK_WIDTH, compute_slot_geometry(p.profile).slot_open - 2.0 * p.fit.neck_clearance)
 
 
 def _body_width(p: TSlotNutParams) -> float:
@@ -185,7 +205,7 @@ def _min_wall(p: TSlotNutParams) -> float:
 def _heights(p: TSlotNutParams) -> tuple[float, float]:
     """``(body, neck)``: the height behind the lips and the ridge in the slot mouth."""
     lip = p.profile.effective_lip_depth
-    body_h = max(1.8, compute_slot_geometry(p.profile).depth - lip - p.fit.floor_clearance)
+    body_h = max(_MIN_BODY_HEIGHT, compute_slot_geometry(p.profile).depth - lip - p.fit.floor_clearance)
     if p.nut.neck_height is None:
         return body_h, max(0.0, lip - 0.5)
     return body_h, min(max(0.0, p.nut.neck_height), max(0.0, lip - 0.1))
@@ -387,29 +407,88 @@ def _furthest(
     return values[first_refused - 1] if first_refused else values[-1]
 
 
-def _fit_limit(name: str, lowest: float, highest: float) -> Callable[[TSlotNutParams], float]:
-    """The ``max`` of a fit setting: as far as the model still builds, in steps of 0.05 mm."""
+def _fit_limit(
+    name: str, lowest: float, highest: float, *, useful: Callable[[TSlotNutParams], float] | None = None
+) -> Callable[[TSlotNutParams], float]:
+    """The ``max`` of a fit setting: as far as the model still builds, in steps of 0.05 mm.
+
+    ``useful`` is where the setting stops changing the part, if it does.
+    """
     values = [step / 20.0 for step in range(round(lowest * 20), round(highest * 20) + 1)]
 
     def limit(p: TSlotNutParams) -> float:
-        return _furthest(p, values, lambda p, value: replace(p, fit=replace(p.fit, **{name: value})))
+        furthest = _furthest(p, values, lambda p, value: replace(p, fit=replace(p.fit, **{name: value})))
+        return furthest if useful is None else max(lowest, min(furthest, _floor_step(useful(p), 0.05)))
 
     return limit
 
 
+def _useful_neck_clearance(p: TSlotNutParams) -> float:
+    return (compute_slot_geometry(p.profile).slot_open - _MIN_NECK_WIDTH) / 2.0
+
+
+def _useful_floor_clearance(p: TSlotNutParams) -> float:
+    return compute_slot_geometry(p.profile).depth - p.profile.effective_lip_depth - _MIN_BODY_HEIGHT
+
+
 def _max_neck_height(p: TSlotNutParams) -> float:
-    return round(max(0.0, p.profile.effective_lip_depth - 0.1), 2)
+    return _floor_step(max(0.0, p.profile.effective_lip_depth - 0.1), 0.1)
 
 
 def _min_neck_height(p: TSlotNutParams) -> float:
     """The lowest neck that still covers a nut or insert reaching into it."""
-    tallest = _max_neck_height(p)
-    values = [tallest, *(step / 10.0 for step in range(math.ceil(tallest * 10) - 1, -1, -1))]
+    values = [step / 10.0 for step in range(round(_max_neck_height(p) * 10), -1, -1)]
     return _furthest(p, values, lambda p, value: replace(p, nut=replace(p.nut, neck_height=value)))
 
 
 def _hole_spacing_when(p: TSlotNutParams) -> bool:
     return p.nut.insertion == "slide_in" and p.nut.hole_count > 1
+
+
+def _neck_clearance_when(p: TSlotNutParams) -> bool:
+    return p.nut.insertion == "drop_in" or _heights(p)[1] > 0.0
+
+
+def _ribs_when(p: TSlotNutParams) -> bool:
+    return p.nut.insertion == "slide_in" and _heights(p)[1] >= _MIN_RIB_NECK
+
+
+@dataclass(frozen=True)
+class _Bar:
+    """How the holes sit along a slide-in nut, and what its sliders may be set to."""
+
+    max_holes: int
+    min_spacing: float
+    max_spacing: float
+    hole_xs: list[float]
+    min_length: float
+
+
+def _bar(p: TSlotNutParams) -> _Bar:
+    screw = _resolve_screw(p)
+    hardware = _resolve_hardware(p)
+    if hardware is None:
+        widest_x = screw.major_diameter + p.fit.thread_clearance
+    else:
+        pocket = _room(hardware, p).hole
+        if p.nut.fastener_type in ("jam_nut", "hex_nut"):
+            pocket *= 2.0 / math.sqrt(3.0)  # hex across corners
+        widest_x = max(pocket, _bolt_hole(screw))
+    end_margins = 2.0 * max(widest_x / 2.0 + 3.5, p.profile.profile_width * 0.28)
+    room = _MAX_LENGTH - end_margins
+
+    min_spacing = max(8.0, _ceil_step(widest_x + _BETWEEN_HOLES, 0.5))
+    auto_spacing = max(p.profile.profile_width, min_spacing)
+    # A spacing of your own can shrink to fit any number of holes; Auto keeps the extrusion's.
+    max_holes = _MAX_HOLES if p.nut.hole_spacing is not None else min(_MAX_HOLES, int(room / auto_spacing) + 1)
+    holes = min(p.nut.hole_count, max_holes)
+    max_spacing = min(_MAX_HOLE_SPACING, _floor_step(room / max(1, holes - 1), 0.5))
+    if p.nut.hole_spacing is None:
+        spacing = auto_spacing
+    else:
+        spacing = min(max(p.nut.hole_spacing, min_spacing), max_spacing)
+    hole_xs = slot_center_offsets(holes, spacing)
+    return _Bar(max_holes, min_spacing, max_spacing, hole_xs, hole_xs[-1] - hole_xs[0] + end_margins)
 
 
 @dataclass
@@ -457,7 +536,7 @@ class TSlotNutCoreParams:
         label="Hole Count",
         description="Threaded holes spaced along a slide-in T-nut bar",
         min=1,
-        max=3,
+        max=lambda p: _bar(p).max_holes,
         step=1,
         when={"insertion": "slide_in"},
     )
@@ -466,8 +545,8 @@ class TSlotNutCoreParams:
         label="Hole Spacing Override",
         description="Center-to-center distance between holes; Auto matches the extrusion width",
         unit="mm",
-        min=12.0,
-        max=80.0,
+        min=lambda p: _bar(p).min_spacing,
+        max=lambda p: _bar(p).max_spacing,
         step=0.5,
         when=_hole_spacing_when,
     )
@@ -476,8 +555,8 @@ class TSlotNutCoreParams:
         label="Nut Length Override",
         description="Length along the slot; Auto sizes cleanly around the nut or holes",
         unit="mm",
-        min=10.0,
-        max=160.0,
+        min=lambda p: _ceil_step(_bar(p).min_length, 1.0),
+        max=_MAX_LENGTH,
         step=1.0,
         when={"insertion": "slide_in"},
     )
@@ -511,8 +590,9 @@ class TSlotNutFitParams:
         description="Gap per side on the centering neck or drop-in width",
         unit="mm",
         min=0.05,
-        max=_fit_limit("neck_clearance", 0.05, 0.8),
+        max=_fit_limit("neck_clearance", 0.05, 0.8, useful=_useful_neck_clearance),
         step=0.05,
+        when=_neck_clearance_when,
     )
     floor_clearance: float = param(
         0.3,
@@ -520,14 +600,14 @@ class TSlotNutFitParams:
         description="Clearance between the nut bottom and the slot floor",
         unit="mm",
         min=0.05,
-        max=_fit_limit("floor_clearance", 0.05, 1.5),
+        max=_fit_limit("floor_clearance", 0.05, 1.5, useful=_useful_floor_clearance),
         step=0.05,
     )
     anti_slide_ribs: bool = param(
         True,
         label="Anti-Slide Friction Ribs",
         description="Subtle side ribs on the neck that stop slide-in nuts slipping down vertical rails",
-        when={"nut.insertion": "slide_in"},
+        when=_ribs_when,
     )
     nut_clearance: float = param(
         0.25,
@@ -591,15 +671,9 @@ def _layout(params: TSlotNutParams) -> _Layout:
         length = max(neck_w + 1.5, g.inner_w - 2.0 * fit.cavity_clearance)
         hole_xs = [0.0]
     else:
-        hole_xs = slot_center_offsets(nut.hole_count, nut.hole_spacing or profile.profile_width)
-        if room is None:
-            widest_x = screw.major_diameter + fit.thread_clearance
-        elif nut.fastener_type in ("jam_nut", "hex_nut"):
-            widest_x = room.hole * 2.0 / math.sqrt(3.0)  # hex across corners
-        else:
-            widest_x = room.hole
-        end_margin = max(widest_x / 2.0 + 3.5, profile.profile_width * 0.28)
-        length = max((hole_xs[-1] - hole_xs[0]) + 2.0 * end_margin, nut.length or 0.0)
+        bar = _bar(params)
+        hole_xs = bar.hole_xs
+        length = max(bar.min_length, min(nut.length or 0.0, _MAX_LENGTH))
 
     return _Layout(
         screw=screw,
@@ -609,7 +683,7 @@ def _layout(params: TSlotNutParams) -> _Layout:
         neck_w=neck_w,
         length=length,
         hole_xs=hole_xs,
-        bolt_clear=screw.clearance_diameter or screw.major_diameter + 0.4,
+        bolt_clear=_bolt_hole(screw),
         hardware=hardware,
         room=room,
         seat=seat,
@@ -669,7 +743,7 @@ def _build_slide_in_body(params: TSlotNutParams, lay: _Layout) -> Part:
             hw = (cavity_width_at_depth(profile, d, geom=g) - 2.0 * fit.cavity_clearance) / 2.0
             hw = max(0.2, hw - inset)
             pts_r.append((hw, z))
-        if lay.neck_h > 0.15:
+        if lay.neck_h > 0.05:
             neck_hw = max(0.8, lay.neck_w / 2.0 - inset)
             pts_r.append((neck_hw, lay.body_h))
             pts_r.append((neck_hw, max(lay.body_h + 0.1, lay.total_h - inset)))
@@ -696,16 +770,15 @@ def _build_slide_in_body(params: TSlotNutParams, lay: _Layout) -> Part:
                 sk_out = _section_sketch(sign * (lay.length / 2.0), inset=lead)
                 loft([sk_in.sketch, sk_out.sketch], ruled=True)
 
-        # Subtle anti-slide friction nibs on the neck flanks (placed clear of center bolt holes).
-        if fit.anti_slide_ribs and lay.neck_h >= 0.8:
+        # Subtle anti-slide friction nibs on the neck flanks (clear of the bolt holes).
+        if fit.anti_slide_ribs and lay.neck_h >= _MIN_RIB_NECK:
             rib_h = min(0.22, fit.neck_clearance * 1.1)
             rib_len = min(2.0, lay.length * 0.14)
             rib_z0 = lay.body_h + 0.15
             rib_z_h = max(0.4, lay.neck_h - 0.35)
             x_end = lay.length / 2.0 - lead - rib_len / 2.0 - 0.6
-            rib_xs = (
-                [0.0] if len(lay.hole_xs) % 2 == 0 else ([-x_end, x_end] if x_end > lay.bolt_clear / 2.0 + 1.0 else [])
-            )
+            # Between the middle holes, or in the end margins, which are long enough to clear the outer holes.
+            rib_xs = [0.0] if len(lay.hole_xs) % 2 == 0 else [-x_end, x_end]
             for rx in rib_xs:
                 for sign in (-1.0, 1.0):
                     y_in = sign * (lay.neck_w / 2.0 - 0.15)
@@ -772,7 +845,7 @@ def _build_drop_in_body(params: TSlotNutParams, lay: _Layout) -> Part:
             loft([sk0.sketch, sk1.sketch], ruled=True)
 
         # Round centering boss rising into the slot mouth so the nut turns smoothly around Z.
-        if lay.neck_h > 0.15:
+        if lay.neck_h > 0.05:
             with Locations((0, 0, lay.body_h - 0.3)):
                 Cylinder(
                     radius=lay.neck_w / 2.0, height=lay.neck_h + 0.3, align=(Align.CENTER, Align.CENTER, Align.MIN)
@@ -944,7 +1017,8 @@ def reference(params: TSlotNutParams) -> Compound | Part:
 
 def export_filename(params: TSlotNutParams) -> str:
     nut = params.nut
-    holes = f"_{nut.hole_count}h" if nut.insertion == "slide_in" and nut.hole_count > 1 else ""
+    count = len(_layout(params).hole_xs)
+    holes = f"_{count}h" if count > 1 else ""
     return f"tslot_nut_{params.profile.profile_width:g}mm_{nut.insertion}_{nut.fastener_type}{holes}"
 
 

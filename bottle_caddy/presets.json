@@ -43,7 +43,8 @@
           "recess": 0.2
         },
         "structure": {
-          "divider_thickness": 4.2
+          "divider_thickness": 4.2,
+          "top_lead_in_chamfer": 1.2
         }
       }
     },
@@ -92,6 +93,9 @@
         "status": "verified"
       },
       "params": {
+        "structure": {
+          "top_lead_in_chamfer": 1.2
+        },
         "test_fit": {
           "enabled": true,
           "height": 15,

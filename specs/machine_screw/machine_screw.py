@@ -16,9 +16,9 @@ from slidercad import group, param
 class ScrewHead:
     """Cylindrical or domed screw head dimensions."""
 
-    diameter: float = param(description="Outer diameter of the head", unit="mm", min=2.0, max=25.0, step=0.05)
+    diameter: float = param(description="Outer diameter of the head", unit="mm", min=2.0, max=30.0, step=0.01)
     height: float = param(
-        description="Height of the head above the bearing surface", unit="mm", min=0.5, max=15.0, step=0.05
+        description="Height of the head above the bearing surface", unit="mm", min=0.5, max=15.0, step=0.01
     )
 
 
@@ -27,10 +27,10 @@ class FlatHead:
     """Countersunk flat screw head dimensions."""
 
     diameter: float = param(
-        description="Outer diameter at the top of the countersink", unit="mm", min=2.0, max=25.0, step=0.05
+        description="Outer diameter at the top of the countersink", unit="mm", min=2.0, max=30.0, step=0.01
     )
     height: float = param(
-        description="Total head depth from top face to shank", unit="mm", min=0.5, max=15.0, step=0.05
+        description="Total head depth from top face to shank", unit="mm", min=0.5, max=15.0, step=0.01
     )
     angle: float = param(
         description="Included countersink angle (90° metric, 82° inch)", unit="°", min=60.0, max=120.0, step=1.0
@@ -45,8 +45,8 @@ class MachineScrewParams:
     pilot_diameter: float = param(
         description="Hole diameter that lets the screw cut its own thread in printed plastic",
         unit="mm",
-        min=1.0,
-        max=10.0,
+        min=0.8,
+        max=11.5,
         step=0.05,
     )
     pitch: float | None = param(

@@ -25,13 +25,13 @@ class TSlotProfileParams:
         unit="mm",
         min=15.0,
         max=60.0,
-        step=0.1,
+        step=0.05,
     )
     slot_opening: float = param(
-        label="Slot Opening", description="Gap between the lips, at the face", unit="mm", min=3.0, max=14.0, step=0.05
+        label="Slot Opening", description="Gap between the lips, at the face", unit="mm", min=3.0, max=14.0, step=0.01
     )
     slot_inner_width: float = param(
-        label="Slot Cavity Width", description="Widest point behind the lips", unit="mm", min=5.5, max=26.0, step=0.1
+        label="Slot Cavity Width", description="Widest point behind the lips", unit="mm", min=5.5, max=26.0, step=0.01
     )
     lip_thickness: float = param(
         label="Lip Thickness",
@@ -39,7 +39,7 @@ class TSlotProfileParams:
         unit="mm",
         min=1.0,
         max=8.0,
-        step=0.05,
+        step=0.01,
     )
     slot_depth: float = param(
         label="Slot Total Depth",
@@ -47,7 +47,7 @@ class TSlotProfileParams:
         unit="mm",
         min=3.0,
         max=18.0,
-        step=0.05,
+        step=0.01,
     )
     slot_floor_width: float = param(
         label="Slot Floor Width",
@@ -55,7 +55,7 @@ class TSlotProfileParams:
         unit="mm",
         min=3.0,
         max=18.0,
-        step=0.1,
+        step=0.01,
     )
     drop_lock_angle: float = param(
         label="Drop-Lock Face Angle",

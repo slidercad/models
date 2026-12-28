@@ -44,17 +44,23 @@ from components.tslot_quarter_turn_lug import (
     compute_dovetail_spec,
     create as create_tslot_quarter_turn_lug,
     create_lug_dovetail_socket,
+    lug_min_z,
     lug_profile_compatible,
     min_z_top_for_vertical_dovetail,
     orient_lug_for_print,
 )
+from components.tslot_quarter_turn_lug.tslot_quarter_turn_lug import _ceil_step
 from helpers.fasteners import ResolvedFastener, countersink_depth, create_fastener_cutout, listed_nut, resolve_fastener
-from helpers.tslot import AlignmentTabParams, TSlotFastenerParams, create_alignment_tab
+from helpers.tslot import AlignmentTabParams, TSlotFastenerParams, _floor_step, create_alignment_tab
 from specs.machine_screw import MachineScrewParams
 from specs.nut import NutParams
 from specs.tslot_profile import TSlotProfileParams
 
 MODEL_NAME: str = "T-Slot Tube & Box Mount"
+
+_MAX_BASE_THICKNESS = 16.0
+_BASE_UNDER_HEAD = 2.2  # plastic left between the mounting bolt's head and the extrusion
+_MAX_MOUTH_SIN = 0.95  # sine of the widest half angle a snap ring can open to
 
 
 def _clamp_profile_compatible(profile: TSlotProfileParams, p: TSlotTubeBoxMountParams) -> str | None:
@@ -81,6 +87,30 @@ def _pinch_nut(screw: MachineScrewParams) -> NutParams:
     if nut is None:
         raise ValueError("No hex nut listed for this bolt. Pick another Clamp Screw.")
     return nut
+
+
+def _min_tube_diameter(p: TSlotTubeBoxMountParams) -> float:
+    room = 2.0 * (_layout(p).min_ring_r - p.clamp.wall_thickness) - p.clamp.fit_clearance
+    return min(150.0, max(8.0, _ceil_step(room, 0.5)))
+
+
+def _min_wall_thickness(p: TSlotTubeBoxMountParams) -> float:
+    lay = _layout(p)
+    return min(10.0, max(2.0, _ceil_step(lay.min_ring_r - lay.inner_r, 0.2)))
+
+
+def _max_corner_radius(p: TSlotTubeBoxMountParams) -> float:
+    lay = _layout(p)
+    return max(0.0, _floor_step(min(30.0, lay.inner_w * 0.4, lay.inner_d * 0.4), 0.5))
+
+
+def _max_opening_ratio(p: TSlotTubeBoxMountParams) -> float:
+    if p.clamp.shape != "round":
+        return 0.92
+    lay = _layout(p)
+    r_f = _flare_radius(lay.wall)
+    mouth_half = _MAX_MOUTH_SIN * (lay.inner_r + lay.wall + r_f) - r_f - lay.wall
+    return max(0.56, min(0.92, _floor_step(mouth_half / lay.inner_r, 0.02)))
 
 
 def _round_snap_when(p: TSlotTubeBoxMountParams) -> bool:
@@ -114,8 +144,8 @@ class ClampMountParams:
         label="Backing Wall Thickness",
         description="Wall behind the tube or brick; needs room for the dovetail socket or bolt head",
         unit="mm",
-        min=5.0,
-        max=16.0,
+        min=lambda p: min(_MAX_BASE_THICKNESS, max(5.0, _ceil_step(_layout(p).min_base_t, 0.5))),
+        max=_MAX_BASE_THICKNESS,
         step=0.5,
     )
 
@@ -137,8 +167,8 @@ class ClampBodyParams:
         label="Tube Diameter",
         description="Outer diameter of the tube, rod or hose",
         unit="mm",
-        min=8.0,
-        max=80.0,
+        min=_min_tube_diameter,
+        max=150.0,
         step=0.5,
         when={"shape": "round"},
     )
@@ -148,7 +178,7 @@ class ClampBodyParams:
         description="Width of the rectangular brick parallel to the extrusion face",
         unit="mm",
         min=15.0,
-        max=140.0,
+        max=220.0,
         step=1.0,
         when={"shape": "rectangular"},
     )
@@ -158,7 +188,7 @@ class ClampBodyParams:
         description="Thickness of the brick extending away from the extrusion",
         unit="mm",
         min=10.0,
-        max=80.0,
+        max=150.0,
         step=1.0,
         when={"shape": "rectangular"},
     )
@@ -168,7 +198,7 @@ class ClampBodyParams:
         description="Inner corner radius matching rounded power-brick edges",
         unit="mm",
         min=0.0,
-        max=15.0,
+        max=_max_corner_radius,
         step=0.5,
         when={"shape": "rectangular"},
     )
@@ -186,8 +216,8 @@ class ClampBodyParams:
         label="Clamp Width",
         description="Width of the clamp along the tube or brick; the clamp grows if its screws need more room",
         unit="mm",
-        min=12.0,
-        max=60.0,
+        min=lambda p: min(100.0, max(12.0, _ceil_step(_layout(p).min_clamp_w, 1.0))),
+        max=100.0,
         step=1.0,
     )
     wall_thickness: float = param(
@@ -195,7 +225,7 @@ class ClampBodyParams:
         label="Wall Thickness",
         description="Thickness of the curved clamp arms or rectangular cradle walls",
         unit="mm",
-        min=2.0,
+        min=_min_wall_thickness,
         max=10.0,
         step=0.2,
     )
@@ -203,8 +233,8 @@ class ClampBodyParams:
         0.76,
         label="Snap Mouth Ratio",
         description="Snap-in opening as a fraction of tube diameter; lower holds tighter",
-        min=0.55,
-        max=0.92,
+        min=0.56,
+        max=_max_opening_ratio,
         step=0.02,
         when=_round_snap_when,
     )
@@ -214,7 +244,7 @@ class ClampBodyParams:
         description="How far the front snap lips hook over the brick corners",
         unit="mm",
         min=1.0,
-        max=10.0,
+        max=lambda p: max(1.0, min(10.0, _floor_step(_max_lip_depth(_layout(p).inner_w), 0.5))),
         step=0.5,
         when=_rect_snap_when,
     )
@@ -242,8 +272,9 @@ class ClampBodyParams:
         description="Light bevel on outer edges for comfortable handling",
         unit="mm",
         min=0.0,
-        max=2.5,
+        max=lambda p: max(0.0, min(2.5, _floor_step(_max_edge_chamfer(_layout(p)), 0.1))),
         step=0.1,
+        when={"shape": "rectangular"},
     )
 
 
@@ -265,14 +296,23 @@ class TSlotTubeBoxMountParams:
     tabs: AlignmentTabParams = group(AlignmentTabParams, when={"mount.mount_type": "bolted"})
     clamp: ClampBodyParams = group(ClampBodyParams)
 
+    def max_fastener_head_depth(self) -> float:
+        """The deepest head recess that the thickest backing wall holds."""
+        return _MAX_BASE_THICKNESS - _BASE_UNDER_HEAD
+
 
 @dataclass(frozen=True)
 class _Layout:
     resolved_mount: ResolvedFastener | None
     dovetail: DovetailSpec | None
     clamp_w: float
+    min_clamp_w: float
     base_t: float
+    min_base_t: float
     base_h: float
+    wall: float
+    fill_root: bool  # square off the ring where it meets the backing wall, so the head bore stays inside it
+    min_ring_r: float  # smallest outer radius of a round ring that the mounting bolt's head can pass through
     inner_r: float
     inner_w: float
     inner_d: float
@@ -286,6 +326,42 @@ class _Layout:
     # Alignment tabs, mirrored either side of the mounting bolt; no length means no tabs.
     tab_start: float
     tab_len: float
+    z_lift: float  # raises the lowest point of the clamp, strap and lug to Z=0
+
+
+def _max_lip_depth(inner_w: float) -> float:
+    return inner_w * 0.3
+
+
+def _max_edge_chamfer(lay: _Layout) -> float:
+    return min(lay.wall * 0.25, lay.clamp_w * 0.15)
+
+
+def _flare_radius(wall: float) -> float:
+    return max(1.2, wall * 0.65)
+
+
+@dataclass(frozen=True)
+class _SnapFlare:
+    """Flared upper lip of a snap ring, relative to the ring's center; the lower one mirrors it."""
+
+    half_angle: float  # radians from +X to where the ring ends
+    radius: float
+    center: tuple[float, float]
+    tip: tuple[float, float]
+
+
+_FLARE_END_DEG = 310.0
+
+
+def _snap_flare(r_in: float, wall: float, opening_ratio: float) -> _SnapFlare:
+    r_f = _flare_radius(wall)
+    r_mid = r_in + wall + r_f
+    half_angle = math.asin(min(_MAX_MOUTH_SIN, (r_in * opening_ratio + r_f + wall) / r_mid))
+    cx, cy = r_mid * math.cos(half_angle), r_mid * math.sin(half_angle)
+    tip_rad = math.radians(_FLARE_END_DEG)
+    tip = (cx + (r_f + wall / 2.0) * math.cos(tip_rad), cy + (r_f + wall / 2.0) * math.sin(tip_rad))
+    return _SnapFlare(half_angle=half_angle, radius=r_f, center=(cx, cy), tip=tip)
 
 
 def _layout(params: TSlotTubeBoxMountParams) -> _Layout:
@@ -293,17 +369,33 @@ def _layout(params: TSlotTubeBoxMountParams) -> _Layout:
     mount = params.mount
     clamp = params.clamp
     wall = clamp.wall_thickness
+    is_round = clamp.shape == "round"
     round_pinch = clamp.shape == "round" and clamp.retention == "bolted"
 
-    if clamp.shape == "round":
-        inner_r = max(4.0, (clamp.tube_diameter + clamp.fit_clearance) / 2.0)
+    resolved = None
+    access_half_y = 0.0  # how far the mounting bolt's head bore reaches sideways through the front
+    min_ring_r = 0.0
+    fill_root = False
+    if mount.mount_type == "bolted":
+        resolved = resolve_fastener(params.fastener, auto_bolt=profile.default_bolt)
+        slot = resolved.slot_elongation if mount.orientation == "perpendicular" else 0.0
+        access_half_y = (resolved.head_diameter + slot) / 2.0
+        if is_round:
+            min_ring_r = access_half_y + 2.0
+
+    if is_round:
+        inner_r = (clamp.tube_diameter + clamp.fit_clearance) / 2.0
+        # Thicken a ring too small for the bolt head, whose bore would cut through its sides.
+        wall = max(wall, min_ring_r - inner_r)
+        if resolved is not None:
+            fill_root = math.sqrt(wall * (wall + 2.0 * inner_r)) < access_half_y + 1.0
         inner_w = 2.0 * inner_r
         inner_d = 2.0 * inner_r
         obj_span_y = 2.0 * (inner_r + wall)
     else:
         inner_r = 0.0
-        inner_w = max(12.0, clamp.brick_width + clamp.fit_clearance)
-        inner_d = max(8.0, clamp.brick_depth + clamp.fit_clearance)
+        inner_w = clamp.brick_width + clamp.fit_clearance
+        inner_d = clamp.brick_depth + clamp.fit_clearance
         obj_span_y = inner_w + 2.0 * wall
 
     strap_ear_w = strap_t = strap_bolt_y = 0.0
@@ -327,37 +419,43 @@ def _layout(params: TSlotTubeBoxMountParams) -> _Layout:
             strap_ear_w = max(pinch_af + 4.5, pinch_head_d + 4.0)
             strap_t = max(4.0, wall)
 
-    resolved = None
     dt = None
     tab_start = 0.0
-    if mount.mount_type == "bolted":
-        resolved = resolve_fastener(params.fastener, auto_bolt=profile.default_bolt)
+    if resolved is not None:
         if resolved.recessed:
             seat_depth = resolved.head_depth
         elif resolved.head_style == "countersunk":
             seat_depth = countersink_depth(resolved)
         else:
             seat_depth = 0.0
-        base_t = max(mount.base_thickness, seat_depth + 2.2, min_base_for_nut)
+        min_base_t = max(seat_depth + _BASE_UNDER_HEAD, min_base_for_nut)
+        base_t = max(mount.base_thickness, min_base_t)
         hole_clear = resolved.hole_diameter + resolved.slot_elongation
         head_clear = resolved.head_diameter + resolved.slot_elongation
         min_along_slot = max(head_clear + 6.0, hole_clear + (13.0 if params.tabs.enabled else 5.0))
         min_across_slot = max(resolved.head_diameter + 5.0, profile.slot_opening + 4.0)
         if mount.orientation == "parallel":
-            clamp_w = max(clamp.clamp_width, min_w_for_pinch, min_along_slot)
+            min_clamp_w = max(min_w_for_pinch, min_along_slot)
             base_h = max(obj_span_y, min_across_slot)
         else:
-            clamp_w = max(clamp.clamp_width, min_w_for_pinch, min_across_slot)
+            min_clamp_w = max(min_w_for_pinch, min_across_slot)
             base_h = max(obj_span_y, min_along_slot)
+        if is_round:
+            # The head bore also passes through the front of the ring; leave a 4 mm band on each side of it.
+            along = resolved.slot_elongation if mount.orientation == "parallel" else 0.0
+            min_clamp_w = max(min_clamp_w, resolved.head_diameter + along + 8.0)
+        clamp_w = max(clamp.clamp_width, min_clamp_w)
         if params.tabs.enabled:
             tab_start = hole_clear / 2.0 + 1.5
     else:
         neck_w = max(2.5, profile.slot_opening - 2.0 * params.lug.width_clearance)
-        base_t = max(mount.base_thickness, 6.2, min_base_for_nut)
+        min_base_t = max(6.2, min_base_for_nut)
+        base_t = max(mount.base_thickness, min_base_t)
         dt_max_depth = max(2.2, min(4.0, base_t - 2.2))
 
         if mount.orientation == "parallel":
-            clamp_w = max(clamp.clamp_width, min_w_for_pinch, neck_w + 5.0)
+            min_clamp_w = max(min_w_for_pinch, neck_w + 5.0)
+            clamp_w = max(clamp.clamp_width, min_clamp_w)
             base_h = max(obj_span_y, neck_w + 8.5)
             dt_max_flare = max(1.2, min(3.0, (base_h - neck_w) / 2.0 - 2.2))
             dt = compute_dovetail_spec(
@@ -371,7 +469,8 @@ def _layout(params: TSlotTubeBoxMountParams) -> _Layout:
             )
         else:
             min_half_z = min_z_top_for_vertical_dovetail(params.lug, profile, depth=2.2) + 0.8
-            clamp_w = max(clamp.clamp_width, min_w_for_pinch, 2.0 * min_half_z)
+            min_clamp_w = max(min_w_for_pinch, 2.0 * min_half_z)
+            clamp_w = max(clamp.clamp_width, min_clamp_w)
             base_h = max(obj_span_y, neck_w + 9.0)
             dt_max_flare = max(1.2, min(3.0, (base_h - neck_w) / 2.0 - 2.2))
             dt = compute_dovetail_spec(
@@ -393,11 +492,12 @@ def _layout(params: TSlotTubeBoxMountParams) -> _Layout:
     if round_pinch:
         pocket_r = (pinch_af + 0.3) / math.sqrt(3.0)
         # The ears sit on the +Y side, so the front wall is free for the mounting bolt to pass through.
-        access_half_y = 0.0
-        if resolved is not None:
-            slot = resolved.slot_elongation if mount.orientation == "perpendicular" else 0.0
-            access_half_y = (resolved.head_diameter + slot) / 2.0
-        pinch_y = max(inner_r + pinch_ear_len * 0.52, access_half_y + pinch_head_d / 2.0 + 1.2)
+        keep_out_y = access_half_y
+        if dt is not None:
+            # The back corner of the dovetail socket, which reaches equally far in both slide directions.
+            tol_slope = dt.clearance * math.hypot(dt.depth, dt.flare) / dt.depth
+            keep_out_y = dt.neck_w / 2.0 + tol_slope + dt.flare * (1.0 + dt.clearance / dt.depth)
+        pinch_y = max(inner_r + pinch_ear_len * 0.52, keep_out_y + max(pinch_head_d / 2.0, pocket_r) + 1.5)
         if tabs_meet_pinch:
             pinch_y = max(pinch_y, tab_start + 4.5 + pocket_r)
 
@@ -409,12 +509,31 @@ def _layout(params: TSlotTubeBoxMountParams) -> _Layout:
         if tab_end - tab_start >= 3.5:
             tab_len = min(12.0, tab_end - tab_start)
 
+    if mount.orientation == "perpendicular":
+        lowest = -clamp_w / 2.0
+    else:
+        # The clamp prints on its side, so its print Y is Z on the extrusion.
+        half_h = base_h / 2.0
+        if strap_ear_w:
+            half_h = strap_bolt_y + strap_ear_w / 2.0
+        elif is_round and not round_pinch:
+            # The lips flare out past the ring where the wall is thick for the tube.
+            half_h = max(half_h, _snap_flare(inner_r, wall, clamp.opening_ratio).tip[1] + wall / 2.0)
+        lowest = -half_h
+    if dt is not None:
+        lowest = min(lowest, lug_min_z(params.lug, dt))
+
     return _Layout(
         resolved_mount=resolved,
         dovetail=dt,
         clamp_w=clamp_w,
+        min_clamp_w=min_clamp_w,
         base_t=base_t,
+        min_base_t=min_base_t,
         base_h=base_h,
+        wall=wall,
+        fill_root=fill_root,
+        min_ring_r=min_ring_r,
         inner_r=inner_r,
         inner_w=inner_w,
         inner_d=inner_d,
@@ -425,6 +544,7 @@ def _layout(params: TSlotTubeBoxMountParams) -> _Layout:
         pinch_y=pinch_y,
         tab_start=tab_start,
         tab_len=tab_len,
+        z_lift=-lowest,
     )
 
 
@@ -438,22 +558,14 @@ def _mount_transform(params: TSlotTubeBoxMountParams, lay: _Layout) -> Location:
 def _build_round_snap_ring_face(*, x_c: float, r_in: float, wall: float, opening_ratio: float) -> BuildSketch:
     """Build a C1-tangent flared snap-in open ring centered at (x_c, 0) in Plane.XY."""
     r_out = r_in + wall
-    r_f = max(1.2, wall * 0.65)
-    mouth_half = min(r_in * 0.92, r_in * opening_ratio)
-    sin_a = max(0.35, min(0.95, (mouth_half + r_f + wall) / (r_out + r_f)))
-    ang_rad = math.asin(sin_a)
-    ang_deg = math.degrees(ang_rad)
-    flare_end_deg = 310.0
-
-    cx_f = x_c + (r_out + r_f) * math.cos(ang_rad)
-    dy_f = (r_out + r_f) * math.sin(ang_rad)
-    r_f_mid = r_f + wall / 2.0
-    tip_rad = math.radians(flare_end_deg)
-    tip_top = (cx_f + r_f_mid * math.cos(tip_rad), dy_f + r_f_mid * math.sin(tip_rad))
-    tip_bot = (cx_f + r_f_mid * math.cos(-tip_rad), -dy_f + r_f_mid * math.sin(-tip_rad))
+    flare = _snap_flare(r_in, wall, opening_ratio)
+    ang_deg = math.degrees(flare.half_angle)
+    r_f = flare.radius
+    cx_f, dy_f = x_c + flare.center[0], flare.center[1]
+    tip_x, tip_y = x_c + flare.tip[0], flare.tip[1]
 
     upper_start = 180.0 + ang_deg
-    upper_sweep = flare_end_deg - upper_start
+    upper_sweep = _FLARE_END_DEG - upper_start
     lower_start = 180.0 - ang_deg
     lower_sweep = -upper_sweep
 
@@ -463,10 +575,10 @@ def _build_round_snap_ring_face(*, x_c: float, r_in: float, wall: float, opening
             CenterArc((x_c, 0.0), r_out, ang_deg, 360.0 - 2.0 * ang_deg)
             CenterArc((cx_f, dy_f), r_f + wall, upper_start, upper_sweep)
             CenterArc((cx_f, dy_f), r_f, upper_start, upper_sweep)
-            CenterArc(tip_top, wall / 2.0, flare_end_deg, 180.0)
+            CenterArc((tip_x, tip_y), wall / 2.0, _FLARE_END_DEG, 180.0)
             CenterArc((cx_f, -dy_f), r_f + wall, lower_start, lower_sweep)
             CenterArc((cx_f, -dy_f), r_f, lower_start, lower_sweep)
-            CenterArc(tip_bot, wall / 2.0, 180.0 - flare_end_deg, 180.0)
+            CenterArc((tip_x, -tip_y), wall / 2.0, 180.0 - _FLARE_END_DEG, 180.0)
         make_face()
     return sk
 
@@ -476,7 +588,7 @@ def _build_clamp_body(params: TSlotTubeBoxMountParams, lay: _Layout) -> Part:
     profile = params.profile
     mount = params.mount
     clamp = params.clamp
-    wall = clamp.wall_thickness
+    wall = lay.wall
     xform = _mount_transform(params, lay)
 
     with BuildPart() as body:
@@ -486,6 +598,11 @@ def _build_clamp_body(params: TSlotTubeBoxMountParams, lay: _Layout) -> Part:
             with BuildSketch(Plane.XY) as sk:
                 with Locations((lay.base_t / 2.0, 0.0)):
                     Rectangle(lay.base_t, lay.base_h)
+                if lay.fill_root:
+                    with Locations((lay.base_t + r_in / 2.0, 0.0)):
+                        Rectangle(r_in, 2.0 * (r_in + wall))
+                    with Locations((x_c, 0.0)):
+                        Circle(r_in, mode=Mode.SUBTRACT)
                 ring = _build_round_snap_ring_face(x_c=x_c, r_in=r_in, wall=wall, opening_ratio=clamp.opening_ratio)
                 insert(ring.sketch)
                 # Trim anything protruding past X=0 if wall > base_t.
@@ -525,6 +642,9 @@ def _build_clamp_body(params: TSlotTubeBoxMountParams, lay: _Layout) -> Part:
                     Rectangle(lay.base_t, lay.base_h)
                 with Locations((x_c, 0.0)):
                     Circle(r_out)
+                if lay.fill_root:
+                    with Locations((lay.base_t + r_in / 2.0, -r_out / 2.0)):
+                        Rectangle(r_in, r_out)
                 with Locations(((x_ear_back + x_ear_front) / 2.0, y_ear_end / 2.0)):
                     Rectangle(x_ear_front - x_ear_back, y_ear_end)
                 # Cut inner bore and side split slot.
@@ -606,7 +726,7 @@ def _build_clamp_body(params: TSlotTubeBoxMountParams, lay: _Layout) -> Part:
 
                 if clamp.retention == "snap_in":
                     # Front snap-in retention lips hooking inward over the brick corners.
-                    lip_w = min(clamp.lip_depth, in_w * 0.3)
+                    lip_w = min(clamp.lip_depth, _max_lip_depth(in_w))
                     lip_t = max(2.4, wall * 0.75)
                     for sign in (-1.0, 1.0):
                         y_out = sign * outer_w / 2.0
@@ -654,8 +774,8 @@ def _build_clamp_body(params: TSlotTubeBoxMountParams, lay: _Layout) -> Part:
                             RegularPolygon(radius=pocket_af / math.sqrt(3.0), side_count=6, rotation=0)
                     extrude(amount=pocket_d + 0.4, mode=Mode.SUBTRACT)
 
-        # Light outer edge chamfer on the top face (only on rectangular or snap_in where safe).
-        safe_c = min(clamp.edge_chamfer, wall * 0.25, lay.clamp_w * 0.15)
+        # Light bevel on the outer edges of a cradle.
+        safe_c = min(clamp.edge_chamfer, _max_edge_chamfer(lay))
         if safe_c > 0.08 and clamp.shape == "rectangular":
             outer_x_edges = [
                 e
@@ -713,7 +833,7 @@ def _build_keeper_strap(params: TSlotTubeBoxMountParams, lay: _Layout) -> Part:
     with BuildPart() as strap:
         with Locations((x0, 0.0, 0.0)):
             Box(strap_t, strap_w, lay.clamp_w, align=(Align.MIN, Align.CENTER, Align.MIN))
-        safe_c = min(clamp.edge_chamfer, strap_t * 0.25)
+        safe_c = min(clamp.edge_chamfer, _max_edge_chamfer(lay))
         if safe_c > 0.08:
             front_edges = [e for e in strap.edges().filter_by(Axis.Z) if e.center().X > x0 + strap_t - 0.1]
             if front_edges:
@@ -744,14 +864,15 @@ def _build_keeper_strap(params: TSlotTubeBoxMountParams, lay: _Layout) -> Part:
 
 
 def create(params: TSlotTubeBoxMountParams) -> dict[str, Part]:
-    """Build the clamp or cradle, with any quarter-turn lug and keeper strap, in place on the extrusion."""
+    """Build the clamp or cradle, with any lug and keeper strap, as mounted, with the lowest point at Z=0."""
     lay = _layout(params)
     clamp = params.clamp
-    in_place = _mount_transform(params, lay).inverse()
+    lift = Pos(0, 0, lay.z_lift)
+    in_place = lift * _mount_transform(params, lay).inverse()
 
     parts = {"Clamp" if clamp.shape == "round" else "Cradle": in_place * _build_clamp_body(params, lay)}
     if lay.dovetail is not None:
-        parts["Lug"] = create_tslot_quarter_turn_lug(params.lug, dovetail=lay.dovetail)
+        parts["Lug"] = lift * create_tslot_quarter_turn_lug(params.lug, dovetail=lay.dovetail)
     if clamp.shape == "rectangular" and clamp.retention == "bolted":
         parts["Strap"] = in_place * _build_keeper_strap(params, lay)
     return parts
@@ -761,9 +882,10 @@ def create(params: TSlotTubeBoxMountParams) -> dict[str, Part]:
 def print_flat(parts: dict[str, Part], params: TSlotTubeBoxMountParams) -> dict[str, Part]:
     """The clamp or cradle on its side, with any strap on its side and any lug lying flat."""
     lay = _layout(params)
-    xform = _mount_transform(params, lay)
+    drop = Pos(0, 0, -lay.z_lift)
+    xform = _mount_transform(params, lay) * drop
     return {
-        name: orient_lug_for_print(part, lay.dovetail) if name == "Lug" else xform * part
+        name: orient_lug_for_print(drop * part, lay.dovetail) if name == "Lug" else xform * part
         for name, part in parts.items()
     }
 
@@ -775,7 +897,7 @@ def reference(params: TSlotTubeBoxMountParams) -> list[Part]:
     lay = _layout(params)
 
     bar_len = max(65.0, (lay.clamp_w if params.mount.orientation == "parallel" else lay.base_h) + 28.0)
-    ref_bar = Pos(-profile.profile_width / 2.0, 0, 0) * Rot(90, 0, 0) * reference_extrusion(profile, bar_len)
+    ref_bar = Pos(-profile.profile_width / 2.0, 0, lay.z_lift) * Rot(90, 0, 0) * reference_extrusion(profile, bar_len)
     ref_bar.label = "Reference Extrusion"
 
     obj_len = lay.clamp_w + 30.0
@@ -798,7 +920,7 @@ def reference(params: TSlotTubeBoxMountParams) -> list[Part]:
         ref_obj = brick_b.part
         label = "Reference Brick"
 
-    ref_obj = _mount_transform(params, lay).inverse() * ref_obj
+    ref_obj = Pos(0, 0, lay.z_lift) * _mount_transform(params, lay).inverse() * ref_obj
     ref_obj.label = label
     ref_obj.color = Color(0.35, 0.62, 0.85, 0.28)
     return [ref_bar, ref_obj]

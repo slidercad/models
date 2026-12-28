@@ -7,7 +7,7 @@ Snaps onto an opened drink or food can to keep it covered. It can be printed in 
 - Sizes for standard and slim drink cans and 15 oz food cans, or your own measurements
 - Pull tab with grip grooves and an optional hanging hole
 - Inner ring that holds back splashes
-- Raised ring on top for stacking cans
+- Groove in the top for stacking cans, which prints without supports
 - Test ring for checking the fit
 
 ## Measuring and Fit
@@ -22,6 +22,12 @@ Turn on **Test Ring** to print the lid without its middle, and check that it sna
 
 Turn these on for PLA, PETG or PCTG, which do not stretch over the rim the way TPU does. Give the **Snap Bead** a smaller depth than you would for TPU, too.
 
+### Stacking Groove
+
+The ring that a can stands on drops into this groove. Measure across the outside of that ring, on the bottom of the can. Set **Groove Inset** to half the difference between it and the outside of the lid, less a little for clearance, and make **Groove Width** wider than the ring.
+
+A groove deeper than the top allows raises the inside of the lid behind it. That needs room inside the can's rim, so measure **Rim Thickness** too. For more depth, increase **Groove Inset** or **Top Thickness**.
+
 ## Printing
 
-The lid prints with its flat top on the bed. With the **Stacking Rim** on, it rests on the ring instead, so it needs supports under the rest of the top and the pull tab.
+The lid prints without supports, with its flat top on the bed. This includes the stacking groove and the pull tab.
