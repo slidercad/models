@@ -673,7 +673,7 @@ def _solve(params: CClipParams) -> _Outline:
     )
 
 
-def create_c_clip(params: CClipParams) -> Part:
+def create(params: CClipParams) -> Part:
     """Build the C-clip."""
     outline = _solve(params)
     core, notch = outline.core, outline.notch

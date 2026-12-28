@@ -32,8 +32,8 @@ from components.tslot_quarter_turn_lug import (
     DovetailSpec,
     TSlotQuarterTurnLugParams,
     compute_dovetail_spec,
+    create as create_tslot_quarter_turn_lug,
     create_lug_dovetail_socket,
-    create_tslot_quarter_turn_lug,
     lug_profile_compatible,
     orient_lug_for_print,
 )
@@ -505,7 +505,7 @@ def _build_hook_body(params: TSlotHookParams, lay: _Layout) -> Part:
     return part
 
 
-def create_tslot_hook(params: TSlotHookParams) -> Part | Compound:
+def create(params: TSlotHookParams) -> Part | Compound:
     """Build a support-free 2-piece quarter-turn or bolted T-slot utility hook."""
     lay = _layout(params)
     mount = params.mount
@@ -541,7 +541,7 @@ def create_tslot_hook(params: TSlotHookParams) -> Part | Compound:
     return Compound(children=[hook_body, placed_lug])
 
 
-def preview_tslot_hook(params: TSlotHookParams) -> Part:
+def reference(params: TSlotHookParams) -> Part:
     """Context T-slot extrusion bar behind the utility hook."""
     profile = params.profile
     lay = _layout(params)

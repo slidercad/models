@@ -590,7 +590,7 @@ def _resolve_test_label_lines(params: TSlotQuarterTurnLugParams) -> list[str]:
     return lines
 
 
-def create_tslot_quarter_turn_lug(params: TSlotQuarterTurnLugParams, *, dovetail: DovetailSpec | None = None) -> Part:
+def create(params: TSlotQuarterTurnLugParams, *, dovetail: DovetailSpec | None = None) -> Part:
     """Build a quarter-turn T-lug for ``params.profile``: standalone, or a host part's insert.
 
     - Without ``dovetail`` (standalone): builds the ``test_plug``, or a lug with the ``dovetail_entry``
@@ -622,11 +622,11 @@ def create_tslot_quarter_turn_lug(params: TSlotQuarterTurnLugParams, *, dovetail
             z_bottom=-lug_half_z,
             max_z_top=active_profile.profile_width / 2.0 - 3.0,
         )
-        return orient_lug_for_print(create_tslot_quarter_turn_lug(params, dovetail=dt), dt)
+        return orient_lug_for_print(create(params, dovetail=dt), dt)
 
     if not params.test_plug:
         dt = compute_dovetail_spec(params, active_profile, slide_axis="Y")
-        return orient_lug_for_print(create_tslot_quarter_turn_lug(params, dovetail=dt), dt)
+        return orient_lug_for_print(create(params, dovetail=dt), dt)
 
     neck_w = _neck_width(params, active_profile)
     paddle_len = 18.0
@@ -670,7 +670,7 @@ def create_tslot_quarter_turn_lug(params: TSlotQuarterTurnLugParams, *, dovetail
     return plug_part
 
 
-def preview_tslot_quarter_turn_lug(params: TSlotQuarterTurnLugParams) -> Part:
+def reference(params: TSlotQuarterTurnLugParams) -> Part:
     """Context T-slot extrusion bar for standalone preview."""
     canonical_bar = (
         Pos(-params.profile.profile_width / 2.0, 0, 0) * Rot(90, 0, 0) * reference_extrusion(params.profile, 50.0)

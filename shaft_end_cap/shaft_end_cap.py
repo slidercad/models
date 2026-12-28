@@ -168,7 +168,7 @@ class ShaftEndCapParams:
         return self.flange_radius
 
 
-def create_shaft_end_cap(params: ShaftEndCapParams) -> Part:
+def create(params: ShaftEndCapParams) -> Part:
     """Build the shaft end cap."""
     core = params.core
     flange = params.flange

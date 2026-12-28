@@ -43,8 +43,8 @@ from components.tslot_quarter_turn_lug import (
     DovetailSpec,
     TSlotQuarterTurnLugParams,
     compute_dovetail_spec,
+    create as create_tslot_quarter_turn_lug,
     create_lug_dovetail_socket,
-    create_tslot_quarter_turn_lug,
     lug_profile_compatible,
     min_z_top_for_vertical_dovetail,
     orient_lug_for_print,
@@ -754,7 +754,7 @@ def _build_keeper_strap(params: TSlotTubeBoxMountParams, lay: _Layout) -> Part:
     return out
 
 
-def create_tslot_tube_box_mount(params: TSlotTubeBoxMountParams) -> Part | Compound:
+def create(params: TSlotTubeBoxMountParams) -> Part | Compound:
     """Build a support-free T-slot mount for a round tube or rectangular box."""
     lay = _layout(params)
     clamp_body = _build_clamp_body(params, lay)
@@ -800,7 +800,7 @@ def create_tslot_tube_box_mount(params: TSlotTubeBoxMountParams) -> Part | Compo
     return Compound(children=children)
 
 
-def preview_tslot_tube_box_mount(params: TSlotTubeBoxMountParams) -> Compound:
+def reference(params: TSlotTubeBoxMountParams) -> Compound:
     """Context T-slot extrusion bar and mating tube or brick aligned to the clamp."""
     profile = params.profile
     clamp = params.clamp

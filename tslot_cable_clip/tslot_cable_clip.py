@@ -38,8 +38,8 @@ from components.tslot_quarter_turn_lug import (
     DovetailSpec,
     TSlotQuarterTurnLugParams,
     compute_dovetail_spec,
+    create as create_tslot_quarter_turn_lug,
     create_lug_dovetail_socket,
-    create_tslot_quarter_turn_lug,
     lug_profile_compatible,
     orient_lug_for_print,
 )
@@ -586,7 +586,7 @@ def _build_slot_cover(params: TSlotCableClipParams, lay: _Layout) -> Part:
     return part
 
 
-def create_tslot_cable_clip(params: TSlotCableClipParams) -> Part | Compound:
+def create(params: TSlotCableClipParams) -> Part | Compound:
     """Build a quarter-turn or snap-in T-slot cable clip, zip-tie saddle, or slot cover."""
     lay = _layout(params)
 
@@ -624,7 +624,7 @@ def create_tslot_cable_clip(params: TSlotCableClipParams) -> Part | Compound:
     return Compound(children=[clip_body, placed_lug])
 
 
-def preview_tslot_cable_clip(params: TSlotCableClipParams) -> Part:
+def reference(params: TSlotCableClipParams) -> Part:
     """Context T-slot extrusion bar aligned to the cable clip or slot cover."""
     profile = params.profile
     lay = _layout(params)

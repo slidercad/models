@@ -9,7 +9,7 @@ from slidercad import group, param, register_libraries
 
 register_libraries(__file__)
 
-from components.pull_tab import PullTabParams, create_pull_tab, pull_tab_angular_clearance
+from components.pull_tab import PullTabParams, create as create_pull_tab, pull_tab_angular_clearance
 
 
 @dataclass
@@ -177,7 +177,7 @@ def export_filename(params: CanLidParams) -> str:
     return f"can_lid_{dim_str}_{variant}"
 
 
-def create_can_lid(params: CanLidParams) -> Solid:
+def create(params: CanLidParams) -> Solid:
     """Build the can lid, top face down as it prints."""
     c = params.core
     st = params.structure

@@ -34,7 +34,7 @@ class RackRailsParams:
     )
 
 
-def create_rack_rails(params: RackRailsParams) -> Part:
+def create(params: RackRailsParams) -> Part:
     """Build the two front rails across ``params.units`` rack units.
 
     The rack is seen from the front: X runs across it, centred between the rails, Z runs up

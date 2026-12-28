@@ -38,8 +38,8 @@ from components.tslot_quarter_turn_lug import (
     DovetailSpec,
     TSlotQuarterTurnLugParams,
     compute_dovetail_spec,
+    create as create_tslot_quarter_turn_lug,
     create_lug_dovetail_socket,
-    create_tslot_quarter_turn_lug,
     lug_profile_compatible,
     min_z_top_for_vertical_dovetail,
     orient_lug_for_print,
@@ -560,7 +560,7 @@ def _build_main_block(params: TSlotPanelMountBlockParams, lay: _Layout) -> Part:
     return part
 
 
-def create_tslot_panel_mount_block(params: TSlotPanelMountBlockParams) -> Part | Compound:
+def create(params: TSlotPanelMountBlockParams) -> Part | Compound:
     """Build the support-free 2-piece quarter-turn flush panel mount block."""
     lay = _layout(params)
     mode = params.panel.part_mode
@@ -588,7 +588,7 @@ def create_tslot_panel_mount_block(params: TSlotPanelMountBlockParams) -> Part |
     return Compound(children=[main_block, placed_lug])
 
 
-def preview_tslot_panel_mount_block(params: TSlotPanelMountBlockParams) -> Compound | Part:
+def reference(params: TSlotPanelMountBlockParams) -> Compound | Part:
     """Context T-slot extrusion bar and mating panel aligned to the active part mode."""
     lay = _layout(params)
     profile = params.profile
