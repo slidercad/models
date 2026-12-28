@@ -16,7 +16,6 @@ from build123d import (
     CenterArc,
     Circle,
     Color,
-    Compound,
     Cylinder,
     Location,
     Locations,
@@ -35,7 +34,7 @@ from build123d import (
     insert,
     make_face,
 )
-from slidercad import group, param, register_libraries
+from slidercad import export_layout, group, param, register_libraries
 
 register_libraries(__file__)
 from components.tslot_extrusion import reference_extrusion
@@ -84,10 +83,6 @@ def _pinch_nut(screw: MachineScrewParams) -> NutParams:
     return nut
 
 
-def _has_multi_part(p: TSlotTubeBoxMountParams) -> bool:
-    return p.mount.mount_type == "quarter_turn" or (p.clamp.shape == "rectangular" and p.clamp.retention == "bolted")
-
-
 def _round_snap_when(p: TSlotTubeBoxMountParams) -> bool:
     return p.clamp.shape == "round" and p.clamp.retention == "snap_in"
 
@@ -113,12 +108,6 @@ class ClampMountParams:
         "parallel",
         label="Axis Orientation",
         description="Hold the tube or brick parallel to the extrusion or perpendicular across it",
-    )
-    part_mode: Literal["print_plate", "assembled", "clamp"] = param(
-        "print_plate",
-        label="Part Output",
-        description="All printable parts laid flat, an assembled view, or the main clamp body alone",
-        when=_has_multi_part,
     )
     base_thickness: float = param(
         7.5,
@@ -709,7 +698,7 @@ def _build_clamp_body(params: TSlotTubeBoxMountParams, lay: _Layout) -> Part:
 
 
 def _build_keeper_strap(params: TSlotTubeBoxMountParams, lay: _Layout) -> Part:
-    """Build the bolted front keeper strap in its assembled position (X = base_t + inner_d)."""
+    """Build the bolted front keeper strap in print orientation, standing in front of the clamp body."""
     clamp = params.clamp
     screw = clamp.clamp_screw
     bolt_clear = screw.clearance_diameter if screw.clearance_diameter is not None else screw.major_diameter + 0.4
@@ -754,62 +743,39 @@ def _build_keeper_strap(params: TSlotTubeBoxMountParams, lay: _Layout) -> Part:
     return out
 
 
-def create(params: TSlotTubeBoxMountParams) -> Part | Compound:
-    """Build a support-free T-slot mount for a round tube or rectangular box."""
+def create(params: TSlotTubeBoxMountParams) -> dict[str, Part]:
+    """Build the clamp or cradle, with any quarter-turn lug and keeper strap, in place on the extrusion."""
     lay = _layout(params)
-    clamp_body = _build_clamp_body(params, lay)
+    clamp = params.clamp
+    in_place = _mount_transform(params, lay).inverse()
 
-    has_lug = params.mount.mount_type == "quarter_turn"
-    has_strap = params.clamp.shape == "rectangular" and params.clamp.retention == "bolted"
-
-    if not has_lug and not has_strap:
-        return clamp_body
-
-    mode = params.mount.part_mode
-    if mode == "clamp":
-        return clamp_body
-
-    children: list[Part] = [clamp_body]
-    body_bb = clamp_body.bounding_box()
-    next_y = body_bb.max.Y + 8.0
-
-    if has_lug:
-        assert lay.dovetail is not None
-        lug_assembled = create_tslot_quarter_turn_lug(params.lug, dovetail=lay.dovetail)
-        if mode == "assembled":
-            lug_part = _mount_transform(params, lay) * lug_assembled
-        else:
-            flat_lug = orient_lug_for_print(lug_assembled, lay.dovetail)
-            lbb = flat_lug.bounding_box()
-            lug_part = Pos(-lbb.min.X, next_y - lbb.min.Y, 0.0) * flat_lug
-            next_y += (lbb.max.Y - lbb.min.Y) + 8.0
-        lug_part.label = "Quarter-Turn Lug Insert"
-        children.append(lug_part)
-
-    if has_strap:
-        strap_assembled = _build_keeper_strap(params, lay)
-        if mode == "assembled":
-            strap_part = strap_assembled
-        else:
-            # Lay the strap flat on Z=0 beside the clamp body.
-            sbb = strap_assembled.bounding_box()
-            strap_part = Pos(body_bb.max.X + 8.0 - sbb.min.X, 0.0, 0.0) * strap_assembled
-        strap_part.label = "Front Keeper Strap"
-        children.append(strap_part)
-
-    return Compound(children=children)
+    parts = {"Clamp" if clamp.shape == "round" else "Cradle": in_place * _build_clamp_body(params, lay)}
+    if lay.dovetail is not None:
+        parts["Lug"] = create_tslot_quarter_turn_lug(params.lug, dovetail=lay.dovetail)
+    if clamp.shape == "rectangular" and clamp.retention == "bolted":
+        parts["Strap"] = in_place * _build_keeper_strap(params, lay)
+    return parts
 
 
-def reference(params: TSlotTubeBoxMountParams) -> Compound:
+@export_layout("3D print")
+def print_flat(parts: dict[str, Part], params: TSlotTubeBoxMountParams) -> dict[str, Part]:
+    """The clamp or cradle on its side, with any strap on its side and any lug lying flat."""
+    lay = _layout(params)
+    xform = _mount_transform(params, lay)
+    return {
+        name: orient_lug_for_print(part, lay.dovetail) if name == "Lug" else xform * part
+        for name, part in parts.items()
+    }
+
+
+def reference(params: TSlotTubeBoxMountParams) -> list[Part]:
     """Context T-slot extrusion bar and mating tube or brick aligned to the clamp."""
     profile = params.profile
     clamp = params.clamp
     lay = _layout(params)
-    xform = _mount_transform(params, lay)
 
     bar_len = max(65.0, (lay.clamp_w if params.mount.orientation == "parallel" else lay.base_h) + 28.0)
-    canonical_bar = Pos(-profile.profile_width / 2.0, 0, 0) * Rot(90, 0, 0) * reference_extrusion(profile, bar_len)
-    ref_bar = xform * canonical_bar
+    ref_bar = Pos(-profile.profile_width / 2.0, 0, 0) * Rot(90, 0, 0) * reference_extrusion(profile, bar_len)
     ref_bar.label = "Reference Extrusion"
 
     obj_len = lay.clamp_w + 30.0
@@ -818,7 +784,7 @@ def reference(params: TSlotTubeBoxMountParams) -> Compound:
         ref_obj = Pos(x_c, 0.0, lay.clamp_w / 2.0) * Cylinder(
             radius=clamp.tube_diameter / 2.0, height=obj_len, align=(Align.CENTER, Align.CENTER, Align.CENTER)
         )
-        ref_obj.label = "Reference Tube"
+        label = "Reference Tube"
     else:
         r_b = min(clamp.brick_corner_radius, clamp.brick_width * 0.4, clamp.brick_depth * 0.4)
         with BuildPart() as brick_b:
@@ -830,10 +796,12 @@ def reference(params: TSlotTubeBoxMountParams) -> Compound:
                         Rectangle(clamp.brick_depth, clamp.brick_width)
             extrude(amount=obj_len)
         ref_obj = brick_b.part
-        ref_obj.label = "Reference Brick"
+        label = "Reference Brick"
 
+    ref_obj = _mount_transform(params, lay).inverse() * ref_obj
+    ref_obj.label = label
     ref_obj.color = Color(0.35, 0.62, 0.85, 0.28)
-    return Compound(children=[ref_bar, ref_obj])
+    return [ref_bar, ref_obj]
 
 
 def export_filename(params: TSlotTubeBoxMountParams) -> str:
