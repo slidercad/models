@@ -12,7 +12,7 @@ Pick your extrusion and read **Bolt Size** and **Nut**: Auto shows what fits. On
 - **Square or full hex nut**: **Thread Style**. A full nut is thicker, so Auto usually takes a smaller bolt: `1/4"` on 15 series and M6 on 80/20 1515.
 - **Brass insert**: **heat_set_insert** is melted in from the floor side, so tightening pulls the brass body against solid plastic.
 - **No hardware**: **printed_thread** prints an ISO 60° internal thread for light-duty prototyping or plastic screws.
-- **Multi-hole bar**: raise **Hole Count** on a **slide_in** nut to build a 2- or 3-hole bar for corner brackets and joining plates.
+- **Multi-hole bar**: raise **Hole Count** on a **slide_in** nut to build a bar with up to 8 holes for corner brackets and joining plates. **Hole Spacing Override** keeps plastic between the holes, and the bar stays within 320 mm.
 
 ## Features
 
