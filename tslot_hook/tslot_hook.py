@@ -10,7 +10,6 @@ from build123d import (
     Axis,
     BuildPart,
     BuildSketch,
-    Compound,
     Location,
     Locations,
     Mode,
@@ -24,7 +23,7 @@ from build123d import (
     fillet,
     insert,
 )
-from slidercad import group, param, register_libraries
+from slidercad import export_layout, group, param, register_libraries
 
 register_libraries(__file__)
 from components.tslot_extrusion import reference_extrusion
@@ -32,8 +31,8 @@ from components.tslot_quarter_turn_lug import (
     DovetailSpec,
     TSlotQuarterTurnLugParams,
     compute_dovetail_spec,
+    create as create_tslot_quarter_turn_lug,
     create_lug_dovetail_socket,
-    create_tslot_quarter_turn_lug,
     lug_profile_compatible,
     orient_lug_for_print,
 )
@@ -52,16 +51,10 @@ def _hook_profile_compatible(profile: TSlotProfileParams, p: TSlotHookParams) ->
 
 @dataclass
 class HookMountParams:
-    """How the hook attaches, and which parts to export."""
+    """How the hook attaches to the extrusion, and its backing plate."""
 
     mount_type: Literal["quarter_turn", "bolted"] = param(
         "quarter_turn", label="Mount Type", description="Quarter turn needs no hardware; bolted suits heavier loads"
-    )
-    part_mode: Literal["print_plate", "assembled", "hook", "lug"] = param(
-        "print_plate",
-        label="Part Output",
-        description="Both parts ready to print, an assembled view, or one part",
-        when={"mount_type": "quarter_turn"},
     )
     base_height: float = param(
         34.0,
@@ -505,71 +498,37 @@ def _build_hook_body(params: TSlotHookParams, lay: _Layout) -> Part:
     return part
 
 
-def create_tslot_hook(params: TSlotHookParams) -> Part | Compound:
-    """Build a support-free 2-piece quarter-turn or bolted T-slot utility hook."""
+def create(params: TSlotHookParams) -> dict[str, Part]:
+    """Build the hook, and its lug for a quarter-turn mount, in place on the extrusion."""
     lay = _layout(params)
-    mount = params.mount
-
-    if mount.mount_type == "bolted":
-        return _build_hook_body(params, lay)
-
-    assert lay.dovetail is not None
-    mode = mount.part_mode
-
-    if mode == "hook":
-        return _build_hook_body(params, lay)
-
-    lug_assembled = create_tslot_quarter_turn_lug(params.lug, dovetail=lay.dovetail)
-
-    if mode == "lug":
-        return orient_lug_for_print(lug_assembled, lay.dovetail)
-
-    hook_body = _build_hook_body(params, lay)
-    xform = _print_transform(lay.plate_w)
-
-    if mode == "assembled":
-        lug_in_place = xform * lug_assembled
-        lug_in_place.label = "Quarter-Turn Lug Insert"
-        return Compound(children=[hook_body, lug_in_place])
-
-    # Default: "print_plate" — hook body and flat lug insert side-by-side on Z=0.
-    flat_lug = orient_lug_for_print(lug_assembled, lay.dovetail)
-    lug_bb = flat_lug.bounding_box()
-    hook_bb = hook_body.bounding_box()
-    placed_lug = Pos(-lug_bb.min.X, hook_bb.max.Y + 8.0 - lug_bb.min.Y, 0) * flat_lug
-    placed_lug.label = "Quarter-Turn Lug Insert"
-    return Compound(children=[hook_body, placed_lug])
+    parts = {"Hook": _print_transform(lay.plate_w).inverse() * _build_hook_body(params, lay)}
+    if lay.dovetail is not None:
+        parts["Lug"] = create_tslot_quarter_turn_lug(params.lug, dovetail=lay.dovetail)
+    return parts
 
 
-def preview_tslot_hook(params: TSlotHookParams) -> Part:
+@export_layout("3D print")
+def print_flat(parts: dict[str, Part], params: TSlotHookParams) -> dict[str, Part]:
+    """The hook on its side, with its lug lying flat."""
+    lay = _layout(params)
+    flat = {"Hook": _print_transform(lay.plate_w) * parts["Hook"]}
+    if lay.dovetail is not None:
+        flat["Lug"] = orient_lug_for_print(parts["Lug"], lay.dovetail)
+    return flat
+
+
+def reference(params: TSlotHookParams) -> Part:
     """Context T-slot extrusion bar behind the utility hook."""
     profile = params.profile
-    lay = _layout(params)
-
-    if params.mount.mount_type == "quarter_turn" and params.mount.part_mode == "lug":
-        assert lay.dovetail is not None
-        canonical_bar = Pos(-profile.profile_width / 2.0, 0, 0) * Rot(90, 0, 0) * reference_extrusion(profile, 60.0)
-        ref_bar = orient_lug_for_print(canonical_bar, lay.dovetail)
-        ref_bar.label = "Reference Extrusion"
-        return ref_bar
-
-    canonical_bar = (
-        Pos(-profile.profile_width / 2.0, 0, 0)
-        * Rot(90, 0, 0)
-        * reference_extrusion(profile, max(60.0, lay.plate_w + 20.0))
-    )
-    ref_bar = _print_transform(lay.plate_w) * canonical_bar
+    bar_len = max(60.0, _layout(params).plate_w + 20.0)
+    ref_bar = Pos(-profile.profile_width / 2.0, 0, 0) * Rot(90, 0, 0) * reference_extrusion(profile, bar_len)
     ref_bar.label = "Reference Extrusion"
     return ref_bar
 
 
 def export_filename(params: TSlotHookParams) -> str:
     style = params.hook.style.lower()
-    suffix = f"_{params.mount.part_mode}" if params.mount.mount_type == "quarter_turn" else ""
-    return (
-        f"tslot_hook_{params.profile.profile_width:g}mm_"
-        f"{params.mount.mount_type}_{style}_{params.hook.reach:g}mm{suffix}"
-    )
+    return f"tslot_hook_{params.profile.profile_width:g}mm_{params.mount.mount_type}_{style}_{params.hook.reach:g}mm"
 
 
 if __name__ == "__main__":

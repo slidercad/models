@@ -16,7 +16,6 @@ from build123d import (
     BuildPart,
     BuildSketch,
     Color,
-    Compound,
     Cone,
     Cylinder,
     Locations,
@@ -30,7 +29,7 @@ from build123d import (
     fillet,
     insert,
 )
-from slidercad import group, param, register_libraries
+from slidercad import export_layout, group, param, register_libraries
 
 register_libraries(__file__)
 from components.tslot_extrusion import reference_extrusion
@@ -38,8 +37,8 @@ from components.tslot_quarter_turn_lug import (
     DovetailSpec,
     TSlotQuarterTurnLugParams,
     compute_dovetail_spec,
+    create as create_tslot_quarter_turn_lug,
     create_lug_dovetail_socket,
-    create_tslot_quarter_turn_lug,
     lug_profile_compatible,
     min_z_top_for_vertical_dovetail,
     orient_lug_for_print,
@@ -165,11 +164,8 @@ def _max_flush_offset_slider(p: TSlotPanelMountBlockParams) -> float:
 
 @dataclass
 class PanelBlockCoreParams:
-    """Panel position, block size and which parts to export."""
+    """Panel position and block size."""
 
-    part_mode: Literal["print_plate", "assembled", "block", "lug"] = param(
-        "print_plate", label="Part Output", description="Both parts ready to print, an assembled view, or one part"
-    )
     panel_thickness: float = param(
         6.35,
         label="Panel Thickness",
@@ -555,71 +551,51 @@ def _build_main_block(params: TSlotPanelMountBlockParams, lay: _Layout) -> Part:
                 insert(bore_cutter, mode=Mode.SUBTRACT)
                 insert(thread_ridge, mode=Mode.ADD)
 
-    part = Pos(0, 0, -lay.z_bottom) * block.part
+    part = block.part
     part.label = "Panel Mount Block"
     return part
 
 
-def create_tslot_panel_mount_block(params: TSlotPanelMountBlockParams) -> Part | Compound:
-    """Build the support-free 2-piece quarter-turn flush panel mount block."""
+def create(params: TSlotPanelMountBlockParams) -> dict[str, Part]:
+    """Build the block and its quarter-turn lug, in place on the extrusion."""
     lay = _layout(params)
-    mode = params.panel.part_mode
-
-    if mode == "block":
-        return _build_main_block(params, lay)
-
-    lug_assembled = create_tslot_quarter_turn_lug(params.lug, dovetail=lay.dovetail)
-
-    if mode == "lug":
-        return orient_lug_for_print(lug_assembled, lay.dovetail)
-
-    main_block = _build_main_block(params, lay)
-
-    if mode == "assembled":
-        lug_in_place = Pos(0, 0, -lay.z_bottom) * lug_assembled
-        lug_in_place.label = "Quarter-Turn Lug Insert"
-        return Compound(children=[main_block, lug_in_place])
-
-    # Default: "print_plate" — both pieces sitting flat on Z=0 with clean spacing.
-    flat_lug = orient_lug_for_print(lug_assembled, lay.dovetail)
-    lug_bb = flat_lug.bounding_box()
-    placed_lug = Pos(-lug_bb.min.X, params.panel.block_length / 2.0 + 8.0 - lug_bb.min.Y, 0) * flat_lug
-    placed_lug.label = "Quarter-Turn Lug Insert"
-    return Compound(children=[main_block, placed_lug])
+    return {
+        "Block": _build_main_block(params, lay),
+        "Lug": create_tslot_quarter_turn_lug(params.lug, dovetail=lay.dovetail),
+    }
 
 
-def preview_tslot_panel_mount_block(params: TSlotPanelMountBlockParams) -> Compound | Part:
-    """Context T-slot extrusion bar and mating panel aligned to the active part mode."""
+@export_layout("3D print")
+def print_flat(parts: dict[str, Part], params: TSlotPanelMountBlockParams) -> dict[str, Part]:
+    """The block upright, with its lug lying flat."""
+    return {"Block": parts["Block"], "Lug": orient_lug_for_print(parts["Lug"], _layout(params).dovetail)}
+
+
+def reference(params: TSlotPanelMountBlockParams) -> list[Part]:
+    """Context T-slot extrusion bar, the panel, and any heat-set insert."""
     lay = _layout(params)
     profile = params.profile
-    panel = params.panel
 
-    if panel.part_mode == "lug":
-        canonical_bar = Pos(-profile.profile_width / 2.0, 0, 0) * Rot(90, 0, 0) * reference_extrusion(profile, 60.0)
-        ref_bar = orient_lug_for_print(canonical_bar, lay.dovetail)
-        ref_bar.label = "Reference Extrusion"
-        return ref_bar
-
-    ref_bar = Pos(-profile.profile_width / 2.0, 0, -lay.z_bottom) * Rot(90, 0, 0) * reference_extrusion(profile, 60.0)
+    ref_bar = Pos(-profile.profile_width / 2.0, 0, 0) * Rot(90, 0, 0) * reference_extrusion(profile, 60.0)
     ref_bar.label = "Reference Extrusion"
 
-    ref_panel = Pos(0.5, 0, lay.z_mount - lay.z_bottom) * Box(
-        45.0, 50.0, panel.panel_thickness, align=(Align.MIN, Align.CENTER, Align.MIN)
+    ref_panel = Pos(0.5, 0, lay.z_mount) * Box(
+        45.0, 50.0, params.panel.panel_thickness, align=(Align.MIN, Align.CENTER, Align.MIN)
     )
     ref_panel.label = "Reference Panel"
     ref_panel.color = Color(0.35, 0.62, 0.85, 0.28)
     shapes = [ref_bar, ref_panel]
     if params.fastener.fastener_type == "heat_set_insert":
         brass = params.fastener.insert
-        shapes.append(Pos(lay.x_bolt, 0, lay.z_mount - lay.z_bottom - brass.length) * reference_insert(brass))
-    return Compound(children=shapes)
+        shapes.append(Pos(lay.x_bolt, 0, lay.z_mount - brass.length) * reference_insert(brass))
+    return shapes
 
 
 def export_filename(params: TSlotPanelMountBlockParams) -> str:
     return (
         f"tslot_panel_mount_block_{params.profile.profile_width:g}mm_"
         f"p{params.panel.panel_thickness:g}mm_"
-        f"{params.fastener.fastener_type}_{params.panel.part_mode}"
+        f"{params.fastener.fastener_type}"
     )
 
 

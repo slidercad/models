@@ -26,4 +26,6 @@ ignore = [
 extend-immutable-calls = ["slidercad.param", "slidercad.param_list", "slidercad.group"]
 
 [lint.isort]
+# Keeps `from components.pull_tab import PullTabParams, create as create_pull_tab` on one line.
+combine-as-imports = true
 split-on-trailing-comma = false

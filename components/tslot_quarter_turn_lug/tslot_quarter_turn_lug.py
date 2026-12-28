@@ -1,7 +1,7 @@
 """Lug that drops into a T-slot and locks with a quarter turn.
 
-A parent joins it with a sliding dovetail: ``slide_axis="Z"`` enters from below and
-``slide_axis="Y"`` from the side.
+A parent joins it with a sliding dovetail (``slide_axis="Z"`` enters from below and
+``slide_axis="Y"`` from the side), or builds it in with ``create_lug_body``.
 """
 
 from __future__ import annotations
@@ -418,8 +418,14 @@ def _standalone_transform(params: TSlotQuarterTurnLugParams) -> Location:
     return Pos(0, 0, neck_w / 2.0) * Rot(90, 0, 0)
 
 
-def _build_lug_part(params: TSlotQuarterTurnLugParams, profile: TSlotProfileParams, *, overlap: float) -> Part:
-    """Build the raw full-depth cavity-matched lug solid (mounting plane at X=0, head along -X)."""
+def create_lug_body(params: TSlotQuarterTurnLugParams, *, overlap: float = 1.5) -> Part:
+    """Build the lug without a dovetail, for a host that has it built in.
+
+    The host's mounting face is at X=0 with the head along -X, and the neck reaches ``overlap``
+    into the host so that they join as one solid. The wings run along Z, so to print without
+    supports the host must lie on its -Y side, flush with the lug's.
+    """
+    profile = params.profile
     neck_w = _neck_width(params, profile)
     half_w = neck_w / 2.0
     neck_len = max(1.0, profile.effective_lip_depth + params.neck_clearance)
@@ -590,7 +596,7 @@ def _resolve_test_label_lines(params: TSlotQuarterTurnLugParams) -> list[str]:
     return lines
 
 
-def create_tslot_quarter_turn_lug(params: TSlotQuarterTurnLugParams, *, dovetail: DovetailSpec | None = None) -> Part:
+def create(params: TSlotQuarterTurnLugParams, *, dovetail: DovetailSpec | None = None) -> Part:
     """Build a quarter-turn T-lug for ``params.profile``: standalone, or a host part's insert.
 
     - Without ``dovetail`` (standalone): builds the ``test_plug``, or a lug with the ``dovetail_entry``
@@ -604,7 +610,7 @@ def create_tslot_quarter_turn_lug(params: TSlotQuarterTurnLugParams, *, dovetail
 
     if dovetail is not None:
         tenon = _build_dovetail_tenon(dovetail)
-        lug_part = _build_lug_part(params, active_profile, overlap=min(1.5, dovetail.depth * 0.5))
+        lug_part = create_lug_body(params, overlap=min(1.5, dovetail.depth * 0.5))
         with BuildPart() as insert_part:
             insert(tenon)
             insert(lug_part)
@@ -622,16 +628,16 @@ def create_tslot_quarter_turn_lug(params: TSlotQuarterTurnLugParams, *, dovetail
             z_bottom=-lug_half_z,
             max_z_top=active_profile.profile_width / 2.0 - 3.0,
         )
-        return orient_lug_for_print(create_tslot_quarter_turn_lug(params, dovetail=dt), dt)
+        return orient_lug_for_print(create(params, dovetail=dt), dt)
 
     if not params.test_plug:
         dt = compute_dovetail_spec(params, active_profile, slide_axis="Y")
-        return orient_lug_for_print(create_tslot_quarter_turn_lug(params, dovetail=dt), dt)
+        return orient_lug_for_print(create(params, dovetail=dt), dt)
 
     neck_w = _neck_width(params, active_profile)
     paddle_len = 18.0
     paddle_w = 20.0
-    lug_part = _build_lug_part(params, active_profile, overlap=1.0)
+    lug_part = create_lug_body(params, overlap=1.0)
     with BuildPart() as plug:
         with Locations((0, 0, 0)):
             Box(paddle_len, neck_w, paddle_w, align=(Align.MIN, Align.CENTER, Align.CENTER))
@@ -670,7 +676,7 @@ def create_tslot_quarter_turn_lug(params: TSlotQuarterTurnLugParams, *, dovetail
     return plug_part
 
 
-def preview_tslot_quarter_turn_lug(params: TSlotQuarterTurnLugParams) -> Part:
+def reference(params: TSlotQuarterTurnLugParams) -> Part:
     """Context T-slot extrusion bar for standalone preview."""
     canonical_bar = (
         Pos(-params.profile.profile_width / 2.0, 0, 0) * Rot(90, 0, 0) * reference_extrusion(params.profile, 50.0)

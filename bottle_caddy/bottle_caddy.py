@@ -21,7 +21,7 @@ from components.gridfinity_base import (
     GRIDFINITY_FOOT_HEIGHT,
     GridfinityBaseParams,
     compute_gridfinity_footprint,
-    create_gridfinity_base,
+    create as create_gridfinity_base,
 )
 from helpers.limits import fitting_range
 from specs.magnet_disc import MagnetDiscParams
@@ -795,7 +795,7 @@ def _count_limit(params: BottleCaddyParams, *, upper: bool) -> int:
     return next((n for n in counts if _pick_magnets(sets, spacing, n) is not None), end)
 
 
-def create_bottle_caddy(params: BottleCaddyParams) -> Part:
+def create(params: BottleCaddyParams) -> Part:
     """Build the bottle caddy, or only the collar when Test Fit is on."""
     if params.test_fit.enabled:
         return _build_test_fit_collar(params)

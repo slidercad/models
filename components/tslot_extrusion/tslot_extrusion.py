@@ -49,7 +49,7 @@ class TSlotExtrusionParams:
     )
 
 
-def create_tslot_extrusion(params: TSlotExtrusionParams) -> Part:
+def create(params: TSlotExtrusionParams) -> Part:
     """Build an accurate 4-sided T-slot extrusion bar standing along +Z (Z=0..length by default)."""
     g = compute_slot_geometry(params.profile)
     length = params.length
@@ -198,7 +198,7 @@ def reference_extrusion(profile: TSlotProfileParams, length: float) -> Part:
 
     Parents place and label it themselves; this only spares each preview the params wrapper.
     """
-    return create_tslot_extrusion(TSlotExtrusionParams(profile=profile, length=length, centered=True))
+    return create(TSlotExtrusionParams(profile=profile, length=length, centered=True))
 
 
 def export_filename(params: TSlotExtrusionParams) -> str:

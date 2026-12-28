@@ -21,4 +21,4 @@ If the corners rub as it turns, raise **Sweep Clearance**, which is not marked. 
 
 ## Notes
 
-Print spare lugs from the hook or panel block, not from here, so the dovetail matches.
+To print a spare lug, export only the **Lug** part of the hook or panel block, not this model, so the dovetail matches.

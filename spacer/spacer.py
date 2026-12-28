@@ -502,7 +502,7 @@ def _apply_cutout(
     extrude(sk_cut.sketch, amount=extrude_amount, mode=Mode.SUBTRACT)
 
 
-def create_spacer(params: SpacerParams) -> Solid:
+def create(params: SpacerParams) -> Solid:
     """Build the spacer: straight with one leg, or an L, T or cross with two."""
     core = params.core
     junc = params.junction

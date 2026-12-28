@@ -204,7 +204,7 @@ def _print_transform(params: TSlotJoiningPlateParams) -> Location:
     return Location()
 
 
-def create_tslot_joining_plate(params: TSlotJoiningPlateParams) -> Part:
+def create(params: TSlotJoiningPlateParams) -> Part:
     """Build a parametric T-slot joining plate."""
     core = params.core
     profile = params.profile
@@ -266,7 +266,7 @@ def create_tslot_joining_plate(params: TSlotJoiningPlateParams) -> Part:
     return part
 
 
-def preview_tslot_joining_plate(params: TSlotJoiningPlateParams) -> Compound | Part:
+def reference(params: TSlotJoiningPlateParams) -> Compound | Part:
     """Context T-slot extrusion bar(s) mating with the joining plate."""
     core = params.core
     profile = params.profile

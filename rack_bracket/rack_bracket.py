@@ -531,7 +531,7 @@ def _build_l_profile_solid(core: CoreParams, x_end: float, total_height: float) 
     return extrude(profile.face(), amount=total_height)
 
 
-def create_rack_bracket(params: RackBracketParams) -> Part:
+def create(params: RackBracketParams) -> Part:
     """Build the rack bracket."""
     rack = params.rack
     core = params.core

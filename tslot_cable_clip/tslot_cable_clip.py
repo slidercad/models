@@ -14,7 +14,6 @@ from build123d import (
     BuildPart,
     BuildSketch,
     CenterArc,
-    Compound,
     Location,
     Locations,
     Mode,
@@ -30,7 +29,7 @@ from build123d import (
     insert,
     make_face,
 )
-from slidercad import group, param, register_libraries
+from slidercad import export_layout, group, param, register_libraries
 
 register_libraries(__file__)
 from components.tslot_extrusion import reference_extrusion
@@ -38,8 +37,8 @@ from components.tslot_quarter_turn_lug import (
     DovetailSpec,
     TSlotQuarterTurnLugParams,
     compute_dovetail_spec,
+    create as create_tslot_quarter_turn_lug,
     create_lug_dovetail_socket,
-    create_tslot_quarter_turn_lug,
     lug_profile_compatible,
     orient_lug_for_print,
 )
@@ -67,19 +66,13 @@ def _is_snap_in(p: TSlotCableClipParams) -> bool:
 
 @dataclass
 class ClipMountParams:
-    """How the clip attaches to the extrusion, and which parts to export."""
+    """How the clip attaches to the extrusion."""
 
     mount_type: Literal["quarter_turn", "snap_in"] = param(
         "quarter_turn",
         label="Mount Type",
         description="Quarter-turn locks positively with a 2-piece lug; snap-in presses straight into the slot",
         when={"clip.style": ["c_clip", "zip_tie"]},
-    )
-    part_mode: Literal["print_plate", "assembled", "clip", "lug"] = param(
-        "print_plate",
-        label="Part Output",
-        description="Both parts ready to print, an assembled view, or one part",
-        when=_is_quarter_turn,
     )
     snap_clearance: float = param(
         0.1,
@@ -369,9 +362,12 @@ def _layout(params: TSlotCableClipParams) -> _Layout:
     return _Layout(dovetail=None, clip_w=min_clip_w, base_t=base_t, base_h=base_h)
 
 
-def _print_transform(clip_w: float) -> Location:
-    """Map canonical (X, Y, Z) -> print-plate (X, Z, clip_w/2 - Y) lying flat on Z=0."""
-    return Pos(0, 0, clip_w / 2.0) * Rot(-90, 0, 0)
+def _print_transform(params: TSlotCableClipParams, lay: _Layout) -> Location:
+    """Map canonical extrusion coordinates (X=0 face, Y=bar axis) into print coordinates."""
+    if params.clip.style == "slot_cover":
+        # The cap's outer face, at X = base_t, goes down on Z=0 with the bar axis along X.
+        return Plane(origin=(lay.base_t, 0, 0), x_dir=(0, 1, 0), z_dir=(-1, 0, 0)).location.inverse()
+    return Pos(0, 0, lay.clip_w / 2.0) * Rot(-90, 0, 0)
 
 
 def _build_single_c_ring_face(*, x_c: float, y_c: float, r_in: float, wall: float, opening_ratio: float) -> BuildSketch:
@@ -466,7 +462,7 @@ def _build_c_clip_sketch(params: TSlotCableClipParams, lay: _Layout) -> BuildSke
 def _build_clip_body(params: TSlotCableClipParams, lay: _Layout) -> Part:
     """Build a C-clip or 4-way zip-tie saddle lying flat on Z=0."""
     clip = params.clip
-    xform = _print_transform(lay.clip_w)
+    xform = _print_transform(params, lay)
 
     with BuildPart() as body:
         if clip.style == "c_clip":
@@ -586,71 +582,36 @@ def _build_slot_cover(params: TSlotCableClipParams, lay: _Layout) -> Part:
     return part
 
 
-def create_tslot_cable_clip(params: TSlotCableClipParams) -> Part | Compound:
-    """Build a quarter-turn or snap-in T-slot cable clip, zip-tie saddle, or slot cover."""
+def create(params: TSlotCableClipParams) -> dict[str, Part]:
+    """Build the clip, saddle or slot cover, and any quarter-turn lug, in place on the extrusion."""
     lay = _layout(params)
-
+    in_place = _print_transform(params, lay).inverse()
     if params.clip.style == "slot_cover":
-        return _build_slot_cover(params, lay)
+        return {"Slot Cover": in_place * _build_slot_cover(params, lay)}
 
-    if params.mount.mount_type == "snap_in":
-        return _build_clip_body(params, lay)
-
-    assert lay.dovetail is not None
-    mode = params.mount.part_mode
-
-    if mode == "clip":
-        return _build_clip_body(params, lay)
-
-    lug_assembled = create_tslot_quarter_turn_lug(params.lug, dovetail=lay.dovetail)
-
-    if mode == "lug":
-        return orient_lug_for_print(lug_assembled, lay.dovetail)
-
-    clip_body = _build_clip_body(params, lay)
-    xform = _print_transform(lay.clip_w)
-
-    if mode == "assembled":
-        lug_in_place = xform * lug_assembled
-        lug_in_place.label = "Quarter-Turn Lug Insert"
-        return Compound(children=[clip_body, lug_in_place])
-
-    # Default: "print_plate" — clip body and flat lug insert side-by-side on Z=0.
-    flat_lug = orient_lug_for_print(lug_assembled, lay.dovetail)
-    lug_bb = flat_lug.bounding_box()
-    clip_bb = clip_body.bounding_box()
-    placed_lug = Pos(-lug_bb.min.X, clip_bb.max.Y + 8.0 - lug_bb.min.Y, 0) * flat_lug
-    placed_lug.label = "Quarter-Turn Lug Insert"
-    return Compound(children=[clip_body, placed_lug])
+    name = "Clip" if params.clip.style == "c_clip" else "Saddle"
+    parts = {name: in_place * _build_clip_body(params, lay)}
+    if lay.dovetail is not None:
+        parts["Lug"] = create_tslot_quarter_turn_lug(params.lug, dovetail=lay.dovetail)
+    return parts
 
 
-def preview_tslot_cable_clip(params: TSlotCableClipParams) -> Part:
-    """Context T-slot extrusion bar aligned to the cable clip or slot cover."""
+@export_layout("3D print")
+def print_flat(parts: dict[str, Part], params: TSlotCableClipParams) -> dict[str, Part]:
+    """A clip or saddle on its side with any lug lying flat, or a slot cover on its outer face."""
+    lay = _layout(params)
+    xform = _print_transform(params, lay)
+    return {
+        name: orient_lug_for_print(part, lay.dovetail) if name == "Lug" else xform * part
+        for name, part in parts.items()
+    }
+
+
+def reference(params: TSlotCableClipParams) -> Part:
+    """Context T-slot extrusion bar behind the cable clip or slot cover."""
     profile = params.profile
-    lay = _layout(params)
-
-    if params.clip.style == "slot_cover":
-        bar_len = lay.clip_w + 20.0
-        # Extrusion sits above the cap at Z = cover_thickness, extending along X.
-        ref_bar = (
-            Pos(0, 0, lay.base_t + profile.profile_width / 2.0) * Rot(0, 90, 0) * reference_extrusion(profile, bar_len)
-        )
-        ref_bar.label = "Reference Extrusion"
-        return ref_bar
-
-    if params.mount.mount_type == "quarter_turn" and params.mount.part_mode == "lug":
-        assert lay.dovetail is not None
-        canonical_bar = Pos(-profile.profile_width / 2.0, 0, 0) * Rot(90, 0, 0) * reference_extrusion(profile, 60.0)
-        ref_bar = orient_lug_for_print(canonical_bar, lay.dovetail)
-        ref_bar.label = "Reference Extrusion"
-        return ref_bar
-
-    canonical_bar = (
-        Pos(-profile.profile_width / 2.0, 0, 0)
-        * Rot(90, 0, 0)
-        * reference_extrusion(profile, max(60.0, lay.clip_w + 24.0))
-    )
-    ref_bar = _print_transform(lay.clip_w) * canonical_bar
+    bar_len = max(60.0, _layout(params).clip_w + 24.0)
+    ref_bar = Pos(-profile.profile_width / 2.0, 0, 0) * Rot(90, 0, 0) * reference_extrusion(profile, bar_len)
     ref_bar.label = "Reference Extrusion"
     return ref_bar
 
@@ -660,10 +621,9 @@ def export_filename(params: TSlotCableClipParams) -> str:
     pw = params.profile.profile_width
     if style == "slot_cover":
         return f"tslot_slot_cover_{pw:g}mm_{params.clip.cover_length:g}mm"
-    suffix = f"_{params.mount.part_mode}" if params.mount.mount_type == "quarter_turn" else ""
     if style == "c_clip":
-        return f"tslot_cable_clip_{pw:g}mm_{params.mount.mount_type}_d{params.clip.cable_diameter:g}mm{suffix}"
-    return f"tslot_zip_tie_saddle_{pw:g}mm_{params.mount.mount_type}{suffix}"
+        return f"tslot_cable_clip_{pw:g}mm_{params.mount.mount_type}_d{params.clip.cable_diameter:g}mm"
+    return f"tslot_zip_tie_saddle_{pw:g}mm_{params.mount.mount_type}"
 
 
 if __name__ == "__main__":

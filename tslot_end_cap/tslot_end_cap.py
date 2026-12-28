@@ -32,7 +32,7 @@ from build123d import (
 from slidercad import group, param, register_libraries
 
 register_libraries(__file__)
-from components.tslot_extrusion import TSlotExtrusionParams, create_tslot_extrusion
+from components.tslot_extrusion import TSlotExtrusionParams, create as create_tslot_extrusion
 from helpers.fasteners import create_fastener_cutout, resolve_fastener
 from helpers.tslot import TSlotFastenerParams, compute_slot_geometry, slot_center_offsets
 from specs.tslot_profile import TSlotProfileParams
@@ -347,7 +347,7 @@ def _build_slot_tab(params: TSlotEndCapParams, *, cap_t: float) -> Part:
     return tab.part
 
 
-def create_tslot_end_cap(params: TSlotEndCapParams) -> Part:
+def create(params: TSlotEndCapParams) -> Part:
     """Build a friction-fit T-slot end cap lying flat on Z=0 (tabs rising along +Z)."""
     g = compute_slot_geometry(params.profile)
     cap = params.cap
@@ -451,7 +451,7 @@ def create_tslot_end_cap(params: TSlotEndCapParams) -> Part:
     return part
 
 
-def preview_tslot_end_cap(params: TSlotEndCapParams) -> Compound | Part:
+def reference(params: TSlotEndCapParams) -> Compound | Part:
     """Context T-slot extrusion bar(s) seated onto the back of the end cap."""
     profile = params.profile
     pw = profile.profile_width

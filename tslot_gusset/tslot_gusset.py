@@ -214,7 +214,7 @@ def _print_transform(params: TSlotGussetParams) -> Location:
     return Pos(-(x1 + x2) / 2.0, 0, -z_hyp) * Rot(0, math.degrees(theta), 0)
 
 
-def create_tslot_gusset(params: TSlotGussetParams) -> Part:
+def create(params: TSlotGussetParams) -> Part:
     """Build a 90° T-slot corner gusset bracket."""
     core = params.core
     profile = params.profile
@@ -315,7 +315,7 @@ def create_tslot_gusset(params: TSlotGussetParams) -> Part:
     return part
 
 
-def preview_tslot_gusset(params: TSlotGussetParams) -> Compound:
+def reference(params: TSlotGussetParams) -> Compound:
     """90° context T-slot extrusion bar(s) mating with the gusset."""
     profile = params.profile
     pw = profile.profile_width

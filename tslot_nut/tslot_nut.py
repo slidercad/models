@@ -799,7 +799,7 @@ def _neck_opening(hole_radius: float, neck_w: float) -> float:
     return math.sqrt(hole_radius**2 - max(0.0, solid_to) ** 2) if hole_radius > solid_to + 1e-6 else 0.0
 
 
-def create_tslot_nut(params: TSlotNutParams) -> Part:
+def create(params: TSlotNutParams) -> Part:
     """Build a slide-in or drop-in T-slot nut lying floor-side down on Z=0."""
     problem = _refusal(params)
     if problem is not None:
@@ -897,7 +897,7 @@ def create_tslot_nut(params: TSlotNutParams) -> Part:
     return out
 
 
-def preview_tslot_nut(params: TSlotNutParams) -> Compound | Part:
+def reference(params: TSlotNutParams) -> Compound | Part:
     """Context T-slot extrusion bar, plus the captive metal nut or heat-set insert in its pocket."""
     profile = params.profile
     lay = _layout(params)

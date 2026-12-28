@@ -97,7 +97,7 @@ List this library in your own `library.json`, and you can import its components 
 ```
 
 ```python
-from slidercad_models.components.pull_tab import PullTabParams, create_pull_tab
+from slidercad_models.components.pull_tab import PullTabParams, create as create_pull_tab
 ```
 
 ---

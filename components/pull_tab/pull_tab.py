@@ -186,7 +186,7 @@ def _example_location(params: PullTabParams) -> Location:
     return Location((-(EXAMPLE_X_ATTACH + params.length / 2.0), 0.0, 0.0))
 
 
-def create_pull_tab(
+def create(
     params: PullTabParams,
     *,
     x_attach: float | None = None,
@@ -202,7 +202,7 @@ def create_pull_tab(
     """Build the pull tab.
 
     With ``x_attach`` it returns a solid to union onto a lid at that distance from the center.
-    Without it, the tab is centered and fits the example rim that ``preview_pull_tab`` draws.
+    Without it, the tab is centered and fits the example rim that ``reference`` draws.
 
     With ``print_orientation=True`` the flat outer face sits at Z = 0 and the gusset rises from
     it, as a lid prints. Otherwise that face is at Z = ``top_thickness`` and the gusset hangs down.
@@ -347,7 +347,7 @@ def create_pull_tab(
     return result
 
 
-def preview_pull_tab(params: PullTabParams) -> Part:
+def reference(params: PullTabParams) -> Part:
     """Show the piece of lid rim the tab attaches to."""
     rim = _example_rim(params, DEFAULT_TOP_THICKNESS, 0.0).moved(_example_location(params))
     rim.label = "Reference Rim"

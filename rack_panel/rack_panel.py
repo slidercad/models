@@ -15,7 +15,7 @@ from slidercad import group, param, register_libraries
 
 register_libraries(__file__)
 
-from components.rack_rails import RackRailsParams, create_rack_rails
+from components.rack_rails import RackRailsParams, create as create_rack_rails
 from specs.equipment_rack import EquipmentRackParams
 
 MODEL_NAME: str = "Rack Panel"
@@ -227,7 +227,7 @@ def _layout(params: RackPanelParams) -> _Layout:
     )
 
 
-def create_rack_panel(params: RackPanelParams) -> Part:
+def create(params: RackPanelParams) -> Part:
     """Build the rack panel."""
     lay = _layout(params)
     core = params.core
@@ -262,7 +262,7 @@ def create_rack_panel(params: RackPanelParams) -> Part:
     return panel.part
 
 
-def preview_rack_panel(params: RackPanelParams) -> Part:
+def reference(params: RackPanelParams) -> Part:
     """Show the rack's front rails behind the panel, as reference geometry only."""
     rails = create_rack_rails(RackRailsParams(rack=params.rack, units=params.core.units))
     # The panel sits on Z = 0, half the height clearance above the bottom of its lowest unit.

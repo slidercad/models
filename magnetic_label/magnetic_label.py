@@ -542,7 +542,7 @@ def build_magnetic_label(params: MagneticLabelParams) -> GeneratedLabel:
     )
 
 
-def create_magnetic_label(params: MagneticLabelParams) -> Compound | Part | Solid:
+def create(params: MagneticLabelParams) -> Compound | Part | Solid:
     """Build the magnetic label; flush letters come out as a second body."""
     label = build_magnetic_label(params)
     if label.text_part is not None:
@@ -550,7 +550,7 @@ def create_magnetic_label(params: MagneticLabelParams) -> Compound | Part | Soli
     return label.base_part
 
 
-def preview_magnetic_label(params: MagneticLabelParams) -> Compound | None:
+def reference(params: MagneticLabelParams) -> Compound | None:
     """Show the magnets seated in their pockets, as reference geometry only."""
     width, height, _ = calculate_dimensions(params)
     coords = calculate_magnet_positions(width, height, params)
