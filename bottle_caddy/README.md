@@ -15,6 +15,8 @@ Holds round bottles upright on the bench or in a Gridfinity drawer. It was desig
 
 Measure the widest part of the bottle that goes into the well and enter it as **Diameter**. Before printing the whole caddy, turn on **Test Fit** to print one short collar and try it on a bottle. If it is tight, raise **Diametral Fit Clearance**.
 
+While **Test Fit** is on, only the settings that shape the collar are shown.
+
 ## Assembly
 
 To make a carrying case:
@@ -24,6 +26,17 @@ To make a carrying case:
 3. Print the caddy twice.
 4. Push in the magnets, following the **Polarity Style** below. Check each one before you press it in.
 5. Fill one half with bottles and lower the other onto it.
+
+## Slider Limits
+
+Sliders stop where the part stops changing, so a limit can move when you change another setting:
+
+- **Top Lead-In Chamfer** always leaves a rim on the walls and dividers. Thicken both for a wider bevel.
+- **Bottom Chamfer** depends on the outer wall and the floor.
+- **Outer Corner Radius** stops before it cuts into the wall around the corner bottles.
+- **Window Width Ratio**, **Window Depth Ratio** and **Drain Hole Ratio** have shorter ranges on narrow bottles or low walls. A wide, shallow window gets a flat bottom with rounded corners instead of a half circle.
+
+A Gridfinity base grows in whole 42 mm units, so small changes to the walls or dividers may not change its outside size.
 
 ## Parameters
 
