@@ -455,22 +455,14 @@ def _standalone_transform(params: TSlotQuarterTurnLugParams) -> Location:
     return Pos(0, 0, neck_w / 2.0) * Rot(90, 0, 0)
 
 
-def create_lug_body(params: TSlotQuarterTurnLugParams, *, overlap: float = 1.5) -> Part:
-    """Build the lug without a dovetail, for a host that has it built in.
-
-    The host's mounting face is at X=0 with the head along -X, and the neck reaches ``overlap``
-    into the host so that they join as one solid. The wings run along Z, so to print without
-    supports the host must lie on its -Y side, flush with the lug's.
-    """
+def _head_section_depths(
+    params: TSlotQuarterTurnLugParams,
+) -> tuple[float, float, float, float, float, float, list[float]]:
+    """Compute head-section sampling depths shared by ``create_lug_body`` and ``lug_min_z``."""
     profile = params.profile
-    neck_w = _neck_width(params, profile)
-    half_w = neck_w / 2.0
     neck_len = _neck_length(params, profile)
     back_depth = neck_len + _head_thickness(params, profile)
 
-    # Axial wedge cam on the lip-facing front of the wings: recessed on the leading edge for
-    # effortless entry, ramping proud toward the stop edge so turning to 90° pulls the host tight
-    # and self-locks by friction.
     max_cam = min(params.cam_ramp, _max_cam_ramp(params, profile))
     cam_rise = max_cam * 0.5 if max_cam > 0.04 else 0.0
     cam_entry = max_cam * 0.5 if max_cam > 0.04 else 0.0
@@ -483,7 +475,6 @@ def create_lug_body(params: TSlotQuarterTurnLugParams, *, overlap: float = 1.5) 
     t_floor = g.r_floor * math.tan(g.turn_floor / 2.0) if g.r_floor > 0.15 else 0.0
     d_tan_floor = g.depth - t_floor * math.sin(g.turn_floor)
 
-    # Sample exact cavity transitions and concave fillet arcs so ruled chords stay inside the slot.
     cand: list[float] = []
     if cam_rise > 0.0:
         cand.append(neck_len)
@@ -507,8 +498,6 @@ def create_lug_body(params: TSlotQuarterTurnLugParams, *, overlap: float = 1.5) 
                 cand.append(d_tan_floor + arc_span * (i / steps))
     cand.sort()
 
-    # The back lead-in is a final ruled section inset on every side rather than a
-    # chamfer operation, which fails on the short ramps beside the stop shoulders.
     lead_in = min(params.lead_in_chamfer, _max_lead_in_chamfer(params, profile))
     body_end = back_depth - lead_in if lead_in > 0.05 else back_depth
 
@@ -517,6 +506,44 @@ def create_lug_body(params: TSlotQuarterTurnLugParams, *, overlap: float = 1.5) 
         if depths[-1] + 0.25 < d < body_end - 0.25:
             depths.append(d)
     depths.append(body_end)
+    return neck_len, back_depth, cam_rise, d_front, d_entry, lead_in, depths
+
+
+def lug_min_z(params: TSlotQuarterTurnLugParams, dovetail: DovetailSpec | None = None) -> float:
+    """Lowest Z coordinate of the canonical lug (and optional dovetail tenon) around Z = 0."""
+    profile = params.profile
+    neck_w = _neck_width(params, profile)
+    neck_len, _, _, _, _, _, depths = _head_section_depths(params)
+    g = compute_slot_geometry(profile)
+    max_z = neck_w / 2.0
+    for d in depths:
+        cav_w = cavity_width_at_depth(profile, max(d, neck_len), geom=g)
+        sec_w = min(neck_w, max(1.5, cav_w - 2.0 * max(0.0, params.stop_clearance) - 0.15))
+        r_sweep = max(sec_w / 2.0 + 0.05, cav_w / 2.0 - params.cavity_clearance)
+        v_stop = max(r_sweep, cav_w / 2.0 - params.stop_clearance) if params.rotation_stop else r_sweep
+        max_z = max(max_z, v_stop)
+    min_z = -max_z
+    if dovetail is not None:
+        if dovetail.slide_axis == "Z":
+            min_z = min(min_z, dovetail.z_bottom)
+        else:
+            min_z = min(min_z, -(dovetail.neck_w / 2.0 + dovetail.flare))
+    return min_z
+
+
+def create_lug_body(params: TSlotQuarterTurnLugParams, *, overlap: float = 1.5) -> Part:
+    """Build the lug without a dovetail, for a host that has it built in.
+
+    The host's mounting face is at X=0 with the head along -X, and the neck reaches ``overlap``
+    into the host so that they join as one solid. The wings run along Z, so to print without
+    supports the host must lie on its -Y side, flush with the lug's.
+    """
+    profile = params.profile
+    neck_w = _neck_width(params, profile)
+    half_w = neck_w / 2.0
+    neck_len, back_depth, cam_rise, d_front, d_entry, lead_in, depths = _head_section_depths(params)
+    body_end = depths[-1]
+    g = compute_slot_geometry(profile)
 
     def section(depth: float, *, inset: float = 0.0, cavity_width_override: float | None = None):
         cav_w = (

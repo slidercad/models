@@ -277,6 +277,13 @@ def _tslot_bolt_compatible(screw: MachineScrewParams, p: Any) -> str | None:
     return head_style_compatible(screw, p.fastener.head_style)
 
 
+def _max_head_depth(p: Any) -> float:
+    limit = getattr(p, "max_fastener_head_depth", None)
+    if callable(limit):
+        return max(0.5, min(20.0, _floor_step(limit(), 0.1)))
+    return 20.0
+
+
 @dataclass
 class TSlotFastenerParams:
     """T-slot bolt size (Auto follows the profile), head style, and optional slot elongation."""
@@ -300,7 +307,7 @@ class TSlotFastenerParams:
         description="How deep the bolt head sits; Auto sinks it flush",
         unit="mm",
         min=0.5,
-        max=20.0,
+        max=_max_head_depth,
         step=0.1,
         when={"head_style": ["counterbore", "flanged_button"]},
     )
