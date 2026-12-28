@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from typing import ClassVar
 
 from build123d import *
 from slidercad import param
@@ -14,20 +15,47 @@ from slidercad import param
 __role__ = "component"
 
 
+_HOLE_WALL = 1.8  # plastic left around the hanging hole
+_MIN_HOLE = 2.0
+
+
+def floor_step(value: float, step: float) -> float:
+    """``value`` rounded down to a multiple of ``step``, for a slider limit."""
+    return round(math.floor(value / step + 1e-9) * step, 6)
+
+
+@dataclass(frozen=True)
+class TabRim:
+    """The round lid a tab is on, which limits its sliders."""
+
+    radius: float
+    gusset_room: float  # how far a gusset can reach down inside the skirt
+
+
 @dataclass
 class PullTabParams:
     """Tab for pulling the lid off."""
 
+    # A model with a tab on a round lid sets this on its own copy. Not a parameter, so it is never shown or saved.
+    rim: ClassVar[TabRim | None] = None
+
     length: float = param(
         6.0, description="How far the tab sticks out from the lid", unit="mm", min=3.0, max=25.0, step=0.5
     )
-    width: float = param(16.0, description="How wide the tab is", unit="mm", min=8.0, max=50.0, step=1.0)
+    width: float = param(
+        16.0,
+        description="How wide the tab is",
+        unit="mm",
+        min=8.0,
+        max=lambda p: _max_width(p.rim and p.rim.radius),
+        step=1.0,
+    )
     root_fillet: float = param(
         4.0,
         description="Curve where the tab's sides meet the lid (0 = straight)",
         unit="mm",
         min=0.0,
-        max=15.0,
+        max=lambda p: _root_fillet_limit(p),
         step=0.5,
     )
     gusset_depth: float = param(
@@ -35,20 +63,61 @@ class PullTabParams:
         description="How far the support under the tab reaches down; deeper is stronger",
         unit="mm",
         min=0.0,
-        max=8.0,
+        max=lambda p: _gusset_depth_limit(p),
         step=0.5,
     )
     grip_ribs: bool = param(True, description="Cut grip grooves into the tab")
-    hanging_hole: bool = param(False, description="Cut a hole for hanging the lid on a peg")
+    hanging_hole: bool = param(
+        False, description="Cut a hole for hanging the lid on a peg", when=lambda p: _max_hole_diameter(p) >= _MIN_HOLE
+    )
     hole_diameter: float = param(
         3.5,
         description="Make it a little larger than the peg",
         unit="mm",
-        min=2.0,
-        max=10.0,
+        min=_MIN_HOLE,
+        max=lambda p: max(_MIN_HOLE, _max_hole_diameter(p)),
         step=0.5,
-        when={"hanging_hole": True},
+        when=lambda p: p.hanging_hole and _max_hole_diameter(p) >= _MIN_HOLE,
     )
+
+
+def _max_width(rim_radius: float | None) -> float:
+    """The widest tab whose sides still meet a round lid well clear of its widest point."""
+    return 50.0 if rim_radius is None else min(50.0, floor_step(rim_radius * 1.7, 1.0))
+
+
+def _tip_radius(length: float, width: float) -> float:
+    return min(3.5, width / 2.0 * 0.85, max(0.5, length * 0.45))
+
+
+def _max_root_fillet(length: float, width: float, rim_radius: float | None) -> float:
+    """The largest root fillet that ends before the rounding of the tip starts."""
+    straight = length - _tip_radius(length, width)
+    if rim_radius is None:
+        return max(0.0, straight - 0.2)
+    # The fillet is tangent to the rim, so its center is rim_radius + fillet from the middle of the lid.
+    half_w = width / 2.0
+    x_max = rim_radius + straight - 0.1
+    return max(0.0, (x_max**2 - rim_radius**2 + half_w**2) / (2.0 * (rim_radius - half_w)))
+
+
+def _root_fillet_limit(params: PullTabParams) -> float:
+    if params.rim is None:
+        # The straight example rim holds less than a round lid. Offer at least the default that suits a lid.
+        fits = max(4.0, _max_root_fillet(params.length, params.width, None))
+    else:
+        width = min(params.width, _max_width(params.rim.radius))
+        fits = _max_root_fillet(params.length, width, params.rim.radius)
+    return min(15.0, floor_step(fits, 0.5))
+
+
+def _gusset_depth_limit(params: PullTabParams) -> float:
+    return 8.0 if params.rim is None else max(0.0, min(8.0, floor_step(params.rim.gusset_room, 0.5)))
+
+
+def _max_hole_diameter(params: PullTabParams) -> float:
+    """The largest hanging hole that leaves a wall around it and stays off the lid."""
+    return min(10.0, floor_step(min(params.length - _HOLE_WALL - 0.1, params.width - 2.0 * _HOLE_WALL), 0.5))
 
 
 def _flared_tab_sketch(
@@ -78,41 +147,27 @@ def _flared_tab_sketch(
     # Internal boolean overlap inside the lid wall/deck (not user-visible)
     internal_overlap = min(4.0, max(1.5, x_attach * 0.2))
     x_back = max(0.0, x_attach - internal_overlap)
-    tip_r = min(3.5, half_w * 0.85, max(0.5, length * 0.45))
+    tip_r = _tip_radius(length, width)
 
-    use_flare = False
-    if root_fillet > 0.15:
+    r_f = min(root_fillet, _max_root_fillet(length, width, rim_radius))
+    use_flare = r_f > 0.15
+    if use_flare:
+        r_f_eff = r_f + b
+        half_w_eff = half_w - b
+        y_c = half_w + r_f
         if rim_radius is not None:
-            r_rim = rim_radius
-            r_f = root_fillet
-            y_c = half_w + r_f
-            if half_w < r_rim - 0.5:
-                x_c = math.sqrt((r_rim + r_f) ** 2 - y_c**2)
-                if x_c < x_tip - tip_r - 0.1:
-                    r_rim_eff = r_rim - b
-                    r_f_eff = r_f + b
-                    half_w_eff = half_w - b
-                    tx = x_c * r_rim_eff / (r_rim_eff + r_f_eff)
-                    ty = y_c * r_rim_eff / (r_rim_eff + r_f_eff)
-                    a1 = math.atan2(ty - y_c, tx - x_c)
-                    a2 = -math.pi / 2.0
-                    a_mid = (a1 + a2) / 2.0
-                    mx = x_c + r_f_eff * math.cos(a_mid)
-                    my = y_c + r_f_eff * math.sin(a_mid)
-                    x_side_start = x_c
-                    use_flare = True
+            r_rim_eff = rim_radius - b
+            x_side_start = math.sqrt((rim_radius + r_f) ** 2 - y_c**2)
+            tx = x_side_start * r_rim_eff / (r_rim_eff + r_f_eff)
+            ty = y_c * r_rim_eff / (r_rim_eff + r_f_eff)
+            a_mid = (math.atan2(ty - y_c, tx - x_side_start) - math.pi / 2.0) / 2.0
         else:
-            r_f = min(root_fillet, max(0.0, length - tip_r - 0.2))
-            if r_f > 0.15:
-                r_f_eff = r_f + b
-                half_w_eff = half_w - b
-                tx = x_attach - b
-                ty = half_w + r_f
-                x_side_start = x_attach + r_f
-                if x_side_start < x_tip - tip_r - 0.1:
-                    mx = x_side_start - r_f_eff * math.cos(math.pi / 4.0)
-                    my = (half_w + r_f) - r_f_eff * math.sin(math.pi / 4.0)
-                    use_flare = True
+            x_side_start = x_attach + r_f
+            tx = x_attach - b
+            ty = y_c
+            a_mid = -math.pi * 0.75
+        mx = x_side_start + r_f_eff * math.cos(a_mid)
+        my = y_c + r_f_eff * math.sin(a_mid)
 
     with BuildSketch(Plane.XY) as sk:
         if not use_flare:
@@ -155,7 +210,8 @@ def pull_tab_angular_clearance(tab: PullTabParams | None, r_outer: float, margin
     """Return half-angle (degrees) around +X occupied by the tab including its root flare."""
     if tab is None:
         return 0.0
-    half_span = tab.width / 2.0 + tab.root_fillet + margin
+    width = min(tab.width, _max_width(r_outer))
+    half_span = width / 2.0 + min(tab.root_fillet, _max_root_fillet(tab.length, width, r_outer)) + margin
     return math.degrees(math.atan2(half_span, max(1.0, r_outer)))
 
 
@@ -208,6 +264,7 @@ def create(
     it, as a lid prints. Otherwise that face is at Z = ``top_thickness`` and the gusset hangs down.
     """
     standalone = x_attach is None
+    params = replace(params, width=min(params.width, _max_width(rim_radius)))
     eff_x_attach = EXAMPLE_X_ATTACH if x_attach is None else x_attach
 
     stub_width, stub_height = _rim_size(params, top_thickness)
@@ -220,12 +277,9 @@ def create(
                 Box(5.0, stub_width + 4.0, stub_height + 2.0)
         eff_trim_solid = trim_part.part
 
-    gusset_cap = (
-        (stub_height - top_thickness)
-        if standalone and max_gusset_depth is None
-        else (params.gusset_depth if max_gusset_depth is None else max_gusset_depth)
-    )
-    eff_gusset_depth = min(params.gusset_depth, max(0.0, gusset_cap))
+    eff_gusset_depth = params.gusset_depth
+    if max_gusset_depth is not None:
+        eff_gusset_depth = min(eff_gusset_depth, max(0.0, max_gusset_depth))
     eff_bevel = min(max(0.0, outer_bevel), top_thickness * 0.85, params.width * 0.35, params.length * 0.4)
 
     with BuildPart(mode=Mode.PRIVATE) as tab_part:
@@ -309,22 +363,21 @@ def create(
                 insert(gusset_solid, mode=Mode.ADD)
 
         # Hanging through-hole (strictly outside x_attach)
-        if params.hanging_hole:
-            hole_x = eff_x_attach + params.length - (params.hole_diameter / 2.0 + 1.8)
-            if hole_x > eff_x_attach + params.hole_diameter / 2.0:
-                z_lo = -0.5 if print_orientation else (-eff_gusset_depth - 0.5)
-                cut_h = top_thickness + eff_gusset_depth + 1.5
-                with BuildSketch(Plane.XY.offset(z_lo)):
-                    with Locations((hole_x, 0.0)):
-                        Circle(radius=params.hole_diameter / 2.0)
-                extrude(amount=cut_h, mode=Mode.SUBTRACT)
+        hole_d = min(params.hole_diameter, _max_hole_diameter(params))
+        if params.hanging_hole and hole_d >= _MIN_HOLE:
+            z_lo = -0.5 if print_orientation else (-eff_gusset_depth - 0.5)
+            with BuildSketch(Plane.XY.offset(z_lo)):
+                with Locations((eff_x_attach + params.length - (hole_d / 2.0 + _HOLE_WALL), 0.0)):
+                    Circle(radius=hole_d / 2.0)
+            extrude(amount=top_thickness + eff_gusset_depth + 1.5, mode=Mode.SUBTRACT)
 
         # Recessed non-slip traction grooves (strictly outside x_attach)
         if params.grip_ribs:
             rib_depth = min(0.55, top_thickness * 0.35)
             rib_span = max(3.0, params.width - 6.0)
+            first_rib = min(1.8, params.length - 1.6)  # closer to the lid on the shortest tabs, which hold one
             for i in range(3):
-                rib_x = eff_x_attach + 1.8 + i * 2.1
+                rib_x = eff_x_attach + first_rib + i * 2.1
                 if rib_x + 0.7 < (eff_x_attach + params.length - 0.8):
                     if print_orientation:
                         with BuildSketch(Plane.XY.offset(-0.1)):
