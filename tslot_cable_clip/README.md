@@ -4,7 +4,7 @@ Routes and secures cables along a T-slot extrusion with an open C-clip, a 4-way 
 
 ## Uses
 
-- **Quick cable routing**: the **c_clip** snaps cables in and out without tools, with 1 to 3 side-by-side channels.
+- **Quick cable routing**: the **c_clip** snaps cables in and out without tools, with 1 to 6 side-by-side channels.
 - **Heavy bundles**: the **zip_tie** saddle has channels in both directions so a zip tie can hold cables running along or across the extrusion.
 - **Hidden wiring and dust seal**: the **slot_cover** snaps over the slot opening while leaving room inside the cavity for wires underneath.
 
@@ -24,4 +24,6 @@ C-clips and zip-tie saddles print on their side so layer lines follow the flexin
 
 ## Notes
 
-Dimensions are nominal from the profile spec and have not yet been test-printed on every extrusion series.
+- Dimensions are nominal from the profile spec and have not yet been test-printed on every extrusion series.
+- Some limits follow other settings: **Clip Width Along Slot** starts at what the lug or zip tie needs, and **Lip Overlap Per Side** goes up to nearly the full profile width.
+- Several large cable channels side by side can be wider than the print bed, so check the size first.
