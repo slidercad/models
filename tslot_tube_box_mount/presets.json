@@ -17,7 +17,8 @@
           "mount_type": "bolted"
         },
         "clamp": {
-          "retention": "bolted"
+          "retention": "bolted",
+          "clamp_width": 26.0
         }
       }
     },
@@ -45,7 +46,7 @@
           "retention": "bolted",
           "brick_width": 50.0,
           "brick_depth": 30.0,
-          "clamp_width": 22.0
+          "clamp_width": 24.0
         }
       }
     },
