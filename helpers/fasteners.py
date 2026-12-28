@@ -150,7 +150,7 @@ class FastenerParams:
         label="Counterbore Depth",
         description="How deep the bolt head sits; Auto sinks it flush",
         unit="mm",
-        min=1.0,
+        min=0.5,
         max=20.0,
         step=0.1,
         when={"head_style": ["counterbore", "flanged_button"]},
@@ -334,14 +334,23 @@ def create_internal_thread_features(
     Subtract ``bore_cutter`` (major-diameter cylinder + top/bottom lead-in chamfers)
     from the host solid, then union ``thread_ridge`` (inward-pointing helical thread
     coil overlapping into the bore wall) for reliable single-solid OCCT booleans.
+    Raises ``ValueError`` for a thread that cannot exist, such as a pitch too coarse for its diameter.
     """
-    eff_major = max(2.0, major_diameter + max(0.0, clearance))
-    safe_pitch = max(0.4, pitch)
-    height = max(safe_pitch * 3.0, z_top - z_bottom)
-    h_tri = safe_pitch * math.sqrt(3.0) / 2.0
-    minor_r = max(0.6, eff_major / 2.0 - 5.0 * h_tri / 8.0)
+    if pitch <= 0.0:
+        raise ValueError(f"Thread pitch must be positive (got {pitch:g} mm)")
+    eff_major = major_diameter + max(0.0, clearance)
+    if eff_major <= 0.0:
+        raise ValueError(f"Thread major diameter must be positive (got {major_diameter:g} mm)")
     major_r = eff_major / 2.0
-    lead = min(safe_pitch * 0.9, 1.0, height * 0.2)
+    h_tri = pitch * math.sqrt(3.0) / 2.0
+    minor_r = major_r - 5.0 * h_tri / 8.0
+    if minor_r <= 0.1:
+        raise ValueError(f"Thread pitch ({pitch:g} mm) is too coarse for a {major_diameter:g} mm diameter")
+    height = max(pitch * 3.0, z_top - z_bottom)
+    # Both shrink on threads under 2 mm, where the full size would swamp the thread.
+    eps = min(0.25, major_r * 0.4)
+    lead_r = min(0.4, major_r * 0.5)
+    lead = min(pitch * 0.9, 1.0, height * 0.2)
 
     with BuildPart() as bore:
         with Locations((0, 0, z_bottom - 0.5)):
@@ -350,27 +359,26 @@ def create_internal_thread_features(
             with Locations((0, 0, z_top - lead)):
                 Cone(
                     bottom_radius=major_r,
-                    top_radius=major_r + 0.4,
+                    top_radius=major_r + lead_r,
                     height=lead + 0.25,
                     align=(Align.CENTER, Align.CENTER, Align.MIN),
                 )
             with Locations((0, 0, z_bottom - 0.25)):
                 Cone(
-                    bottom_radius=major_r + 0.4,
+                    bottom_radius=major_r + lead_r,
                     top_radius=major_r,
                     height=lead + 0.25,
                     align=(Align.CENTER, Align.CENTER, Align.MIN),
                 )
 
-    eps = 0.25
-    hw_crest = 0.125 * safe_pitch
-    hw_root = 0.42 * safe_pitch
+    hw_crest = 0.125 * pitch
+    hw_root = 0.42 * pitch
     z_start = z_bottom + lead + hw_root
     z_end = z_top - lead - hw_root
-    thread_h = max(safe_pitch, z_end - z_start)
+    thread_h = max(pitch, z_end - z_start)
 
-    helix = Edge.make_helix(pitch=safe_pitch, height=thread_h, radius=major_r, center=(0, 0, z_start))
-    z_axis_edge = Edge.make_line((0, 0, z_start - safe_pitch), (0, 0, z_start + thread_h + safe_pitch))
+    helix = Edge.make_helix(pitch=pitch, height=thread_h, radius=major_r, center=(0, 0, z_start))
+    z_axis_edge = Edge.make_line((0, 0, z_start - pitch), (0, 0, z_start + thread_h + pitch))
     # Profile normal points along +Y (matching helix start tangent) for valid outward solid orientation.
     profile_face = Face(
         Wire.make_polygon(
