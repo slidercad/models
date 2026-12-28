@@ -5,8 +5,8 @@ from __future__ import annotations
 __role__ = "helper"
 
 import math
-from dataclasses import dataclass
-from typing import Any
+from dataclasses import dataclass, fields, is_dataclass
+from typing import Any, TypeVar
 
 from build123d import Align, Axis, Box, BuildPart, Locations, Part, chamfer
 from slidercad import group, param
@@ -14,6 +14,23 @@ from slidercad import group, param
 from helpers.fasteners import BOLT_TO_SCREW_PRESET, HeadStyle, head_style_compatible
 from specs.machine_screw import MachineScrewParams
 from specs.tslot_profile import TSlotProfileParams
+
+T = TypeVar("T")
+
+
+def _floor_step(value: float, step: float) -> float:
+    """``value`` rounded down to a multiple of ``step``, for a slider limit."""
+    return round(math.floor(value / step + 1e-9) * step, 6)
+
+
+def _find_group(p: Any, cls: type[T], attr: str) -> T | None:
+    """The ``cls`` group of the params ``p``: the one named ``attr``, else the first of that type."""
+    named = getattr(p, attr, None)
+    if isinstance(named, cls):
+        return named
+    if not is_dataclass(p):
+        return None
+    return next((group for f in fields(p) if isinstance(group := getattr(p, f.name), cls)), None)
 
 
 @dataclass(frozen=True)
@@ -282,7 +299,7 @@ class TSlotFastenerParams:
         label="Counterbore Depth",
         description="How deep the bolt head sits; Auto sinks it flush",
         unit="mm",
-        min=1.0,
+        min=0.5,
         max=20.0,
         step=0.1,
         when={"head_style": ["counterbore", "flanged_button"]},
@@ -296,6 +313,28 @@ class TSlotFastenerParams:
         max=20.0,
         step=0.5,
     )
+
+
+def _tab_width(tabs: AlignmentTabParams, profile: TSlotProfileParams) -> float:
+    return max(1.5, profile.slot_opening - 2.0 * tabs.clearance)
+
+
+def _deepest_tab(profile: TSlotProfileParams) -> float:
+    return max(0.8, profile.slot_depth - 0.5)
+
+
+def _max_tab_depth(p: Any) -> float:
+    profile = _find_group(p, TSlotProfileParams, "profile")
+    return 6.0 if profile is None else max(0.8, _floor_step(_deepest_tab(profile), 0.1))
+
+
+def _max_tab_chamfer(p: Any) -> float:
+    profile = _find_group(p, TSlotProfileParams, "profile")
+    tabs = _find_group(p, AlignmentTabParams, "tabs")
+    if profile is None or tabs is None:
+        return 2.0
+    tab_depth = min(tabs.depth, _deepest_tab(profile))
+    return max(0.0, _floor_step(min(tab_depth * 0.4, _tab_width(tabs, profile) * 0.3), 0.1))
 
 
 @dataclass
@@ -313,7 +352,7 @@ class AlignmentTabParams:
         description="How far the tabs reach into the slot",
         unit="mm",
         min=0.8,
-        max=6.0,
+        max=_max_tab_depth,
         step=0.1,
         when={"enabled": True},
     )
@@ -333,7 +372,7 @@ class AlignmentTabParams:
         description="Bevel on the tabs that helps them seat",
         unit="mm",
         min=0.0,
-        max=2.0,
+        max=_max_tab_chamfer,
         step=0.1,
         when={"enabled": True},
     )
@@ -343,8 +382,8 @@ def create_alignment_tab(
     params: AlignmentTabParams, profile: TSlotProfileParams, *, length: float, overlap: float = 0.5
 ) -> Part:
     """Create an anti-rotation tab along X, protruding along -Z with +overlap into host."""
-    tab_width = max(1.5, profile.slot_opening - 2.0 * params.clearance)
-    tab_depth = min(params.depth, max(0.8, profile.slot_depth - 0.5))
+    tab_width = _tab_width(params, profile)
+    tab_depth = min(params.depth, _deepest_tab(profile))
     safe_length = max(2.0, length)
     total_h = tab_depth + overlap
 
