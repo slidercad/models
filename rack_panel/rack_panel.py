@@ -1,7 +1,7 @@
 """Blank or vented front panel for a 19-inch or 10-inch rack.
 
 It is built standing on its bottom edge: X runs across it, Z runs up and the ribs stand behind
-it along +Y. Lay it on its front face to print.
+it along +Y. The 3D print layout lays it on its front face.
 """
 
 from __future__ import annotations
@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from build123d import *
-from slidercad import group, param, register_libraries
+from slidercad import export_layout, group, param, register_libraries
 
 register_libraries(__file__)
 
@@ -25,7 +25,7 @@ MODEL_NAME: str = "Rack Panel"
 class CoreParams:
     """Size of the panel."""
 
-    units: int = param(1, label="Rack Units", description="Panel height in rack units", unit="U", min=1, max=6, step=1)
+    units: int = param(1, label="Rack Units", description="Panel height in rack units", unit="U", min=1, max=8, step=1)
     thickness: float = param(3.0, description="Thickness of the front plate", unit="mm", min=2.0, max=8.0, step=0.2)
     height_clearance: float = param(
         0.8,
@@ -50,14 +50,19 @@ class MountingParams:
         description="outer: the top and bottom rail hole of every unit. all: every rail hole",
     )
     clearance: float = param(
-        0.5, description="How much taller each slot is than the rack screw", unit="mm", min=0.0, max=2.0, step=0.1
+        0.5,
+        description="How much taller each slot is than the rack screw",
+        unit="mm",
+        min=0.0,
+        max=lambda p: _max_slot_growth(p, p.mounting.travel, 2.0, 0.1),
+        step=0.1,
     )
     travel: float = param(
         3.0,
         description="Extra slot length across the ear, for rails that are not exactly the standard distance apart",
         unit="mm",
         min=0.0,
-        max=8.0,
+        max=lambda p: _max_slot_growth(p, p.mounting.clearance, 8.0, 0.5),
         step=0.5,
     )
 
@@ -72,7 +77,7 @@ class StiffenerParams:
         description="How far the ribs stand off the back",
         unit="mm",
         min=2.0,
-        max=30.0,
+        max=40.0,
         step=0.5,
         when={"enabled": True},
     )
@@ -151,6 +156,17 @@ class _Layout:
     vent_height: float
 
 
+def _max_slot_length(rack: EquipmentRackParams) -> float:
+    """The longest slot that leaves 1 mm of ear outside it and stays in front of the rail."""
+    return min(rack.panel_width - rack.hole_spacing - 2.0, rack.hole_spacing - rack.rail_opening)
+
+
+def _max_slot_growth(p: RackPanelParams, other: float, cap: float, step: float) -> float:
+    """How much Travel or Clearance, given the other one, can add before the slot is too long."""
+    room = _max_slot_length(p.rack) - p.rack.screw_diameter - other
+    return max(0.0, min(cap, round(math.floor(room / step + 1e-6) * step, 6)))
+
+
 def _vent_room(params: RackPanelParams) -> tuple[float, float]:
     """Half width and height that the ribs and rails leave for the vents and their margin."""
     ribs = params.stiffeners
@@ -216,7 +232,7 @@ def _layout(params: RackPanelParams) -> _Layout:
     return _Layout(
         width=rack.panel_width,
         height=height,
-        corner_radius=max(0.0, min(core.corner_radius, height / 2.0 - 0.1)),
+        corner_radius=core.corner_radius,
         slot_sites=slot_sites,
         slot_length=slot_length,
         slot_height=slot_height,
@@ -260,6 +276,12 @@ def create(params: RackPanelParams) -> Part:
 
     assert panel.part is not None, "Failed to build rack panel"
     return panel.part
+
+
+@export_layout("3D print")
+def print_flat(panel: Part) -> Part:
+    """The panel on its front face, with the ribs pointing up."""
+    return Rot(X=90) * panel
 
 
 def reference(params: RackPanelParams) -> Part:

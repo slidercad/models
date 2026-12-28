@@ -16,13 +16,17 @@ from specs.equipment_rack import EquipmentRackParams
 
 MODEL_NAME: str = "Rack Bracket"
 
+# Least plastic left between a side hole and the opening, and between a rack slot and the ear's edge.
+_HOLE_WALL = 1.0
+_SLOT_WALL = 2.0
+
 
 @dataclass
 class CoreParams:
     """Size of the bracket."""
 
     u_count: int = param(
-        2, label="Rack Units", description="Bracket height in rack units", unit="U", min=1, max=6, step=1
+        2, label="Rack Units", description="Bracket height in rack units", unit="U", min=1, max=8, step=1
     )
     height_margin: float = param(
         1.2,
@@ -33,10 +37,15 @@ class CoreParams:
         step=0.1,
     )
     bracket_length: float = param(
-        150.0, description="How far the side plate reaches back into the rack", unit="mm", min=40.0, max=300.0, step=5.0
+        150.0, description="How far the side plate reaches back into the rack", unit="mm", min=40.0, max=350.0, step=5.0
     )
     front_flange_width: float = param(
-        20.0, description="Width of the ear that bolts to the rail", unit="mm", min=15.0, max=40.0, step=1.0
+        20.0,
+        description="Width of the ear that bolts to the rail",
+        unit="mm",
+        min=lambda p: _min_flange_width(p),
+        max=40.0,
+        step=1.0,
     )
     thickness: float = param(
         3.0, description="Thickness of the ear and the side plate", unit="mm", min=1.5, max=8.0, step=0.5
@@ -46,10 +55,10 @@ class CoreParams:
     )
     outer_corner_radius: float = param(
         1.5,
-        description="Rounds the outside edges of the ear and the rear end, up to the wall thickness",
+        description="Rounds the outside edges of the ear and the rear end; thicker walls allow more",
         unit="mm",
         min=0.0,
-        max=5.0,
+        max=lambda p: _max_corner_radius(p.core),
         step=0.5,
     )
 
@@ -66,6 +75,7 @@ class SideHolesParams:
         min=2.0,
         max=6.0,
         step=0.1,
+        when={"enabled": True},
     )
     spacing_x: float = param(
         25.0,
@@ -75,26 +85,34 @@ class SideHolesParams:
         min=10.0,
         max=60.0,
         step=1.0,
+        when={"enabled": True},
     )
     rear_offset: float = param(
         15.0,
         description="Distance from the rear end to the first column of holes",
         unit="mm",
         min=5.0,
-        max=40.0,
+        max=lambda p: max(5.0, min(40.0, _hole_run(p.core) - p.side_holes.min_front_clearance)),
         step=1.0,
+        when={"enabled": True},
     )
     min_front_clearance: float = param(
-        10.0, description="Space behind the ear that is kept free of holes", unit="mm", min=5.0, max=30.0, step=1.0
-    )
-    edge_offset: float = param(
-        9.7,
-        description="Distance from the top and bottom edges to the outer rows of holes",
+        10.0,
+        description="Space behind the ear that is kept free of holes",
         unit="mm",
         min=5.0,
-        max=20.0,
-        step=0.5,
-        when=lambda p: p.core.u_count > 1,
+        max=lambda p: max(5.0, min(60.0, _hole_run(p.core) - p.side_holes.rear_offset)),
+        step=1.0,
+        when={"enabled": True},
+    )
+    edge_offset: float | None = param(
+        None,
+        description="Distance from the top and bottom edges to the outer rows of holes (Auto = 9.7 mm, or 5 mm on 1U)",
+        unit="mm",
+        min=5.0,
+        max=lambda p: _max_edge_offset(p),
+        step=0.1,
+        when=lambda p: _has_edge_rows(p),
     )
     rows: list[float] | None = param(
         None,
@@ -102,6 +120,7 @@ class SideHolesParams:
         item_label="Row",
         unit="mm",
         step=0.5,
+        when={"enabled": True},
     )
 
 
@@ -123,8 +142,8 @@ class CutoutParams:
         label="Window Width",
         description="How wide the opening is (Auto = as wide as the side holes)",
         unit="mm",
-        min=10.0,
-        max=400.0,
+        min=lambda p: _min_window_width(p),
+        max=lambda p: _down(_band_width(p.core), 0.5),
         step=0.5,
         when={"style": ["hex", "window"]},
     )
@@ -133,18 +152,18 @@ class CutoutParams:
         label="Window X Offset",
         description="Moves the opening along the bracket; higher values move it toward the rear",
         unit="mm",
-        min=-150.0,
-        max=150.0,
+        min=lambda p: _up(_offset_range(p)[0], 0.5),
+        max=lambda p: _down(_offset_range(p)[1], 0.5),
         step=0.5,
-        when={"style": ["hex", "window"]},
+        when=lambda p: _can_slide(p),
     )
-    margin_z: float = param(
-        15.0,
+    margin_z: float | None = param(
+        None,
         label="Z Margin",
-        description="Solid band kept above and below the opening",
+        description="Solid band kept above and below the opening (Auto = 15 mm, or 8 mm on 1U, and clear of the holes)",
         unit="mm",
-        min=6.0,
-        max=30.0,
+        min=lambda p: _up(_min_margin_z(p), 0.5),
+        max=lambda p: _last_margin_z(p),
         step=0.5,
         when={"style": ["hex", "window"]},
     )
@@ -153,7 +172,7 @@ class CutoutParams:
         description="Rounds the corners of the opening",
         unit="mm",
         min=0.0,
-        max=10.0,
+        max=lambda p: _max_window_radius(*_window_size(p)),
         step=0.5,
         when={"style": ["hex", "window"]},
     )
@@ -168,7 +187,7 @@ class CutoutParams:
         description="Size of each hexagon, from its center to a corner",
         unit="mm",
         min=2.0,
-        max=12.0,
+        max=lambda p: _max_hex_radius(p),
         step=0.5,
         when={"style": "hex"},
     )
@@ -192,8 +211,8 @@ class CutoutParams:
         label="Hex Offset X",
         description="Moves the honeycomb sideways inside the opening",
         unit="mm",
-        min=-20.0,
-        max=20.0,
+        min=lambda p: -_max_hex_offset(p.cutout)[0],
+        max=lambda p: _max_hex_offset(p.cutout)[0],
         step=0.25,
         when={"style": "hex"},
     )
@@ -202,8 +221,8 @@ class CutoutParams:
         label="Hex Offset Z",
         description="Moves the honeycomb up or down inside the opening",
         unit="mm",
-        min=-20.0,
-        max=20.0,
+        min=lambda p: -_max_hex_offset(p.cutout)[1],
+        max=lambda p: _max_hex_offset(p.cutout)[1],
         step=0.25,
         when={"style": "hex"},
     )
@@ -228,7 +247,7 @@ class RackSlotsParams:
         description="A longer slot leaves more room to line the bracket up with the rail",
         unit="mm",
         min=lambda p: _min_slot_length(p),
-        max=15.0,
+        max=lambda p: _max_slot_length(p),
         step=0.5,
     )
     clearance: float = param(
@@ -239,8 +258,8 @@ class RackSlotsParams:
         label="Slot X Center",
         description="Distance from the outside of the side plate to the middle of the slot",
         unit="mm",
-        min=5.0,
-        max=25.0,
+        min=lambda p: _up(_slot_x_range(p)[0], 0.5),
+        max=lambda p: _down(_slot_x_range(p)[1], 0.5),
         step=0.5,
     )
     single_slot_1u: bool = param(
@@ -335,6 +354,11 @@ def _poly_area(poly: list[tuple[float, float]]) -> float:
     return abs(area) * 0.5
 
 
+def _hex_pitch(hex_radius: float, hex_wall_thickness: float) -> tuple[float, float]:
+    """Distance between neighboring hexagons in a row, and between rows."""
+    return math.sqrt(3) * hex_radius + hex_wall_thickness, 1.5 * hex_radius + hex_wall_thickness * math.sqrt(3) / 2.0
+
+
 def _build_hex_wires(
     window_center_x: float,
     window_center_z: float,
@@ -357,8 +381,7 @@ def _build_hex_wires(
     fraction of a whole hex's area.
     """
     flat_to_flat = math.sqrt(3) * hex_radius
-    pitch_x = flat_to_flat + hex_wall_thickness
-    pitch_z = 1.5 * hex_radius + hex_wall_thickness * (math.sqrt(3) / 2.0)
+    pitch_x, pitch_z = _hex_pitch(hex_radius, hex_wall_thickness)
 
     half_w = window_width / 2.0
     half_h = window_height / 2.0
@@ -447,9 +470,7 @@ def _snap_window_to_cells(
     staggered rows, an even one halves the rows through the centreline; both read the same,
     so either is taken and the width never falls by more than a single pitch.
     """
-    flat_to_flat = math.sqrt(3) * hex_radius
-    pitch_x = flat_to_flat + hex_wall_thickness
-    pitch_z = 1.5 * hex_radius + hex_wall_thickness * (math.sqrt(3) / 2.0)
+    pitch_x, pitch_z = _hex_pitch(hex_radius, hex_wall_thickness)
 
     pitches = math.floor(width / pitch_x + 1e-9)
     if pitches >= 1:
@@ -468,33 +489,224 @@ def _snap_window_to_cells(
     return width, height
 
 
-def _slot_height(rack: EquipmentRackParams, slots: RackSlotsParams) -> float:
+def _down(value: float, step: float) -> float:
+    """The last slider step at or below a limit."""
+    return round(math.floor(value / step + 1e-6) * step, 6)
+
+
+def _up(value: float, step: float) -> float:
+    """The first slider step at or above a limit."""
+    return -_down(-value, step)
+
+
+def _slot_height(p: RackBracketParams) -> float:
     """Height of each front slot: the rack screw plus its clearance."""
-    return rack.screw_diameter + slots.clearance
+    return p.rack.screw_diameter + p.rack_slots.clearance
+
+
+def _slot_length(p: RackBracketParams) -> float:
+    """Length of each front slot, which has to be longer than it is tall."""
+    return max(p.rack_slots.width, _slot_height(p) + 0.1)
 
 
 def _min_slot_length(p: RackBracketParams) -> float:
     """The first half millimetre longer than the slot is tall."""
-    return max(5.0, math.floor(_slot_height(p.rack, p.rack_slots) * 2.0 + 1.0) / 2.0)
+    return max(5.0, _down(_slot_height(p) + 0.5, 0.5))
+
+
+def _max_slot_length(p: RackBracketParams) -> float:
+    """The longest slot that stays between the side plate and the ear's edge without moving."""
+    x = p.rack_slots.x_center
+    room = min(x - p.core.thickness, p.core.front_flange_width - _SLOT_WALL - x)
+    return max(_min_slot_length(p), min(15.0, _down(2.0 * room, 0.5)))
+
+
+def _min_flange_width(p: RackBracketParams) -> float:
+    """The narrowest ear that holds a whole slot beside the side plate."""
+    return max(15.0, _up(p.core.thickness + _slot_length(p) + _SLOT_WALL, 1.0))
+
+
+def _slot_x_range(p: RackBracketParams) -> tuple[float, float]:
+    """Slot centers that keep the slot out of the side plate and inside the ear."""
+    half = _slot_length(p) / 2.0
+    lowest = p.core.thickness + half
+    return lowest, max(lowest, p.core.front_flange_width - _SLOT_WALL - half)
+
+
+def _hole_run(core: CoreParams) -> float:
+    """Length of side plate behind the ear."""
+    return core.bracket_length - core.thickness
 
 
 def _side_hole_columns(core: CoreParams, side: SideHolesParams) -> list[float]:
     """X positions of the side hole columns, walked forward from the rear-most column."""
     if not side.enabled or side.diameter <= 0:
         return []
-    rear_x = core.bracket_length - side.rear_offset
     min_x = core.thickness + side.min_front_clearance
     columns: list[float] = []
-    cur_x = rear_x
+    cur_x = core.bracket_length - side.rear_offset
     while cur_x >= min_x:
         columns.append(cur_x)
         cur_x -= side.spacing_x
     return columns
 
 
+def _has_edge_rows(p: RackBracketParams) -> bool:
+    """Whether the holes sit in rows along the top and bottom edges.
+
+    A solid 1U plate has one row through its middle instead, where an opening would be.
+    """
+    return p.side_holes.enabled and not p.side_holes.rows and (p.core.u_count > 1 or p.cutout.style != "none")
+
+
+def _edge_offset(p: RackBracketParams) -> float:
+    """Height of the bottom row of holes, and depth of the top one."""
+    if p.side_holes.edge_offset is not None:
+        return p.side_holes.edge_offset
+    return 9.7 if p.core.u_count > 1 else 5.0
+
+
+def _max_edge_offset(p: RackBracketParams) -> float:
+    """The furthest the rows can move in before they reach the opening."""
+    if p.cutout.style == "none":
+        return 20.0
+    margin = p.cutout.margin_z if p.cutout.margin_z is not None else _max_margin_z(p)
+    return max(5.0, min(20.0, _down(margin - _HOLE_WALL - p.side_holes.diameter / 2.0, 0.1)))
+
+
+def _min_margin_z(p: RackBracketParams) -> float:
+    """The thinnest band that keeps the opening clear of the rows of holes."""
+    if not _has_edge_rows(p):
+        return 6.0
+    return max(6.0, _edge_offset(p) + p.side_holes.diameter / 2.0 + _HOLE_WALL)
+
+
+def _max_margin_z(p: RackBracketParams) -> float:
+    """The widest band that leaves an opening, one whole hexagon tall for a honeycomb."""
+    height = 2.0 * p.cutout.hex_radius if p.cutout.style == "hex" else 5.0
+    return min(30.0, (p.total_height - height) / 2.0)
+
+
+def _wanted_margin_z(p: RackBracketParams) -> float:
+    """Solid band above and below the opening as set, with Auto worked out."""
+    if p.cutout.margin_z is not None:
+        return p.cutout.margin_z
+    return max(_min_margin_z(p), 15.0 if p.core.u_count > 1 else 8.0)
+
+
+def _margin_z(p: RackBracketParams) -> float:
+    """Solid band above and below the opening, kept between the holes and a whole hexagon."""
+    return max(_min_margin_z(p), min(_wanted_margin_z(p), _max_margin_z(p)))
+
+
+def _last_margin_z(p: RackBracketParams) -> float:
+    """The last margin that changes the opening, which loses whole rows when snapped to the honeycomb."""
+    cutout = p.cutout
+    most = _down(_max_margin_z(p), 0.5)
+    if cutout.style == "hex" and cutout.snap_to_cells:
+        height = p.total_height - 2.0 * most
+        snapped = _snap_window_to_cells(
+            0.0, height, cutout.hex_radius, cutout.hex_wall_thickness, cutout.hex_stagger_z
+        )[1]
+        if snapped < height:
+            # The first step too narrow for one more row at the top and bottom.
+            pitch_z = _hex_pitch(cutout.hex_radius, cutout.hex_wall_thickness)[1]
+            most = min(most, _up((p.total_height - snapped) / 2.0 - pitch_z, 0.5))
+    return max(_up(_min_margin_z(p), 0.5), most)
+
+
+def _window_band(core: CoreParams) -> tuple[float, float]:
+    """Where an opening may start and end: the plate itself, clear of the bend at the front."""
+    return core.thickness + core.inner_bend_radius + 2.0, core.bracket_length - 2.0
+
+
+def _band_width(core: CoreParams) -> float:
+    low, high = _window_band(core)
+    return high - low
+
+
+def _min_window_width(p: RackBracketParams) -> float:
+    """The narrowest opening, one whole hexagon wide for a honeycomb."""
+    return max(10.0, _up(math.sqrt(3) * p.cutout.hex_radius, 0.5)) if p.cutout.style == "hex" else 10.0
+
+
+def _full_window_width(p: RackBracketParams) -> float:
+    """Width of the opening before it is snapped to the honeycomb.
+
+    Auto spans the end screw holes outer edge to outer edge, which is the alignment the
+    screws actually read as.
+    """
+    columns = _side_hole_columns(p.core, p.side_holes)
+    if p.cutout.width is not None:
+        width = p.cutout.width
+    elif len(columns) >= 2:
+        width = max(columns) - min(columns) + p.side_holes.diameter
+    else:
+        width = _band_width(p.core)
+    return min(max(width, _min_window_width(p)), _band_width(p.core))
+
+
+def _window_size(p: RackBracketParams) -> tuple[float, float]:
+    """Width and height of the opening as it is cut."""
+    cutout = p.cutout
+    width, height = _full_window_width(p), p.total_height - 2.0 * _margin_z(p)
+    if cutout.style == "hex" and cutout.snap_to_cells:
+        return _snap_window_to_cells(width, height, cutout.hex_radius, cutout.hex_wall_thickness, cutout.hex_stagger_z)
+    return width, height
+
+
+def _window_anchor(p: RackBracketParams) -> float:
+    """Center of the opening before it is offset, moved in where it would run off the plate."""
+    low, high = _window_band(p.core)
+    half = _window_size(p)[0] / 2.0
+    columns = _side_hole_columns(p.core, p.side_holes)
+    if p.cutout.align_to_holes and len(columns) >= 2:
+        center = (min(columns) + max(columns)) / 2.0
+    else:
+        center = (low + high) / 2.0
+    return min(max(center, low + half), high - half)
+
+
+def _offset_range(p: RackBracketParams) -> tuple[float, float]:
+    """How far the opening can slide toward the front and the rear."""
+    low, high = _window_band(p.core)
+    half = _window_size(p)[0] / 2.0
+    anchor = _window_anchor(p)
+    return low + half - anchor, high - half - anchor
+
+
+def _can_slide(p: RackBracketParams) -> bool:
+    """Whether there is an opening with a step of room to slide in."""
+    if p.cutout.style == "none":
+        return False
+    low, high = _offset_range(p)
+    return _up(low, 0.5) < _down(high, 0.5)
+
+
+def _max_window_radius(width: float, height: float) -> float:
+    """The largest corner rounding that still leaves the opening straight sides."""
+    return min(10.0, _down(min(width, height) / 2.0 - 0.1, 0.5))
+
+
+def _max_hex_radius(p: RackBracketParams) -> float:
+    """The largest hexagon that fits whole in the opening."""
+    width = p.cutout.width if p.cutout.width is not None else _full_window_width(p)
+    return max(2.0, min(12.0, _down(min(p.total_height / 2.0 - _wanted_margin_z(p), width / math.sqrt(3)), 0.5)))
+
+
+def _max_hex_offset(cutout: CutoutParams) -> tuple[float, float]:
+    """How far the honeycomb can move sideways and up before it repeats."""
+    pitch_x, pitch_z = _hex_pitch(cutout.hex_radius, cutout.hex_wall_thickness)
+    return _down(pitch_x / 2.0, 0.25), _down(pitch_z, 0.25)
+
+
+def _max_corner_radius(core: CoreParams) -> float:
+    """Largest outer corner radius, kept inside the wall so the fillet can always be built."""
+    return min(5.0, core.thickness - 0.5)
+
+
 def _corner_radius(core: CoreParams) -> float:
-    """Outer corner radius, kept inside the wall so the fillet can always be built."""
-    return max(0.0, min(core.outer_corner_radius, core.thickness - 0.1))
+    return min(core.outer_corner_radius, _max_corner_radius(core))
 
 
 def _build_l_profile_solid(core: CoreParams, x_end: float, total_height: float) -> Solid:
@@ -545,9 +757,10 @@ def create(params: RackBracketParams) -> Part:
     #    shift down by half of it. The outermost holes carry the load; each unit in between
     #    adds its centre hole.
     rail_holes = [z - core.height_margin / 2.0 for z in rack.hole_heights(core.u_count)]
-    slot_height = _slot_height(rack, slots)
-    # A slot has to be longer than it is tall.
-    slot_length = max(slots.width, slot_height + 0.1)
+    slot_height = _slot_height(params)
+    slot_length = _slot_length(params)
+    slot_x_min, slot_x_max = _slot_x_range(params)
+    slot_x = min(max(slots.x_center, slot_x_min), slot_x_max)
     if slots.z_positions:
         slot_z_positions = [float(z) for z in slots.z_positions]
     elif core.u_count == 1 and slots.single_slot_1u:
@@ -558,55 +771,23 @@ def create(params: RackBracketParams) -> Part:
             slot_z_positions.append(rail_holes[3 * u + 1])
 
     # 2. Center Window Cutout Wires (Honeycomb grill or open window on Y=0)
-    rear_x = core.bracket_length - side.rear_offset
-    min_x = core.thickness + side.min_front_clearance
+    #    The window is sized first, then placed: offset_x slides it along the plate rather
+    #    than shrinking it, so asking for a width never costs the ability to position it.
     x_columns = _side_hole_columns(core, side)
-
-    # Hard bounds are the plate itself, clear of the bend at the front. They are the only
-    # automatic constraint on the window: everything else is width and offset, stated.
-    band_lo = core.thickness + core.inner_bend_radius + 2.0
-    band_hi = core.bracket_length - 2.0
-
-    # Size first, independently of where it ends up. Auto spans the end screw holes outer
-    # edge to outer edge, which is the alignment the screws actually read as.
-    if cutout.width is not None:
-        window_width = float(cutout.width)
-    elif len(x_columns) >= 2:
-        window_width = (max(x_columns) - min(x_columns)) + side.diameter
-    else:
-        window_width = band_hi - band_lo
-    window_width = max(10.0, min(window_width, band_hi - band_lo))
-
-    window_center_z = total_height / 2.0
-    window_height = total_height - (cutout.margin_z * 2.0)
-
-    # Snap before placing, so the offset gets the room the snap gives back.
-    if cutout.style.lower() == "hex" and cutout.snap_to_cells:
-        window_width, window_height = _snap_window_to_cells(
-            window_width, window_height, cutout.hex_radius, cutout.hex_wall_thickness, cutout.hex_stagger_z
-        )
-
-    # Then place it. The anchor is the screw array's centre; offset_x moves it freely from
-    # there and the window slides along the plate rather than shrinking, so asking for a
-    # width never costs you the ability to position it.
-    if cutout.align_to_holes and len(x_columns) >= 2:
-        anchor_x = (min(x_columns) + max(x_columns)) / 2.0
-    else:
-        anchor_x = (rear_x + min_x) / 2.0
-
-    half_w = window_width / 2.0
-    window_center_x = min(max(anchor_x + cutout.offset_x, band_lo + half_w), band_hi - half_w)
-
     cutout_wires: list[Wire] = []
-    has_cutout = window_width > 15.0 and window_height > 15.0 and cutout.style.lower() != "none"
-    if has_cutout:
-        if cutout.style.lower() == "hex":
+    if cutout.style != "none":
+        window_width, window_height = _window_size(params)
+        window_center_z = total_height / 2.0
+        offset_min, offset_max = _offset_range(params)
+        window_center_x = _window_anchor(params) + min(max(cutout.offset_x, offset_min), offset_max)
+        window_radius = min(cutout.corner_radius, _max_window_radius(window_width, window_height))
+        if cutout.style == "hex":
             cutout_wires = _build_hex_wires(
                 window_center_x,
                 window_center_z,
                 window_width,
                 window_height,
-                cutout.corner_radius,
+                window_radius,
                 cutout.hex_radius,
                 cutout.hex_wall_thickness,
                 stagger_z=cutout.hex_stagger_z,
@@ -614,11 +795,13 @@ def create(params: RackBracketParams) -> Part:
                 offset_z=cutout.hex_offset_z,
                 min_cell_fraction=cutout.hex_min_cell,
             )
-        elif cutout.style.lower() == "window":
+            if not cutout_wires:
+                raise ValueError("No hexagon is whole enough to keep: lower Min Cell Fraction or Hex Radius.")
+        else:
             with BuildSketch() as win_sk:
                 with Locations((window_center_x, window_center_z)):
-                    if cutout.corner_radius > 0:
-                        RectangleRounded(window_width, window_height, radius=cutout.corner_radius)
+                    if window_radius > 0:
+                        RectangleRounded(window_width, window_height, radius=window_radius)
                     else:
                         Rectangle(window_width, window_height)
             cutout_wires = [Plane.XZ.from_local_coords(win_sk.face().outer_wire())]
@@ -629,15 +812,14 @@ def create(params: RackBracketParams) -> Part:
     if x_columns:
         if side.rows:
             z_positions = [float(z) for z in side.rows]
-        elif core.u_count == 1:
+        elif not _has_edge_rows(params):
             z_positions = [total_height / 2.0]
         else:
-            bottom_z = side.edge_offset
-            top_z = total_height - side.edge_offset
-            z_positions = [bottom_z, top_z]
+            edge_offset = _edge_offset(params)
+            z_positions = [edge_offset, total_height - edge_offset]
 
             # A solid plate has room for a row at each intermediate U centre.
-            if cutout.style.lower() == "none":
+            if cutout.style == "none":
                 for u in range(1, core.u_count - 1):
                     u_center_z = (u + 0.5) * rack.unit_height - (core.height_margin / 2.0)
                     z_positions.append(u_center_z)
@@ -686,7 +868,7 @@ def create(params: RackBracketParams) -> Part:
             bb = w.bounding_box()
             if (
                 bb.min.X <= seam_x0 + 0.1
-                or bb.max.X >= core.bracket_length - _corner_radius(core) - 0.1
+                or bb.max.X >= core.bracket_length - _corner_radius(core) - 0.2
                 or bb.min.Z <= 0.1
                 or bb.max.Z >= total_height - 0.1
             ):
@@ -698,38 +880,34 @@ def create(params: RackBracketParams) -> Part:
         front_solid = _build_l_profile_solid(core, seam_x0, total_height)
         if slot_z_positions:
             with BuildSketch(Plane.YZ) as slots_sk:
-                with Locations([(slots.x_center, z_pos) for z_pos in slot_z_positions]):
+                with Locations([(slot_x, z_pos) for z_pos in slot_z_positions]):
                     SlotOverall(slot_length, slot_height, rotation=0)
             if len(slots_sk.faces()) > 0:
                 slot_cut = extrude(slots_sk.sketch, amount=core.thickness * 4, dir=(1, 0, 0))
                 front_solid = front_solid - slot_cut
 
+        # The rear end carries the rounded corner, so the slab with all its holes needs no fillet.
+        radius = _corner_radius(core)
+        seam_x1 = core.bracket_length - radius - 0.1
         slab_outer = Wire.make_polygon(
-            [
-                (seam_x0, 0.0, 0.0),
-                (core.bracket_length, 0.0, 0.0),
-                (core.bracket_length, 0.0, total_height),
-                (seam_x0, 0.0, total_height),
-            ]
+            [(seam_x0, 0.0, 0.0), (seam_x1, 0.0, 0.0), (seam_x1, 0.0, total_height), (seam_x0, 0.0, total_height)]
         )
-        slab_face = Face(slab_outer, inner_wires=all_inner_wires)
-        slab_solid = extrude(slab_face, amount=core.thickness, dir=(0, 1, 0))
-        if _corner_radius(core) > 0:
-            rear_edge = (
-                slab_solid.edges()
-                .filter_by(Axis.Z)
-                .filter_by(lambda e: abs(e.center().X - core.bracket_length) < 0.01 and abs(e.center().Y) < 0.01)
-            )
-            slab_solid = slab_solid.fillet(_corner_radius(core), rear_edge)
+        slab_solid = extrude(Face(slab_outer, inner_wires=all_inner_wires), amount=core.thickness, dir=(0, 1, 0))
+        rear_solid = Pos(seam_x1, 0, 0) * Box(
+            core.bracket_length - seam_x1, core.thickness, total_height, align=Align.MIN
+        )
+        if radius > 0:
+            rear_edge = rear_solid.edges().filter_by(Axis.Z).sort_by(lambda e: e.center().X - e.center().Y)[-1]
+            rear_solid = fillet(rear_edge, radius)
 
-        fused = front_solid.fuse(slab_solid)
+        fused = front_solid.fuse(slab_solid, rear_solid)
         return Part(children=[fused])
 
     # General fallback path (no side holes/cutouts, or overlapping/edge-clipping user parameters)
     bracket_solid = _build_l_profile_solid(core, core.bracket_length, total_height)
     if slot_z_positions:
         with BuildSketch(Plane.YZ) as slots_sk:
-            with Locations([(slots.x_center, z_pos) for z_pos in slot_z_positions]):
+            with Locations([(slot_x, z_pos) for z_pos in slot_z_positions]):
                 SlotOverall(slot_length, slot_height, rotation=0)
         if len(slots_sk.faces()) > 0:
             slot_cut = extrude(slots_sk.sketch, amount=core.thickness * 4, dir=(1, 0, 0))
@@ -748,7 +926,7 @@ def create(params: RackBracketParams) -> Part:
 
 def export_filename(params: RackBracketParams) -> str:
     """Return standardized lowercase filename stem (without extension) for exports."""
-    style = "solid" if params.cutout.style.lower() == "none" else params.cutout.style.lower()
+    style = "solid" if params.cutout.style == "none" else params.cutout.style
     return f"rack_bracket_{params.core.u_count}u_{style}"
 
 
