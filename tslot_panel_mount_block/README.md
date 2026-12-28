@@ -26,4 +26,4 @@ Narrower extrusions such as 10 and 20 series only fit thinner panels flush with 
 
 ### Fastener Style
 
-**Square Nut** can slide along the slot, which helps when panel holes do not line up exactly. A **Heat-Set Insert** suits panels you remove often. **Printed Thread** and **Self Tapping** read their screw sizes from the [Machine Screw](../specs/machine_screw/) spec.
+**Square Nut** can slide along the slot, which helps when panel holes do not line up exactly. It reads its size from the [Nut](../specs/nut/) spec, and the bolt hole follows the nut. A **Heat-Set Insert** suits panels you remove often. Its size comes from the [Heat-Set Insert](../specs/heat_set_insert/) spec. **Printed Thread** and **Self Tapping** read their screw sizes from the [Machine Screw](../specs/machine_screw/) spec.

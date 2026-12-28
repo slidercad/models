@@ -5,8 +5,7 @@ Prints as two parts, the block and its lug, joined by a sliding dovetail.
 
 from __future__ import annotations
 
-import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Literal
 
 from build123d import (
@@ -39,19 +38,23 @@ from components.tslot_quarter_turn_lug import (
     compute_dovetail_spec,
     create as create_tslot_quarter_turn_lug,
     create_lug_dovetail_socket,
+    lug_min_z,
     lug_profile_compatible,
     min_z_top_for_vertical_dovetail,
     orient_lug_for_print,
 )
 from helpers.fasteners import create_internal_thread_features, reference_insert
+from helpers.limits import fitting_range
+from helpers.tslot import _floor_step
 from specs.heat_set_insert import HeatSetInsertParams
 from specs.machine_screw import MachineScrewParams
+from specs.nut import NutParams
 from specs.tslot_profile import TSlotProfileParams
 
 MODEL_NAME: str = "T-Slot Panel Mount Block"
 
 _MIN_DOVETAIL_DEPTH: float = 2.2
-# Solid kept between the dovetail socket and the bolt hole or nut pocket, and in front of a pocket.
+# Solid kept between the dovetail socket and the bolt hole or nut pocket, beside both, and in front of a pocket.
 _WALL: float = 2.0
 # Solid kept in front of a round hole.
 _HOLE_WALL: float = 1.0
@@ -79,45 +82,68 @@ def _profile_compatible(profile: TSlotProfileParams, p: TSlotPanelMountBlockPara
     return None
 
 
-def _panel_screw_compatible(screw: MachineScrewParams, p: TSlotPanelMountBlockParams) -> str | None:
-    ftype = p.fastener.fastener_type
-    if ftype == "printed_thread":
-        if screw.pitch is None:
-            return "No thread pitch listed"
-        if screw.major_diameter < 3.0:
-            return "Too small for printed threads"
-        if screw.major_diameter + p.fastener.thread_clearance > p.panel.block_length - 4.0:
-            return "Too wide for block length"
-    elif ftype == "self_tapping" and screw.pilot_diameter + p.fastener.tap_clearance > p.panel.block_length - 4.0:
-        return "Too wide for block length"
-    return None
+def _ceil_step(value: float, step: float) -> float:
+    return -_floor_step(-value, step)
 
 
-def _floor_tenth(value: float) -> float:
-    return math.floor(value * 10.0 + 1e-6) / 10.0
-
-
-def _ceil_tenth(value: float) -> float:
-    return math.ceil(value * 10.0 - 1e-6) / 10.0
+def _insert_wall(fastener: PanelFastenerParams) -> float:
+    """The least solid the insert's maker asks for around it; 0 without an insert."""
+    return fastener.insert.min_wall if fastener.fastener_type == "heat_set_insert" else 0.0
 
 
 def _front_wall(fastener: PanelFastenerParams) -> float:
     """Solid to keep between the hole or nut pocket and the front of the block."""
     if fastener.fastener_type == "square_nut":
         return _WALL
-    if fastener.fastener_type == "heat_set_insert":
-        return fastener.insert.min_wall
-    return _HOLE_WALL
+    return _insert_wall(fastener) or _HOLE_WALL
 
 
-def _socket_wall(p: TSlotPanelMountBlockParams) -> float:
-    """Solid to keep between the dovetail socket and the hole or nut pocket."""
-    if p.fastener.fastener_type != "heat_set_insert":
-        return _WALL
-    # An insert asks for more, as far as the block has room for it on both sides of the hole.
-    wall = p.fastener.insert.min_wall
-    room = p.panel.block_depth - _MIN_DOVETAIL_DEPTH - 2.0 * _hole_radius(p.fastener) - wall
-    return max(_WALL, min(wall, room))
+def _side_wall(fastener: PanelFastenerParams) -> float:
+    """Solid to keep between the hole or nut pocket and the dovetail socket, and at both ends of the block."""
+    return max(_WALL, _insert_wall(fastener))
+
+
+def _min_bolt_offset(fastener: PanelFastenerParams) -> float:
+    # Nearer than this, the bolt stays put to clear the dovetail socket.
+    return max(8.5, _ceil_step(_MIN_DOVETAIL_DEPTH + _side_wall(fastener) + _hole_radius(fastener), 0.1))
+
+
+def _needed_length(fastener: PanelFastenerParams) -> float:
+    """The shortest block with a wall left on both sides of the hole or nut pocket."""
+    return 2.0 * (_hole_radius(fastener) + _side_wall(fastener))
+
+
+def _needed_depth(fastener: PanelFastenerParams) -> float:
+    """The shallowest block with room for the dovetail, the hole or nut pocket, and the walls around it."""
+    return _min_bolt_offset(fastener) + _hole_radius(fastener) + _front_wall(fastener)
+
+
+def _size_problem(fastener: PanelFastenerParams, panel: PanelBlockCoreParams) -> str | None:
+    """Why the block is too small for ``fastener``, if it is."""
+    if (depth := _needed_depth(fastener)) > panel.block_depth + 1e-6:
+        return f"Needs a block at least {_ceil_step(depth, 0.5):g} mm deep"
+    if (length := _needed_length(fastener)) > panel.block_length + 1e-6:
+        return f"Needs a block at least {_ceil_step(length, 0.5):g} mm long"
+    return None
+
+
+def _panel_screw_compatible(screw: MachineScrewParams, p: TSlotPanelMountBlockParams) -> str | None:
+    if p.fastener.fastener_type == "printed_thread":
+        if screw.pitch is None:
+            return "No thread pitch listed"
+        if screw.major_diameter < 3.0:
+            return "Too small for printed threads"
+    return _size_problem(replace(p.fastener, screw=screw), p.panel)
+
+
+def _insert_compatible(insert: HeatSetInsertParams, p: TSlotPanelMountBlockParams) -> str | None:
+    return _size_problem(replace(p.fastener, insert=insert), p.panel)
+
+
+def _square_nut_compatible(nut: NutParams, p: TSlotPanelMountBlockParams) -> str | None:
+    if nut.shape != "square":
+        return "Only square nuts fit this pocket"
+    return _size_problem(replace(p.fastener, nut=nut), p.panel)
 
 
 def _max_bolt_center(p: TSlotPanelMountBlockParams) -> float:
@@ -125,41 +151,39 @@ def _max_bolt_center(p: TSlotPanelMountBlockParams) -> float:
     return p.panel.block_depth - _hole_radius(p.fastener) - _front_wall(p.fastener)
 
 
-def _min_bolt_slider(p: TSlotPanelMountBlockParams) -> float:
-    # Nearer than this, the bolt stays put to clear the dovetail socket.
-    return max(8.5, _ceil_tenth(_MIN_DOVETAIL_DEPTH + _socket_wall(p) + _hole_radius(p.fastener)))
-
-
 def _max_bolt_slider(p: TSlotPanelMountBlockParams) -> float:
-    return max(_min_bolt_slider(p), min(30.0, _floor_tenth(_max_bolt_center(p))))
-
-
-def _min_block_length(p: TSlotPanelMountBlockParams) -> float:
-    if p.fastener.fastener_type == "heat_set_insert":
-        insert_room = p.fastener.insert.hole_diameter + 2.0 * p.fastener.insert.min_wall
-        return max(18.0, math.ceil(insert_room * 2.0 - 1e-6) / 2.0)
-    return 18.0
-
-
-def _min_block_depth(p: TSlotPanelMountBlockParams) -> float:
-    if p.fastener.fastener_type == "square_nut":
-        pocket_w = p.fastener.nut_width + p.fastener.nut_clearance
-        return max(18.0, _ceil_tenth(_MIN_DOVETAIL_DEPTH + pocket_w + 2.0 * _WALL))
-    return 18.0
-
-
-def _max_nut_width(p: TSlotPanelMountBlockParams) -> float:
-    room = p.panel.block_depth - _MIN_DOVETAIL_DEPTH - 2.0 * _WALL - p.fastener.nut_clearance
-    return max(5.0, min(16.0, _floor_tenth(room)))
+    return max(_min_bolt_offset(p.fastener), min(70.0, _floor_step(_max_bolt_center(p), 0.1)))
 
 
 def _max_panel_slider(p: TSlotPanelMountBlockParams) -> float:
-    return round(max(1.5, min(15.0, _max_flush_panel_thickness(p.profile, p))), 2)
+    return max(1.5, min(20.0, _floor_step(_max_flush_panel_thickness(p.profile, p), 0.05)))
 
 
 def _max_flush_offset_slider(p: TSlotPanelMountBlockParams) -> float:
     room = _flush_room(p.profile, p) - p.panel.panel_thickness
-    return max(-5.0, min(10.0, _floor_tenth(room)))
+    return max(-5.0, min(20.0, _floor_step(room, 0.1)))
+
+
+def _nut_pocket(fastener: PanelFastenerParams) -> tuple[float, float]:
+    """Width and height of the square nut pocket."""
+    return fastener.nut.width + fastener.nut_clearance, fastener.nut.height + fastener.nut_clearance
+
+
+def _max_bolt_hole(fastener: PanelFastenerParams) -> float:
+    """The widest bolt hole that still leaves the nut something to pull against."""
+    return max(2.2, min(12.0, _floor_step(_nut_pocket(fastener)[0] - 0.5, 0.1)))
+
+
+def _bolt_hole_diameter(fastener: PanelFastenerParams) -> float:
+    wanted = fastener.bolt_hole_diameter
+    if wanted is None:
+        wanted = round(fastener.nut.thread_diameter + 0.6, 1)
+    return min(wanted, _max_bolt_hole(fastener))
+
+
+def _max_slide_travel(p: TSlotPanelMountBlockParams) -> float:
+    room = p.panel.block_length - _nut_pocket(p.fastener)[0] - 2.0 * _WALL
+    return max(0.0, min(40.0, _floor_step(room, 0.5)))
 
 
 @dataclass
@@ -189,8 +213,8 @@ class PanelBlockCoreParams:
         label="Block Length (Along Slot)",
         description="Length of the block parallel to the extrusion slot",
         unit="mm",
-        min=_min_block_length,
-        max=50.0,
+        min=lambda p: max(18.0, _ceil_step(_needed_length(p.fastener), 0.5)),
+        max=100.0,
         step=0.5,
     )
     block_depth: float = param(
@@ -198,8 +222,8 @@ class PanelBlockCoreParams:
         label="Block Depth (From Extrusion)",
         description="How far the block reaches into the panel opening",
         unit="mm",
-        min=_min_block_depth,
-        max=40.0,
+        min=lambda p: max(18.0, _ceil_step(_needed_depth(p.fastener), 0.5)),
+        max=80.0,
         step=0.5,
     )
     bolt_edge_offset: float = param(
@@ -207,7 +231,7 @@ class PanelBlockCoreParams:
         label="Bolt Center Offset",
         description="Distance from the extrusion slot face to the panel bolt centerline",
         unit="mm",
-        min=_min_bolt_slider,
+        min=lambda p: _min_bolt_offset(p.fastener),
         max=_max_bolt_slider,
         step=0.1,
     )
@@ -266,45 +290,33 @@ class PanelFastenerParams:
         label="Heat-Set Insert",
         description="Pick your insert, or add its size in Heat-Set Insert",
         when={"fastener_type": "heat_set_insert"},
+        compatible=_insert_compatible,
     )
     # --- Captive square nut ---
-    nut_width: float = param(
-        10.0,
-        label="Square Nut Width",
-        description="Measure the nut across its flats",
-        unit="mm",
-        min=5.0,
-        max=_max_nut_width,
-        step=0.1,
+    nut: NutParams = group(
+        NutParams,
+        preset="m6_square",
+        label="Square Nut",
+        description="Pick a square nut size, or add your own in Nut",
         when={"fastener_type": "square_nut"},
-    )
-    nut_thickness: float = param(
-        5.0,
-        label="Square Nut Thickness",
-        description="Measure your nut: thin and standard ones differ",
-        unit="mm",
-        min=2.0,
-        max=8.0,
-        step=0.1,
-        when={"fastener_type": "square_nut"},
+        compatible=_square_nut_compatible,
     )
     nut_clearance: float = param(
         0.3,
         label="Nut Pocket Clearance",
         description="Total clearance added to nut width and thickness",
         unit="mm",
-        min=0.1,
-        max=0.8,
+        **fitting_range(lambda p: _size_problem(p.fastener, p.panel) is None, "fastener.nut_clearance", 0.1, 0.8, 0.05),
         step=0.05,
         when={"fastener_type": "square_nut"},
     )
-    bolt_hole_diameter: float = param(
-        6.6,
+    bolt_hole_diameter: float | None = param(
+        None,
         label="Panel Bolt Clearance",
-        description="Clearance hole for the panel bolt",
+        description="Clearance hole for the panel bolt; Auto sizes it from the nut",
         unit="mm",
-        min=3.2,
-        max=10.0,
+        min=2.2,
+        max=lambda p: _max_bolt_hole(p.fastener),
         step=0.1,
         when={"fastener_type": "square_nut"},
     )
@@ -314,7 +326,7 @@ class PanelFastenerParams:
         description="How far the nut can slide to line up with the panel hole; 0 fixes it",
         unit="mm",
         min=0.0,
-        max=16.0,
+        max=_max_slide_travel,
         step=0.5,
         when={"fastener_type": "square_nut"},
     )
@@ -345,7 +357,7 @@ def _resolve_self_tap(fastener: PanelFastenerParams) -> float:
 def _hole_radius(fastener: PanelFastenerParams) -> float:
     """Half the width of the hole or nut pocket, measured towards the front of the block."""
     if fastener.fastener_type == "square_nut":
-        return (fastener.nut_width + fastener.nut_clearance) / 2.0
+        return _nut_pocket(fastener)[0] / 2.0
     if fastener.fastener_type == "heat_set_insert":
         return fastener.insert.hole_diameter / 2.0
     if fastener.fastener_type == "self_tapping":
@@ -360,27 +372,27 @@ class _Layout:
     z_bottom: float
     dovetail: DovetailSpec
     x_bolt: float
-    x_pocket_min: float
+    z_lift: float  # raises the lowest point of the block and lug to Z=0
 
 
 def _layout(params: TSlotPanelMountBlockParams) -> _Layout:
-    """Compute shared block, 45° dovetail, and fastener coordinates."""
+    """Compute shared block, 45° dovetail, and fastener coordinates, with the slot center at Z=0."""
     profile = params.profile
     panel = params.panel
     fastener = params.fastener
+
+    if (problem := _size_problem(fastener, panel)) is not None:
+        raise ValueError(f"{problem} for this fastener.")
 
     z_mount = (profile.profile_width / 2.0) - panel.panel_thickness - panel.flush_offset
     neck_w = max(2.5, profile.slot_opening - 2.0 * params.lug.width_clearance)
     lug_half_z = max(neck_w + 1.2, profile.slot_inner_width - 2.0 * params.lug.cavity_clearance) / 2.0
     radius = _hole_radius(fastener)
     x_center = min(panel.bolt_edge_offset, _max_bolt_center(params))
-    x_feature_min = x_center - radius
 
     if fastener.fastener_type == "square_nut":
-        pocket_h = fastener.nut_thickness + fastener.nut_clearance
-        pocket_w = fastener.nut_width + fastener.nut_clearance
-        nut_z_bottom = z_mount - panel.top_wall_thickness - pocket_h
-        z_bottom = min(-lug_half_z, nut_z_bottom - 2.0)
+        _, pocket_h = _nut_pocket(fastener)
+        z_bottom = min(-lug_half_z, z_mount - panel.top_wall_thickness - pocket_h - 2.0)
     elif fastener.fastener_type == "heat_set_insert":
         z_bottom = min(-lug_half_z, z_mount - fastener.insert.length - 2.5)
     else:  # self_tapping, printed_thread
@@ -393,27 +405,19 @@ def _layout(params: TSlotPanelMountBlockParams) -> _Layout:
         params.lug,
         profile,
         slide_axis="Z",
-        max_depth=min(4.2, max(_MIN_DOVETAIL_DEPTH, x_feature_min - _socket_wall(params))),
+        max_depth=min(4.2, max(_MIN_DOVETAIL_DEPTH, x_center - radius - _side_wall(fastener))),
         max_flare=min(3.2, max(1.2, (panel.block_length - neck_w) / 2.0 - 2.5)),
         z_bottom=z_bottom,
         max_z_top=z_mount,
     )
 
-    if fastener.fastener_type == "square_nut":
-        pocket_w = fastener.nut_width + fastener.nut_clearance
-        min_x = dt.depth + _WALL
-        max_x = panel.block_depth - pocket_w - _WALL
-        if max_x < min_x - 1e-6:
-            raise ValueError(
-                "Block depth is too shallow for a closed-front side-entry square nut pocket; increase block_depth."
-            )
-        x_pocket_min = min(max_x, max(min_x, x_feature_min))
-        x_bolt = x_pocket_min + pocket_w / 2.0
-    else:
-        x_bolt = max(dt.depth + _socket_wall(params) + radius, x_center)
-        x_pocket_min = x_bolt
-
-    return _Layout(z_mount=z_mount, z_bottom=z_bottom, dovetail=dt, x_bolt=x_bolt, x_pocket_min=x_pocket_min)
+    return _Layout(
+        z_mount=z_mount,
+        z_bottom=z_bottom,
+        dovetail=dt,
+        x_bolt=max(dt.depth + _side_wall(fastener) + radius, x_center),
+        z_lift=-min(z_bottom, lug_min_z(params.lug, dt)),
+    )
 
 
 def _build_main_block(params: TSlotPanelMountBlockParams, lay: _Layout) -> Part:
@@ -433,29 +437,29 @@ def _build_main_block(params: TSlotPanelMountBlockParams, lay: _Layout) -> Part:
         insert(socket_cutter, mode=Mode.SUBTRACT)
 
         if fastener.fastener_type == "square_nut":
-            pocket_h = fastener.nut_thickness + fastener.nut_clearance
-            pocket_w = fastener.nut_width + fastener.nut_clearance
+            pocket_w, pocket_h = _nut_pocket(fastener)
+            bolt_hole_d = _bolt_hole_diameter(fastener)
             nut_z_bottom = lay.z_mount - panel.top_wall_thickness - pocket_h
             nut_z_top = nut_z_bottom + pocket_h
-            effective_travel = min(fastener.slide_travel, max(0.0, panel.block_length - pocket_w - 4.0))
+            effective_travel = min(fastener.slide_travel, _max_slide_travel(params))
 
             # Side-entry square nut pocket (+Y entry) keeps both -X and +X walls solid
-            # so the bridge span stays fixed at pocket_w (~10.3 mm) regardless of slide_travel.
+            # so the bridge span stays fixed at pocket_w regardless of slide_travel.
             y_pocket_min = -(pocket_w + effective_travel) / 2.0
             y_pocket_max = panel.block_length / 2.0 + 1.0
-            with Locations((lay.x_pocket_min, y_pocket_min, nut_z_bottom)):
+            with Locations((lay.x_bolt, y_pocket_min, nut_z_bottom)):
                 Box(
                     pocket_w,
                     y_pocket_max - y_pocket_min,
                     pocket_h,
-                    align=(Align.MIN, Align.MIN, Align.MIN),
+                    align=(Align.CENTER, Align.MIN, Align.MIN),
                     mode=Mode.SUBTRACT,
                 )
 
             # 2-step bridge ceiling above the nut pocket so the bolt slot never prints in midair:
             # Step 1 bridges across X (pocket_w); Step 2 bridges across Y onto Step 1's shelf.
             step_h = min(0.25, max(0.0, (panel.top_wall_thickness - 1.0) / 2.0))
-            slot_total_y = effective_travel + fastener.bolt_hole_diameter
+            slot_total_y = effective_travel + bolt_hole_d
             if step_h >= 0.15:
                 with Locations((lay.x_bolt, 0.0, nut_z_top)):
                     Box(
@@ -467,7 +471,7 @@ def _build_main_block(params: TSlotPanelMountBlockParams, lay: _Layout) -> Part:
                     )
                 with Locations((lay.x_bolt, 0.0, nut_z_top + step_h)):
                     Box(
-                        fastener.bolt_hole_diameter,
+                        bolt_hole_d,
                         slot_total_y,
                         step_h,
                         align=(Align.CENTER, Align.CENTER, Align.MIN),
@@ -477,12 +481,12 @@ def _build_main_block(params: TSlotPanelMountBlockParams, lay: _Layout) -> Part:
             if effective_travel > 0.0:
                 slot_plane = Plane(origin=(lay.x_bolt, 0.0, lay.z_mount + 0.5), x_dir=(0, 1, 0), z_dir=(0, 0, 1))
                 with BuildSketch(slot_plane):
-                    SlotCenterToCenter(effective_travel, fastener.bolt_hole_diameter)
+                    SlotCenterToCenter(effective_travel, bolt_hole_d)
                 extrude(amount=-(block_height + 1.0), mode=Mode.SUBTRACT)
             else:
                 with Locations((lay.x_bolt, 0, lay.z_bottom - 0.5)):
                     Cylinder(
-                        radius=fastener.bolt_hole_diameter / 2.0,
+                        radius=bolt_hole_d / 2.0,
                         height=block_height + 1.0,
                         align=(Align.CENTER, Align.CENTER, Align.MIN),
                         mode=Mode.SUBTRACT,
@@ -557,18 +561,23 @@ def _build_main_block(params: TSlotPanelMountBlockParams, lay: _Layout) -> Part:
 
 
 def create(params: TSlotPanelMountBlockParams) -> dict[str, Part]:
-    """Build the block and its quarter-turn lug, in place on the extrusion."""
+    """Build the block and its quarter-turn lug, in place on the extrusion and standing on Z=0."""
     lay = _layout(params)
+    lift = Pos(0, 0, lay.z_lift)
     return {
-        "Block": _build_main_block(params, lay),
-        "Lug": create_tslot_quarter_turn_lug(params.lug, dovetail=lay.dovetail),
+        "Block": lift * _build_main_block(params, lay),
+        "Lug": lift * create_tslot_quarter_turn_lug(params.lug, dovetail=lay.dovetail),
     }
 
 
 @export_layout("3D print")
 def print_flat(parts: dict[str, Part], params: TSlotPanelMountBlockParams) -> dict[str, Part]:
     """The block upright, with its lug lying flat."""
-    return {"Block": parts["Block"], "Lug": orient_lug_for_print(parts["Lug"], _layout(params).dovetail)}
+    lay = _layout(params)
+    return {
+        "Block": Pos(0, 0, -lay.z_bottom - lay.z_lift) * parts["Block"],
+        "Lug": orient_lug_for_print(Pos(0, 0, -lay.z_lift) * parts["Lug"], lay.dovetail),
+    }
 
 
 def reference(params: TSlotPanelMountBlockParams) -> list[Part]:
@@ -576,18 +585,29 @@ def reference(params: TSlotPanelMountBlockParams) -> list[Part]:
     lay = _layout(params)
     profile = params.profile
 
-    ref_bar = Pos(-profile.profile_width / 2.0, 0, 0) * Rot(90, 0, 0) * reference_extrusion(profile, 60.0)
+    panel = params.panel
+    lift = Pos(0, 0, lay.z_lift)
+
+    bar_length = max(60.0, panel.block_length + 20.0)
+    ref_bar = lift * Pos(-profile.profile_width / 2.0, 0, 0) * Rot(90, 0, 0) * reference_extrusion(profile, bar_length)
     ref_bar.label = "Reference Extrusion"
 
-    ref_panel = Pos(0.5, 0, lay.z_mount) * Box(
-        45.0, 50.0, params.panel.panel_thickness, align=(Align.MIN, Align.CENTER, Align.MIN)
+    ref_panel = (
+        lift
+        * Pos(0.5, 0, lay.z_mount)
+        * Box(
+            max(45.0, panel.block_depth + 10.0),
+            max(50.0, panel.block_length + 10.0),
+            panel.panel_thickness,
+            align=(Align.MIN, Align.CENTER, Align.MIN),
+        )
     )
     ref_panel.label = "Reference Panel"
     ref_panel.color = Color(0.35, 0.62, 0.85, 0.28)
     shapes = [ref_bar, ref_panel]
     if params.fastener.fastener_type == "heat_set_insert":
         brass = params.fastener.insert
-        shapes.append(Pos(lay.x_bolt, 0, lay.z_mount - brass.length) * reference_insert(brass))
+        shapes.append(lift * Pos(lay.x_bolt, 0, lay.z_mount - brass.length) * reference_insert(brass))
     return shapes
 
 

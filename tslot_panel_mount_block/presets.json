@@ -10,7 +10,7 @@
   "presets": {
     "captive_square_nut": {
       "label": "1/4\" Panel — Captive Square Nut",
-      "description": "Side-entry M6 square nut pocket with sliding travel and a 2-step bridge roof",
+      "description": "Side-entry pocket for a thin M6 square nut (DIN 562, 3.2 mm), with sliding travel and a 2-step bridge roof",
       "params": {
         "fastener": {
           "fastener_type": "square_nut"
@@ -28,14 +28,13 @@
     },
     "thin_panel_1_8in": {
       "label": "1/8\" Panel — Thin Square Nut",
-      "description": "Flush 1/8\" (3.18 mm) acrylic or polycarbonate panel block with a 3.2 mm DIN 562 square nut pocket",
+      "description": "Flush 1/8\" (3.2 mm) acrylic or polycarbonate panel block with a pocket for a thin M6 square nut (DIN 562, 3.2 mm)",
       "params": {
         "panel": {
-          "panel_thickness": 3.18
+          "panel_thickness": 3.2
         },
         "fastener": {
-          "fastener_type": "square_nut",
-          "nut_thickness": 3.2
+          "fastener_type": "square_nut"
         }
       }
     },
