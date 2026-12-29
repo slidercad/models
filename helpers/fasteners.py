@@ -27,7 +27,6 @@ from build123d import (
     Wire,
     extrude,
     loft,
-    sweep,
 )
 from slidercad import group, load_preset, param
 
@@ -328,7 +327,7 @@ def create_fastener_cutout(
 
 def create_internal_thread_features(
     *, major_diameter: float, pitch: float, z_bottom: float, z_top: float, clearance: float = 0.3
-) -> tuple[Part, Part]:
+) -> tuple[Part, Solid]:
     """Build ``(bore_cutter, thread_ridge)`` for a 3D-printable vertical ISO 60° internal thread.
 
     Subtract ``bore_cutter`` (major-diameter cylinder + top/bottom lead-in chamfers)
@@ -378,7 +377,6 @@ def create_internal_thread_features(
     thread_h = max(pitch, z_end - z_start)
 
     helix = Edge.make_helix(pitch=pitch, height=thread_h, radius=major_r, center=(0, 0, z_start))
-    z_axis_edge = Edge.make_line((0, 0, z_start - pitch), (0, 0, z_start + thread_h + pitch))
     # Profile normal points along +Y (matching helix start tangent) for valid outward solid orientation.
     profile_face = Face(
         Wire.make_polygon(
@@ -390,9 +388,9 @@ def create_internal_thread_features(
             ]
         )
     )
-    # Build inside an isolated BuildPart so sweep() never leaks into a caller's active BuildPart.
-    with BuildPart() as ridge_part:
-        sweep(profile_face, path=helix, binormal=z_axis_edge)
+    # Frenet keeps the profile at one angle to the axis for the whole helix.
+    ridge = Solid.sweep(profile_face, helix, is_frenet=True)
+    if ridge.volume < 0.0:  # OCCT closes some long threads inside out
+        ridge = Solid(ridge.wrapped.Reversed())
     # Rotate slightly around Z so the helical seam never coincides with the bore cylinder seam.
-    ridge = Rot(0, 0, 17.0) * ridge_part.part
-    return bore.part, ridge
+    return bore.part, Rot(0, 0, 17.0) * ridge
