@@ -8,8 +8,6 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 
 from build123d import *
-from OCP.Standard import Standard_Failure
-from OCP.StdFail import StdFail_NotDone
 from slidercad import group, param, register_libraries
 
 register_libraries(__file__)
@@ -1107,10 +1105,18 @@ def _beveled(profile: Sketch, thickness: float, size: float) -> Part | None:
         middle = extrude(Pos(0.0, 0.0, size) * profile, amount=thickness - 2.0 * size)
         return middle + top + mirror(top, about=Plane.XY.offset(thickness / 2.0))
 
+    try:
+        from OCP.Standard import Standard_Failure
+        from OCP.StdFail import StdFail_NotDone
+
+        occt_errors: tuple[type[BaseException], ...] = (ValueError, RuntimeError, Standard_Failure, StdFail_NotDone)
+    except ImportError:
+        occt_errors = (ValueError, RuntimeError)
+
     for build in (chamfered, tapered):
         try:
             part = build()
-        except (ValueError, RuntimeError, Standard_Failure, StdFail_NotDone):
+        except occt_errors:
             continue
         # OpenCASCADE can also return a valid solid with a side missing or an edge left square.
         removed = plain.volume - part.volume
