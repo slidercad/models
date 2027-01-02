@@ -27,7 +27,7 @@ For the quarter-turn mount:
 
 ## Printing
 
-J and L hooks print on their side without supports. **Double-Prong** hooks need supports under the upper prong.
+Every style prints without supports in the **3D print** layout. J and L hooks lie on their side. **Double-Prong** hooks stand upright, so their arms are strong but their upturned tips are weaker than a J or L hook's.
 
 J and L hooks are always as wide as their backing plate, so on a bolted mount the bolt head sets the narrowest **Hook Prong Width**.
 
